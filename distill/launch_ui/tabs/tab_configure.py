@@ -155,7 +155,7 @@ def build_tab_configure(teachers, students, datasets, out_dirs, defaults):
         with gr.Row():
             watchdog = gr.Checkbox(value=False, label="Enable watchdog (pause.flag callback)")
 
-        with gr.Row():
+        with gr.Row(elem_classes=["no-stack"]):
             launch_btn = gr.Button("Launch", variant="primary", scale=3)
             stop_btn   = gr.Button("Stop",   variant="stop",    scale=1)
 

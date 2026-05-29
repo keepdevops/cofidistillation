@@ -119,7 +119,7 @@ def build_tab() -> None:
     )
 
     # ── Controls ──────────────────────────────────────────────────────────
-    with gr.Row():
+    with gr.Row(elem_classes=["no-stack"]):
         refresh_btn = gr.Button("↻ Force Refresh", variant="secondary", scale=0)
         clear_btn   = gr.Button("🗑 Clear Charts", variant="secondary", scale=0)
 

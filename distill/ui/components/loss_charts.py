@@ -68,7 +68,7 @@ def loss_figure(
         title=title,
         xaxis_title="Step",
         yaxis_title="Loss",
-        height=260,
+        height=220,
         **_DARK_LAYOUT,
     )
     return fig
@@ -90,7 +90,7 @@ def lr_figure(steps: list[int], lr_vals: list[float]) -> Any:
         title="Learning Rate",
         xaxis_title="Step",
         yaxis_title="LR",
-        height=160,
+        height=140,
         **_DARK_LAYOUT,
     )
     return fig
@@ -111,7 +111,7 @@ def grad_norm_figure(steps: list[int], grad_vals: list[float]) -> Any:
         title="Gradient Norm",
         xaxis_title="Step",
         yaxis_title="|grad|",
-        height=160,
+        height=140,
         **_DARK_LAYOUT,
     )
     return fig
@@ -145,7 +145,7 @@ def radar_figure(
         ),
         showlegend=True,
         title="Model Quality Radar",
-        height=320,
+        height=240,
         **_DARK_LAYOUT,
     )
     return fig

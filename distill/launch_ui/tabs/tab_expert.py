@@ -79,7 +79,7 @@ def build_tab_expert(students):
                     allow_custom_value=True,
                     scale=4,
                 )
-                ep_dataset_refresh = gr.Button("⟳", scale=0, size="sm", min_width=40)
+                ep_dataset_refresh = gr.Button("⟳", scale=0, size="sm", min_width=32)
                 ep_inspect_btn = gr.Button("Inspect", scale=1, size="sm")
             ep_inspect_status = gr.Textbox(
                 value="", label="Dataset info", interactive=False, lines=2,

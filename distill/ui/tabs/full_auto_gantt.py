@@ -105,7 +105,7 @@ def _build_gantt_figure() -> Any:
         plot_bgcolor="#1e1e2e",
         font=dict(color="#e2e8f0"),
         margin=dict(l=140, r=20, t=45, b=40),
-        height=320,
+        height=240,
     )
     return fig
 
@@ -133,7 +133,7 @@ def _stepper_html() -> str:
             f'  <span style="color:#475569;font-size:.75rem">{dur}</span>'
             f'</div>'
         )
-    return '<div style="display:flex;flex-direction:column;min-width:200px">' + "".join(items) + "</div>"
+    return '<div class="pipeline-stepper" style="display:flex;flex-direction:column;min-width:200px">' + "".join(items) + "</div>"
 
 
 def build_tab() -> None:
@@ -175,7 +175,7 @@ def build_tab() -> None:
         gantt_plot   = gr.Plot(value=_build_gantt_figure, every=3)
 
     # ── Controls ──────────────────────────────────────────────────────────
-    with gr.Row():
+    with gr.Row(elem_classes=["no-stack"]):
         start_btn  = gr.Button("▶ Start Golden Pipeline", variant="primary")
         pause_btn  = gr.Button("⏸ Pause",  variant="secondary", interactive=False)
         cancel_btn = gr.Button("⏹ Cancel", variant="stop",      interactive=False)

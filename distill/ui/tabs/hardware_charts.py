@@ -91,7 +91,7 @@ def _build_temp_figure() -> Any:
         font=dict(color="#e2e8f0"),
         legend=dict(orientation="h", yanchor="bottom", y=1.02),
         margin=dict(l=50, r=20, t=50, b=40),
-        height=280,
+        height=220,
     )
     return fig
 
@@ -122,7 +122,7 @@ def _build_power_figure() -> Any:
         plot_bgcolor="#1e1e2e",
         font=dict(color="#e2e8f0"),
         margin=dict(l=50, r=20, t=50, b=40),
-        height=200,
+        height=160,
     )
     return fig
 

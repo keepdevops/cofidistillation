@@ -153,4 +153,57 @@ CUSTOM_CSS = f"""
     color: {COLOR_TEXT};
     font-size: 0.875rem;
 }}
+
+/* ── Responsive: tablet (max 768px) ────────────────────────────── */
+@media (max-width: 768px) {{
+    .gradio-container {{
+        padding-left: 0.75rem !important;
+        padding-right: 0.75rem !important;
+    }}
+    .tab-wrapper button {{
+        padding: 0 var(--size-2) !important;
+        font-size: var(--text-sm) !important;
+        white-space: nowrap;
+    }}
+    .tab-wrapper .overflow-menu > button {{
+        min-width: 44px !important;
+        min-height: 44px !important;
+    }}
+}}
+
+/* ── Responsive: phone (max 480px) ─────────────────────────────── */
+@media (max-width: 480px) {{
+    .gradio-container {{
+        padding-left: 0.5rem !important;
+        padding-right: 0.5rem !important;
+    }}
+    .gradio-container .gap > .block,
+    .gradio-container .gap > .form > .block {{
+        flex: 1 1 100% !important;
+        min-width: 100% !important;
+    }}
+    .gradio-container .gap.no-stack > .block {{
+        flex: 1 1 auto !important;
+        min-width: unset !important;
+    }}
+    .metric-card {{
+        min-width: clamp(70px, 28vw, 100px) !important;
+    }}
+    .metric-value {{
+        font-size: 1.25rem !important;
+    }}
+    .section-header {{
+        font-size: 0.875rem;
+    }}
+    .pipeline-stepper {{
+        min-width: clamp(140px, 40vw, 200px) !important;
+    }}
+    .plot-container.plotly {{
+        overflow-x: auto !important;
+    }}
+    .pill {{
+        padding: 0.15rem 0.4rem;
+        font-size: 0.7rem;
+    }}
+}}
 """
