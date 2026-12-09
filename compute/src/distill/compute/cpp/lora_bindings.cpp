@@ -5,20 +5,21 @@
  * LoRATrainingMetrics tracks live adapter health during training:
  *   adapter norms, update ratios, and per-layer gradient flow.
  */
-#include <pybind11/pybind11.h>
-#include <pybind11/stl.h>
+#include "bind_util.h"
 #include <string>
 #include <vector>
-#include <numeric>
-#include <algorithm>
 #include <sstream>
-#include <cmath>
 
 namespace py = pybind11;
 
 // ── LoRAConfig ─────────────────────────────────────────────────────────────────
 
 struct LoRAConfig {
+    using Self = LoRAConfig;
+    static auto fields() {
+        return std::make_tuple(DISTILL_FIELD(rank), DISTILL_FIELD(alpha), DISTILL_FIELD(dropout), DISTILL_FIELD(use_qlora), DISTILL_FIELD(qlora_bits), DISTILL_FIELD(bias), DISTILL_FIELD(task_type), DISTILL_FIELD(target_modules));
+    }
+
     int    rank          = 16;
     int    alpha         = 32;
     double dropout       = 0.05;
@@ -60,6 +61,11 @@ struct LoRAConfig {
 // ── LoRATrainingMetrics ────────────────────────────────────────────────────────
 
 struct LoRALayerMetrics {
+    using Self = LoRALayerMetrics;
+    static auto fields() {
+        return std::make_tuple(DISTILL_FIELD(layer_name), DISTILL_FIELD(adapter_norm), DISTILL_FIELD(update_ratio), DISTILL_FIELD(grad_norm), DISTILL_FIELD(is_active));
+    }
+
     std::string layer_name;
     double      adapter_norm   = 0.0;   // ||W_A||_F * ||W_B||_F
     double      update_ratio   = 0.0;   // ||ΔW||/||W_0|| (relative update magnitude)
@@ -68,6 +74,11 @@ struct LoRALayerMetrics {
 };
 
 struct LoRATrainingMetrics {
+    using Self = LoRATrainingMetrics;
+    static auto fields() {
+        return std::make_tuple(DISTILL_FIELD(step), DISTILL_FIELD(mean_adapter_norm), DISTILL_FIELD(mean_update_ratio), DISTILL_FIELD(mean_grad_norm), DISTILL_FIELD(rank_utilization), DISTILL_FIELD(dead_layers));
+    }
+
     int    step           = 0;
     double mean_adapter_norm  = 0.0;
     double mean_update_ratio  = 0.0;
@@ -118,66 +129,30 @@ struct LoRATrainingMetrics {
 // ── Bindings ───────────────────────────────────────────────────────────────────
 
 void bind_lora(py::module_& m) {
-    py::class_<LoRAConfig>(m, "LoRAConfig")
-        .def(py::init<>())
-        .def_readwrite("rank",           &LoRAConfig::rank)
-        .def_readwrite("alpha",          &LoRAConfig::alpha)
-        .def_readwrite("dropout",        &LoRAConfig::dropout)
-        .def_readwrite("use_qlora",      &LoRAConfig::use_qlora)
-        .def_readwrite("qlora_bits",     &LoRAConfig::qlora_bits)
-        .def_readwrite("bias",           &LoRAConfig::bias)
-        .def_readwrite("task_type",      &LoRAConfig::task_type)
-        .def_readwrite("target_modules", &LoRAConfig::target_modules)
-        .def("scaling",           &LoRAConfig::scaling)
-        .def("estimated_params",  &LoRAConfig::estimated_params,
+    auto config = bind_struct<LoRAConfig>(m, "LoRAConfig");
+    config.def("scaling", &LoRAConfig::scaling)
+        .def("estimated_params", &LoRAConfig::estimated_params,
              py::arg("hidden_size") = 2048, py::arg("num_layers") = 24)
         .def("estimated_vram_mb", &LoRAConfig::estimated_vram_mb,
-             py::arg("hidden_size") = 2048, py::arg("num_layers") = 24,
-             py::arg("dtype_bytes") = 2)
+             py::arg("hidden_size") = 2048, py::arg("num_layers") = 24, py::arg("dtype_bytes") = 2)
         .def("to_dict", [](const LoRAConfig& c) {
-            return py::dict(
-                py::arg("rank")           = c.rank,
-                py::arg("alpha")          = c.alpha,
-                py::arg("dropout")        = c.dropout,
-                py::arg("use_qlora")      = c.use_qlora,
-                py::arg("qlora_bits")     = c.qlora_bits,
-                py::arg("bias")           = c.bias,
-                py::arg("target_modules") = c.target_modules,
-                py::arg("scaling")        = c.scaling()
-            );
+            py::dict d = fields_dict(c);
+            d["scaling"] = c.scaling();
+            return d;
         })
         .def("__repr__", &LoRAConfig::repr);
 
-    py::class_<LoRALayerMetrics>(m, "LoRALayerMetrics")
-        .def(py::init<>())
-        .def_readwrite("layer_name",   &LoRALayerMetrics::layer_name)
-        .def_readwrite("adapter_norm", &LoRALayerMetrics::adapter_norm)
-        .def_readwrite("update_ratio", &LoRALayerMetrics::update_ratio)
-        .def_readwrite("grad_norm",    &LoRALayerMetrics::grad_norm)
-        .def_readwrite("is_active",    &LoRALayerMetrics::is_active);
+    bind_struct<LoRALayerMetrics>(m, "LoRALayerMetrics");
 
-    py::class_<LoRATrainingMetrics>(m, "LoRATrainingMetrics")
-        .def(py::init<>())
-        .def_readwrite("step",              &LoRATrainingMetrics::step)
-        .def_readwrite("mean_adapter_norm", &LoRATrainingMetrics::mean_adapter_norm)
-        .def_readwrite("mean_update_ratio", &LoRATrainingMetrics::mean_update_ratio)
-        .def_readwrite("mean_grad_norm",    &LoRATrainingMetrics::mean_grad_norm)
-        .def_readwrite("rank_utilization",  &LoRATrainingMetrics::rank_utilization)
-        .def_readwrite("dead_layers",       &LoRATrainingMetrics::dead_layers)
-        .def_readwrite("layers",            &LoRATrainingMetrics::layers)
-        .def("push_layer",          &LoRATrainingMetrics::push_layer)
-        .def("compute_aggregates",  &LoRATrainingMetrics::compute_aggregates)
-        .def("health_ok",           &LoRATrainingMetrics::health_ok)
-        .def("to_dict", [](const LoRATrainingMetrics& m) {
-            return py::dict(
-                py::arg("step")              = m.step,
-                py::arg("mean_adapter_norm") = m.mean_adapter_norm,
-                py::arg("mean_update_ratio") = m.mean_update_ratio,
-                py::arg("mean_grad_norm")    = m.mean_grad_norm,
-                py::arg("rank_utilization")  = m.rank_utilization,
-                py::arg("dead_layers")       = m.dead_layers,
-                py::arg("health_ok")         = m.health_ok()
-            );
+    auto training = bind_struct<LoRATrainingMetrics>(m, "LoRATrainingMetrics");
+    training.def_readwrite("layers", &LoRATrainingMetrics::layers)
+        .def("push_layer", &LoRATrainingMetrics::push_layer)
+        .def("compute_aggregates", &LoRATrainingMetrics::compute_aggregates)
+        .def("health_ok", &LoRATrainingMetrics::health_ok)
+        .def("to_dict", [](const LoRATrainingMetrics& t) {
+            py::dict d = fields_dict(t);
+            d["health_ok"] = t.health_ok();
+            return d;
         })
         .def("__repr__", &LoRATrainingMetrics::repr);
 }

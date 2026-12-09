@@ -5,8 +5,7 @@
  * ExportResult captures the outcome: output path, size, timing, errors.
  * ExportManifest bundles multiple results for a "production pack".
  */
-#include <pybind11/pybind11.h>
-#include <pybind11/stl.h>
+#include "bind_util.h"
 #include <string>
 #include <vector>
 #include <sstream>
@@ -16,6 +15,11 @@ namespace py = pybind11;
 // ── ExportFormatSpec ───────────────────────────────────────────────────────────
 
 struct ExportFormatSpec {
+    using Self = ExportFormatSpec;
+    static auto fields() {
+        return std::make_tuple(DISTILL_FIELD(format_key), DISTILL_FIELD(quant_method), DISTILL_FIELD(bits), DISTILL_FIELD(group_size), DISTILL_FIELD(merge_lora), DISTILL_FIELD(push_to_hub), DISTILL_FIELD(output_dir), DISTILL_FIELD(hub_repo_id), DISTILL_FIELD(optimize_for));
+    }
+
     std::string format_key;       // "gguf", "awq", "safetensors", etc.
     std::string quant_method;     // "q4_k_m", "awq-4bit", etc.
     int         bits           = 4;
@@ -43,6 +47,11 @@ struct ExportFormatSpec {
 // ── ExportResult ──────────────────────────────────────────────────────────────
 
 struct ExportResult {
+    using Self = ExportResult;
+    static auto fields() {
+        return std::make_tuple(DISTILL_FIELD(format_key), DISTILL_FIELD(output_path), DISTILL_FIELD(success), DISTILL_FIELD(error), DISTILL_FIELD(size_mb), DISTILL_FIELD(elapsed_sec), DISTILL_FIELD(perplexity_delta), DISTILL_FIELD(checksum));
+    }
+
     std::string format_key;
     std::string output_path;
     bool        success        = false;
@@ -71,6 +80,11 @@ struct ExportResult {
 // ── ExportManifest ────────────────────────────────────────────────────────────
 
 struct ExportManifest {
+    using Self = ExportManifest;
+    static auto fields() {
+        return std::make_tuple(DISTILL_FIELD(model_id), DISTILL_FIELD(source_path), DISTILL_FIELD(created_at));
+    }
+
     std::string model_id;
     std::string source_path;
     std::string created_at;
@@ -109,64 +123,19 @@ struct ExportManifest {
 // ── Bindings ──────────────────────────────────────────────────────────────────
 
 void bind_export(py::module_& m) {
-    py::class_<ExportFormatSpec>(m, "ExportFormatSpec")
-        .def(py::init<>())
-        .def_readwrite("format_key",   &ExportFormatSpec::format_key)
-        .def_readwrite("quant_method", &ExportFormatSpec::quant_method)
-        .def_readwrite("bits",         &ExportFormatSpec::bits)
-        .def_readwrite("group_size",   &ExportFormatSpec::group_size)
-        .def_readwrite("merge_lora",   &ExportFormatSpec::merge_lora)
-        .def_readwrite("push_to_hub",  &ExportFormatSpec::push_to_hub)
-        .def_readwrite("output_dir",   &ExportFormatSpec::output_dir)
-        .def_readwrite("hub_repo_id",  &ExportFormatSpec::hub_repo_id)
-        .def_readwrite("optimize_for", &ExportFormatSpec::optimize_for)
-        .def("key", &ExportFormatSpec::key)
-        .def("to_dict", [](const ExportFormatSpec& s) {
-            return py::dict(
-                py::arg("format_key")   = s.format_key,
-                py::arg("quant_method") = s.quant_method,
-                py::arg("bits")         = s.bits,
-                py::arg("group_size")   = s.group_size,
-                py::arg("merge_lora")   = s.merge_lora,
-                py::arg("push_to_hub")  = s.push_to_hub,
-                py::arg("output_dir")   = s.output_dir,
-                py::arg("optimize_for") = s.optimize_for
-            );
-        })
-        .def("__repr__", &ExportFormatSpec::repr);
+    auto spec = bind_struct<ExportFormatSpec>(m, "ExportFormatSpec");
+    spec.def("key", &ExportFormatSpec::key).def("__repr__", &ExportFormatSpec::repr);
+    def_to_dict(spec);
 
-    py::class_<ExportResult>(m, "ExportResult")
-        .def(py::init<>())
-        .def_readwrite("format_key",       &ExportResult::format_key)
-        .def_readwrite("output_path",      &ExportResult::output_path)
-        .def_readwrite("success",          &ExportResult::success)
-        .def_readwrite("error",            &ExportResult::error)
-        .def_readwrite("size_mb",          &ExportResult::size_mb)
-        .def_readwrite("elapsed_sec",      &ExportResult::elapsed_sec)
-        .def_readwrite("perplexity_delta", &ExportResult::perplexity_delta)
-        .def_readwrite("checksum",         &ExportResult::checksum)
-        .def("is_ok",       &ExportResult::is_ok)
+    auto result = bind_struct<ExportResult>(m, "ExportResult");
+    result.def("is_ok", &ExportResult::is_ok)
         .def("status_icon", &ExportResult::status_icon)
-        .def("to_dict", [](const ExportResult& r) {
-            return py::dict(
-                py::arg("format_key")       = r.format_key,
-                py::arg("output_path")      = r.output_path,
-                py::arg("success")          = r.success,
-                py::arg("error")            = r.error,
-                py::arg("size_mb")          = r.size_mb,
-                py::arg("elapsed_sec")      = r.elapsed_sec,
-                py::arg("perplexity_delta") = r.perplexity_delta
-            );
-        })
         .def("__repr__", &ExportResult::repr);
+    def_to_dict(result);
 
-    py::class_<ExportManifest>(m, "ExportManifest")
-        .def(py::init<>())
-        .def_readwrite("model_id",    &ExportManifest::model_id)
-        .def_readwrite("source_path", &ExportManifest::source_path)
-        .def_readwrite("created_at",  &ExportManifest::created_at)
-        .def_readwrite("results",     &ExportManifest::results)
-        .def("add_result",    &ExportManifest::add_result)
+    bind_struct<ExportManifest>(m, "ExportManifest")
+        .def_readwrite("results", &ExportManifest::results)
+        .def("add_result", &ExportManifest::add_result)
         .def("success_count", &ExportManifest::success_count)
         .def("failure_count", &ExportManifest::failure_count)
         .def("total_size_mb", &ExportManifest::total_size_mb)

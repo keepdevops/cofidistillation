@@ -4,12 +4,10 @@
  * Designed for zero-copy streaming: the training loop writes metrics into
  * a shared TrainingStepMetrics object; the UI polls it via the Python bridge.
  */
-#include <pybind11/pybind11.h>
-#include <pybind11/stl.h>
+#include "bind_util.h"
 #include <string>
 #include <vector>
 #include <sstream>
-#include <numeric>
 #include <algorithm>
 
 namespace py = pybind11;
@@ -17,6 +15,11 @@ namespace py = pybind11;
 // ── TrainingStepMetrics ───────────────────────────────────────────────────────
 
 struct TrainingStepMetrics {
+    using Self = TrainingStepMetrics;
+    static auto fields() {
+        return std::make_tuple(DISTILL_FIELD(step), DISTILL_FIELD(total_steps), DISTILL_FIELD(loss), DISTILL_FIELD(learning_rate), DISTILL_FIELD(grad_norm), DISTILL_FIELD(tokens_per_sec), DISTILL_FIELD(gpu_mem_gb), DISTILL_FIELD(elapsed_sec), DISTILL_FIELD(phase), DISTILL_FIELD(backend));
+    }
+
     int         step           = 0;
     int         total_steps    = 0;
     double      loss           = 0.0;
@@ -52,6 +55,11 @@ struct TrainingStepMetrics {
 // ── MetricsHistory — rolling window ──────────────────────────────────────────
 
 struct MetricsHistory {
+    using Self = MetricsHistory;
+    static auto fields() {
+        return std::make_tuple(DISTILL_FIELD(max_size));
+    }
+
     std::vector<TrainingStepMetrics> steps;
     size_t max_size = 1000;
 
@@ -91,45 +99,22 @@ struct MetricsHistory {
 // ── Bindings ──────────────────────────────────────────────────────────────────
 
 void bind_metrics(py::module_& m) {
-    py::class_<TrainingStepMetrics>(m, "TrainingStepMetrics")
-        .def(py::init<>())
-        .def_readwrite("step",           &TrainingStepMetrics::step)
-        .def_readwrite("total_steps",    &TrainingStepMetrics::total_steps)
-        .def_readwrite("loss",           &TrainingStepMetrics::loss)
-        .def_readwrite("learning_rate",  &TrainingStepMetrics::learning_rate)
-        .def_readwrite("grad_norm",      &TrainingStepMetrics::grad_norm)
-        .def_readwrite("tokens_per_sec", &TrainingStepMetrics::tokens_per_sec)
-        .def_readwrite("gpu_mem_gb",     &TrainingStepMetrics::gpu_mem_gb)
-        .def_readwrite("elapsed_sec",    &TrainingStepMetrics::elapsed_sec)
-        .def_readwrite("phase",          &TrainingStepMetrics::phase)
-        .def_readwrite("backend",        &TrainingStepMetrics::backend)
-        .def("progress_pct", &TrainingStepMetrics::progress_pct)
-        .def("eta_sec",      &TrainingStepMetrics::eta_sec)
+    auto step = bind_struct<TrainingStepMetrics>(m, "TrainingStepMetrics");
+    step.def("progress_pct", &TrainingStepMetrics::progress_pct)
+        .def("eta_sec", &TrainingStepMetrics::eta_sec)
         .def("to_dict", [](const TrainingStepMetrics& t) {
-            return py::dict(
-                py::arg("step")           = t.step,
-                py::arg("total_steps")    = t.total_steps,
-                py::arg("loss")           = t.loss,
-                py::arg("learning_rate")  = t.learning_rate,
-                py::arg("grad_norm")      = t.grad_norm,
-                py::arg("tokens_per_sec") = t.tokens_per_sec,
-                py::arg("gpu_mem_gb")     = t.gpu_mem_gb,
-                py::arg("elapsed_sec")    = t.elapsed_sec,
-                py::arg("phase")          = t.phase,
-                py::arg("backend")        = t.backend,
-                py::arg("progress_pct")   = t.progress_pct()
-            );
+            py::dict d = fields_dict(t);
+            d["progress_pct"] = t.progress_pct();
+            return d;
         })
         .def("__repr__", &TrainingStepMetrics::repr);
 
-    py::class_<MetricsHistory>(m, "MetricsHistory")
-        .def(py::init<>())
-        .def_readwrite("max_size",    &MetricsHistory::max_size)
-        .def_readwrite("steps",       &MetricsHistory::steps)
-        .def("push",          &MetricsHistory::push)
-        .def("loss_series",   &MetricsHistory::loss_series)
-        .def("step_series",   &MetricsHistory::step_series)
+    bind_struct<MetricsHistory>(m, "MetricsHistory")
+        .def_readwrite("steps", &MetricsHistory::steps)
+        .def("push", &MetricsHistory::push)
+        .def("loss_series", &MetricsHistory::loss_series)
+        .def("step_series", &MetricsHistory::step_series)
         .def("smoothed_loss", &MetricsHistory::smoothed_loss, py::arg("window") = 10)
-        .def("clear",         &MetricsHistory::clear)
+        .def("clear", &MetricsHistory::clear)
         .def("__len__", [](const MetricsHistory& h) { return h.steps.size(); });
 }

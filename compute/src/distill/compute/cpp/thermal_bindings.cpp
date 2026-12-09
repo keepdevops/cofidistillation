@@ -4,8 +4,7 @@
  * Exposed to Python via pybind11.  Populated by the Python bridge
  * (distill/backends/cpp_thermal_bridge.py) from mactop JSON output.
  */
-#include <pybind11/pybind11.h>
-#include <pybind11/stl.h>
+#include "bind_util.h"
 #include <string>
 #include <vector>
 #include <algorithm>
@@ -16,6 +15,11 @@ namespace py = pybind11;
 // ── ThermalReading ────────────────────────────────────────────────────────────
 
 struct ThermalReading {
+    using Self = ThermalReading;
+    static auto fields() {
+        return std::make_tuple(DISTILL_FIELD(cpu_temp), DISTILL_FIELD(gpu_temp), DISTILL_FIELD(soc_temp), DISTILL_FIELD(cpu_power), DISTILL_FIELD(gpu_power), DISTILL_FIELD(total_power), DISTILL_FIELD(available), DISTILL_FIELD(error));
+    }
+
     double cpu_temp   = 0.0;
     double gpu_temp   = 0.0;
     double soc_temp   = 0.0;
@@ -51,6 +55,11 @@ struct ThermalReading {
 // ── HardwareProfile ───────────────────────────────────────────────────────────
 
 struct HardwareProfile {
+    using Self = HardwareProfile;
+    static auto fields() {
+        return std::make_tuple(DISTILL_FIELD(device_label), DISTILL_FIELD(machine), DISTILL_FIELD(backend_hint), DISTILL_FIELD(ram_gb), DISTILL_FIELD(vram_gb), DISTILL_FIELD(has_mps), DISTILL_FIELD(has_cuda));
+    }
+
     std::string device_label;
     std::string machine;       // "arm64", "x86_64"
     std::string backend_hint;  // "mlx", "unsloth", "sft", "cpu"
@@ -88,43 +97,15 @@ struct HardwareProfile {
 // ── Bindings ──────────────────────────────────────────────────────────────────
 
 void bind_thermal(py::module_& m) {
-    py::class_<ThermalReading>(m, "ThermalReading")
-        .def(py::init<>())
-        .def_readwrite("cpu_temp",    &ThermalReading::cpu_temp)
-        .def_readwrite("gpu_temp",    &ThermalReading::gpu_temp)
-        .def_readwrite("soc_temp",    &ThermalReading::soc_temp)
-        .def_readwrite("cpu_power",   &ThermalReading::cpu_power)
-        .def_readwrite("gpu_power",   &ThermalReading::gpu_power)
-        .def_readwrite("total_power", &ThermalReading::total_power)
-        .def_readwrite("available",   &ThermalReading::available)
-        .def_readwrite("error",       &ThermalReading::error)
-        .def("peak_temp", &ThermalReading::peak_temp)
-        .def("oom_risk",  &ThermalReading::oom_risk, py::arg("threshold") = 85.0)
-        .def("to_dict", [](const ThermalReading& r) {
-            return py::dict(
-                py::arg("cpu_temp")    = r.cpu_temp,
-                py::arg("gpu_temp")    = r.gpu_temp,
-                py::arg("soc_temp")    = r.soc_temp,
-                py::arg("cpu_power")   = r.cpu_power,
-                py::arg("gpu_power")   = r.gpu_power,
-                py::arg("total_power") = r.total_power,
-                py::arg("available")   = r.available,
-                py::arg("error")       = r.error
-            );
-        })
+    auto reading = bind_struct<ThermalReading>(m, "ThermalReading");
+    reading.def("peak_temp", &ThermalReading::peak_temp)
+        .def("oom_risk", &ThermalReading::oom_risk, py::arg("threshold") = 85.0)
         .def("__repr__", &ThermalReading::repr);
+    def_to_dict(reading);
 
-    py::class_<HardwareProfile>(m, "HardwareProfile")
-        .def(py::init<>())
-        .def_readwrite("device_label",  &HardwareProfile::device_label)
-        .def_readwrite("machine",       &HardwareProfile::machine)
-        .def_readwrite("backend_hint",  &HardwareProfile::backend_hint)
-        .def_readwrite("ram_gb",        &HardwareProfile::ram_gb)
-        .def_readwrite("vram_gb",       &HardwareProfile::vram_gb)
-        .def_readwrite("has_mps",       &HardwareProfile::has_mps)
-        .def_readwrite("has_cuda",      &HardwareProfile::has_cuda)
-        .def_readwrite("history",       &HardwareProfile::history)
-        .def("push_reading",   &HardwareProfile::push_reading)
-        .def("avg_cpu_temp",   &HardwareProfile::avg_cpu_temp)
-        .def("__repr__",       &HardwareProfile::repr);
+    bind_struct<HardwareProfile>(m, "HardwareProfile")
+        .def_readwrite("history", &HardwareProfile::history)
+        .def("push_reading", &HardwareProfile::push_reading)
+        .def("avg_cpu_temp", &HardwareProfile::avg_cpu_temp)
+        .def("__repr__", &HardwareProfile::repr);
 }

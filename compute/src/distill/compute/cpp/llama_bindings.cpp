@@ -4,8 +4,7 @@
  * QuantConfig describes a quantization job (bits, method, thresholds).
  * ModelMetrics captures inference performance (tokens/sec, peak memory, etc.).
  */
-#include <pybind11/pybind11.h>
-#include <pybind11/stl.h>
+#include "bind_util.h"
 #include <string>
 #include <vector>
 #include <sstream>
@@ -15,6 +14,11 @@ namespace py = pybind11;
 // ── QuantConfig ───────────────────────────────────────────────────────────────
 
 struct QuantConfig {
+    using Self = QuantConfig;
+    static auto fields() {
+        return std::make_tuple(DISTILL_FIELD(method), DISTILL_FIELD(bits), DISTILL_FIELD(group_size), DISTILL_FIELD(use_k_quant), DISTILL_FIELD(perplexity_threshold), DISTILL_FIELD(output_format), DISTILL_FIELD(output_path));
+    }
+
     std::string method;        // "q4_k_m", "q5_k_m", "awq", "gptq", "exl2"
     int         bits         = 4;
     int         group_size   = 128;
@@ -40,6 +44,11 @@ struct QuantConfig {
 // ── ModelMetrics ──────────────────────────────────────────────────────────────
 
 struct ModelMetrics {
+    using Self = ModelMetrics;
+    static auto fields() {
+        return std::make_tuple(DISTILL_FIELD(model_id), DISTILL_FIELD(backend), DISTILL_FIELD(tokens_per_sec), DISTILL_FIELD(ttft_ms), DISTILL_FIELD(peak_memory_gb), DISTILL_FIELD(param_count), DISTILL_FIELD(perplexity), DISTILL_FIELD(quality_score), DISTILL_FIELD(quant_config_key));
+    }
+
     std::string model_id;
     std::string backend;       // "gguf", "mlx", "pytorch", "vllm"
     double      tokens_per_sec  = 0.0;
@@ -71,52 +80,11 @@ struct ModelMetrics {
 // ── Bindings ──────────────────────────────────────────────────────────────────
 
 void bind_llama(py::module_& m) {
-    py::class_<QuantConfig>(m, "QuantConfig")
-        .def(py::init<>())
-        .def_readwrite("method",               &QuantConfig::method)
-        .def_readwrite("bits",                 &QuantConfig::bits)
-        .def_readwrite("group_size",           &QuantConfig::group_size)
-        .def_readwrite("use_k_quant",          &QuantConfig::use_k_quant)
-        .def_readwrite("perplexity_threshold", &QuantConfig::perplexity_threshold)
-        .def_readwrite("output_format",        &QuantConfig::output_format)
-        .def_readwrite("output_path",          &QuantConfig::output_path)
-        .def("key",  &QuantConfig::key)
-        .def("to_dict", [](const QuantConfig& q) {
-            return py::dict(
-                py::arg("method")               = q.method,
-                py::arg("bits")                 = q.bits,
-                py::arg("group_size")           = q.group_size,
-                py::arg("use_k_quant")          = q.use_k_quant,
-                py::arg("perplexity_threshold") = q.perplexity_threshold,
-                py::arg("output_format")        = q.output_format,
-                py::arg("output_path")          = q.output_path
-            );
-        })
-        .def("__repr__", &QuantConfig::repr);
+    auto quant = bind_struct<QuantConfig>(m, "QuantConfig");
+    quant.def("key", &QuantConfig::key).def("__repr__", &QuantConfig::repr);
+    def_to_dict(quant);
 
-    py::class_<ModelMetrics>(m, "ModelMetrics")
-        .def(py::init<>())
-        .def_readwrite("model_id",         &ModelMetrics::model_id)
-        .def_readwrite("backend",          &ModelMetrics::backend)
-        .def_readwrite("tokens_per_sec",   &ModelMetrics::tokens_per_sec)
-        .def_readwrite("ttft_ms",          &ModelMetrics::ttft_ms)
-        .def_readwrite("peak_memory_gb",   &ModelMetrics::peak_memory_gb)
-        .def_readwrite("param_count",      &ModelMetrics::param_count)
-        .def_readwrite("perplexity",       &ModelMetrics::perplexity)
-        .def_readwrite("quality_score",    &ModelMetrics::quality_score)
-        .def_readwrite("quant_config_key", &ModelMetrics::quant_config_key)
-        .def("is_better_than", &ModelMetrics::is_better_than)
-        .def("to_dict", [](const ModelMetrics& m) {
-            return py::dict(
-                py::arg("model_id")       = m.model_id,
-                py::arg("backend")        = m.backend,
-                py::arg("tokens_per_sec") = m.tokens_per_sec,
-                py::arg("ttft_ms")        = m.ttft_ms,
-                py::arg("peak_memory_gb") = m.peak_memory_gb,
-                py::arg("param_count")    = m.param_count,
-                py::arg("perplexity")     = m.perplexity,
-                py::arg("quality_score")  = m.quality_score
-            );
-        })
-        .def("__repr__", &ModelMetrics::repr);
+    auto metrics = bind_struct<ModelMetrics>(m, "ModelMetrics");
+    metrics.def("is_better_than", &ModelMetrics::is_better_than).def("__repr__", &ModelMetrics::repr);
+    def_to_dict(metrics);
 }

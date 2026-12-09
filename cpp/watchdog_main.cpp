@@ -40,27 +40,25 @@ struct Rules {
 
   void load(const std::string& path) {
     std::ifstream f(path);
-    if (!f) return;
+    if (!f) {
+      WATCHDOG_LOG("WARN", "Cannot open config " << path << " — using defaults");
+      return;
+    }
     try {
-      json j = json::parse(f);
-      if (j.contains("plateau")) {
-        if (j["plateau"].contains("window")) plateau_window = j["plateau"]["window"];
-        if (j["plateau"].contains("max_delta")) plateau_max_delta = j["plateau"]["max_delta"];
-        if (j["plateau"].contains("min_points")) plateau_min_points = j["plateau"]["min_points"];
-        if (j["plateau"].contains("lr_scale")) plateau_lr_scale = j["plateau"]["lr_scale"];
-      }
-      if (j.contains("thermal")) {
-        if (j["thermal"].contains("enabled")) thermal_enabled = j["thermal"]["enabled"];
-        if (j["thermal"].contains("pause_if_over")) thermal_pause_if_over = j["thermal"]["pause_if_over"];
-      }
-      if (j.contains("validator")) {
-        if (j["validator"].contains("backup_before_write")) validator_backup = j["validator"]["backup_before_write"];
-        if (j["validator"].contains("max_lr_scale")) validator_max_lr_scale = j["validator"]["max_lr_scale"];
-      }
+      const json j = json::parse(f);
+      const json plateau = j.value("plateau", json::object());
+      plateau_window = plateau.value("window", plateau_window);
+      plateau_max_delta = plateau.value("max_delta", plateau_max_delta);
+      plateau_min_points = plateau.value("min_points", plateau_min_points);
+      plateau_lr_scale = plateau.value("lr_scale", plateau_lr_scale);
+      const json thermal = j.value("thermal", json::object());
+      thermal_enabled = thermal.value("enabled", thermal_enabled);
+      thermal_pause_if_over = thermal.value("pause_if_over", thermal_pause_if_over);
+      const json validator = j.value("validator", json::object());
+      validator_backup = validator.value("backup_before_write", validator_backup);
+      validator_max_lr_scale = validator.value("max_lr_scale", validator_max_lr_scale);
       WATCHDOG_LOG("INFO", "Loaded config from " << path);
-    } catch (const json::exception& e) {
-      WATCHDOG_LOG("WARN", "Config parse failed: " << e.what() << " — using defaults");
-    } catch (const std::exception& e) {
+    } catch (const std::exception& e) {  // includes json::exception
       WATCHDOG_LOG("WARN", "Config load failed: " << e.what() << " — using defaults");
     }
   }
@@ -102,41 +100,36 @@ static bool detectPlateau(const std::vector<double>& losses, const Rules& r) {
   return std::all_of(deltas.begin(), deltas.end(), [maxD](double d) { return d < maxD; });
 }
 
-static json loadState(const fs::path& outputDir) {
-  fs::path p = outputDir / "trainer_state.json";
-  if (!fs::exists(p)) return json();
+// Parse a JSON file. A missing file quietly yields `fallback`; an unreadable or malformed one
+// is logged and also yields `fallback`.
+static json readJson(const fs::path& p, const json& fallback) {
+  if (!fs::exists(p)) return fallback;
   std::ifstream f(p);
-  if (!f) return json();
+  if (!f) {
+    WATCHDOG_LOG("WARN", "Cannot open " << p);
+    return fallback;
+  }
   try {
-    json j = json::parse(f);
-    if (!j.contains("log_history") || !j["log_history"].is_array()) {
-      WATCHDOG_LOG("WARN", "trainer_state.json missing/invalid log_history: " << p);
-      return json();
-    }
-    return j;
-  } catch (const json::exception& e) {
-    WATCHDOG_LOG("WARN", "trainer_state.json parse error: " << e.what());
-    return json();
-  } catch (const std::exception& e) {
-    WATCHDOG_LOG("WARN", "trainer_state.json read error: " << e.what());
-    return json();
+    return json::parse(f);
+  } catch (const std::exception& e) {  // includes json::exception
+    WATCHDOG_LOG("WARN", p.filename().string() << " parse error: " << e.what());
+    return fallback;
   }
 }
 
-static json loadSuggestions(const fs::path& outputDir) {
-  fs::path p = outputDir / "watchdog_suggestions.json";
-  if (!fs::exists(p)) return json::object();
-  std::ifstream f(p);
-  if (!f) return json::object();
-  try {
-    return json::parse(f);
-  } catch (const json::exception& e) {
-    WATCHDOG_LOG("WARN", "watchdog_suggestions.json parse error: " << e.what() << " — using empty");
-    return json::object();
-  } catch (const std::exception& e) {
-    WATCHDOG_LOG("WARN", "watchdog_suggestions.json read error: " << e.what());
-    return json::object();
+static json loadState(const fs::path& outputDir) {
+  const fs::path p = outputDir / "trainer_state.json";
+  json j = readJson(p, json());
+  if (j.is_null()) return j;
+  if (!j.is_object() || !j.contains("log_history") || !j["log_history"].is_array()) {
+    WATCHDOG_LOG("WARN", "trainer_state.json missing/invalid log_history: " << p);
+    return json();
   }
+  return j;
+}
+
+static json loadSuggestions(const fs::path& outputDir) {
+  return readJson(outputDir / "watchdog_suggestions.json", json::object());
 }
 
 static void writeSuggestions(const fs::path& outputDir, const json& suggestions,
@@ -262,11 +255,7 @@ int main(int argc, char* argv[]) {
   if (!fs::exists(outPath)) {
     try {
       fs::create_directories(outPath);
-    } catch (const std::filesystem::filesystem_error& e) {
-      WATCHDOG_LOG("ERROR", "output_dir create failed: " << outPath << " — " << e.what());
-      std::cerr << "  Use an existing path (e.g. ./distilled-minillm)" << std::endl;
-      return 1;
-    } catch (const std::exception& e) {
+    } catch (const std::exception& e) {  // includes filesystem_error
       WATCHDOG_LOG("ERROR", "output_dir create failed: " << outPath << " — " << e.what());
       std::cerr << "  Use an existing path (e.g. ./distilled-minillm)" << std::endl;
       return 1;

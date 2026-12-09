@@ -12,6 +12,30 @@ import sys
 from _mactop_stub import fake_mactop
 
 
+# ── native to_dict() covers every field ───────────────────────────────────────
+
+# Containers of structs are bound by hand and deliberately stay out of to_dict().
+_CONTAINERS = {"history", "results", "layers", "steps"}
+# Computed values that to_dict() adds on top of the stored fields.
+_COMPUTED = {"scaling", "health_ok", "progress_pct"}
+_NATIVE_STRUCTS = (
+    "ThermalReading", "QuantConfig", "ModelMetrics", "TrainingStepMetrics",
+    "LoRAConfig", "LoRATrainingMetrics", "ExportFormatSpec", "ExportResult",
+)
+
+
+def test_native_to_dict_covers_every_field():
+    import pytest
+    from distill.compute.cpp import get_module
+    mod = get_module()
+    if mod is None:
+        pytest.skip("distill_cpp not built")
+    for name in _NATIVE_STRUCTS:
+        obj = getattr(mod, name)()
+        stored = {a for a in dir(obj) if not a.startswith("_") and not callable(getattr(obj, a))} - _CONTAINERS
+        assert set(obj.to_dict()) - _COMPUTED == stored, name
+
+
 # ── cpp availability ──────────────────────────────────────────────────────────
 
 def test_cpp_module_availability():
