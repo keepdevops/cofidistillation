@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import gradio as gr
 
+from .gradio_ui_tab_compare import build_compare_panel
+
 
 def build_batch_eval_tab(path: str) -> dict:
     """Render the interactive 'Batch Eval' tab and return widget references.
@@ -32,6 +34,8 @@ def build_batch_eval_tab(path: str) -> dict:
         value=path,
         placeholder="/path/to/distilled-model",
     )
+
+    cmp_widgets = build_compare_panel(path)
 
     # ── Quality Eval ──────────────────────────────────────────────────────────
     with gr.Accordion("\U0001f4ca Quality Eval (diversity + judge)", open=True):
@@ -122,6 +126,7 @@ def build_batch_eval_tab(path: str) -> dict:
         bench_results = gr.JSON(label="Benchmark results")
 
     return {
+        **cmp_widgets,
         "model_dir": model_dir,
         "qual_n_samples": qual_n_samples,
         "qual_judge": qual_judge,

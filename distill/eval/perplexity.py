@@ -29,6 +29,7 @@ from ..infra.config import cfg
 from .perplexity_utils import (  # noqa: F401 — re-exported for callers
     detect_step, last_step_in_jsonl, eval_loss, eval_model_at_path, append_row_if_new,
 )
+from .eval_provenance import backend_name, utc_now_iso, write_json
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger(__name__)
@@ -223,6 +224,21 @@ def main():
     output_dir.mkdir(parents=True, exist_ok=True)
     if append_row_if_new(jsonl_path, row):
         logger.info("Appended to %s", jsonl_path)
+
+    # Latest result + provenance, overwritten every run (even when the history
+    # row above was a duplicate and skipped), so "current" is never ambiguous.
+    results_path = output_dir / "perplexity_results.json"
+    write_json(results_path, {
+        **row,
+        "n_samples": len(texts),
+        "max_length": args.max_length,
+        "backend": backend_name(use_gguf, use_mlx),
+        "dataset": args.dataset,
+        "val_split_seed": 42,
+        "checkpoint": str(checkpoint_dir),
+        "timestamp": utc_now_iso(),
+    })
+    logger.info("Latest result saved to %s", results_path)
 
 
 if __name__ == "__main__":

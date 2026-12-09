@@ -25,6 +25,7 @@ from pathlib import Path
 import torch
 
 from ..data.pipeline import load_dataset_split, format_prompt_only
+from .eval_provenance import backend_name
 from ..infra.train_utils import get_device
 from ..backends.cpp_utils import find_gguf
 from ..infra.config import cfg
@@ -143,6 +144,18 @@ def main():
         "model_dir": str(output_dir),
         "checkpoint": str(checkpoint_dir),
         "timestamp": datetime.now(timezone.utc).isoformat(),
+        "provenance": {
+            "backend": backend_name(use_gguf, use_mlx),
+            "dataset": args.dataset,
+            "n_samples_requested": args.n_samples,
+            "val_split_seed": 42,
+            "val_size": args.val_size,
+            "max_new_tokens": args.max_new_tokens,
+            "temperature": args.temperature,
+            "generation_seeded": False,  # sampled; no manual seed is set anywhere
+            "prompt_format": "alpaca '### Response:' (no chat template)",
+            "judge_model": args.teacher if args.judge else None,
+        },
         "n_samples_generated": n,
         "n_samples_passed": len(samples),
         "quality_gates": {

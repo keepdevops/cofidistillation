@@ -30,6 +30,7 @@ from .gradio_ui_tab_eval import build_batch_eval_tab
 from .gradio_ui_tab_export import build_export_tab
 from .gradio_ui_handlers import make_load_model_fn, make_generate_fn, get_artifact_info
 from .gradio_ui_handlers_synth import make_magpie_fn, make_golden_fns
+from .gradio_ui_handlers_compare import make_compare_fn, save_refs
 from .gradio_ui_handlers_eval import (
     make_quality_fn, make_perplexity_fn, make_benchmarks_fn,
     make_gguf_export_fn, make_coreml_export_fn,
@@ -189,6 +190,16 @@ def main():
         )
 
         ew = eval_widgets
+        # Re-render the comparison after every eval finishes so a stale panel
+        # can never pass as current.
+        refresh = dict(
+            fn=make_compare_fn(),
+            inputs=[ew["model_dir"], ew["cmp_refs"]],
+            outputs=[ew["cmp_metrics"], ew["cmp_prov"], ew["cmp_notes"]],
+        )
+        ew["cmp_refresh_btn"].click(**refresh)
+        ew["model_dir"].blur(**refresh)
+        ew["cmp_refs"].blur(fn=save_refs, inputs=[ew["cmp_refs"]]).then(**refresh)
         ew["qual_run_btn"].click(
             fn=quality_fn,
             inputs=[
@@ -196,7 +207,7 @@ def main():
                 ew["qual_teacher"], ew["qual_backend"],
             ],
             outputs=[ew["qual_log"]],
-        )
+        ).then(**refresh)
         ew["qual_load_btn"].click(
             fn=load_quality_results_fn,
             inputs=[ew["model_dir"]],
@@ -211,7 +222,7 @@ def main():
             fn=perplexity_fn,
             inputs=[ew["model_dir"], ew["ppl_backend"]],
             outputs=[ew["ppl_log"]],
-        )
+        ).then(**refresh)
         ew["ppl_load_btn"].click(
             fn=load_ppl_results_fn,
             inputs=[ew["model_dir"]],
@@ -224,7 +235,7 @@ def main():
                 ew["bench_baseline"], ew["bench_backend"],
             ],
             outputs=[ew["bench_log"]],
-        )
+        ).then(**refresh)
         ew["bench_load_btn"].click(
             fn=load_bench_results_fn,
             inputs=[ew["model_dir"]],

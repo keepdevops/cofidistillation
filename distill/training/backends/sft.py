@@ -33,6 +33,7 @@ from peft import LoraConfig, get_peft_model
 from ...data.pipeline import load_dataset_split, format_prompt_only, validate_dataset_schema, DATASET_HELP
 from ...infra.config import cfg
 from ...infra.train_utils import get_device
+from .training_record import write_training_run
 from .sft_dataset import (  # noqa: F401 — re-exported for callers
     SFTDataset, generate_labels, load_label_cache, save_label_cache,
 )
@@ -171,6 +172,8 @@ def main():
     _warmup_steps = max(1, round(0.03 * _total_steps))
 
     # Training
+    write_training_run(output_dir, "sft", vars(args), {"total_steps": _total_steps})
+
     training_args = TrainingArguments(
         output_dir=str(sft_dir),
         num_train_epochs=args.epochs,

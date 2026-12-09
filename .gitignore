@@ -156,3 +156,6 @@ $RECYCLE.BIN/
 
 # Generated/synthetic training data stays off GitHub
 domain_data/
+
+# Local baseline models (symlinks to HF cache + eval results); never commit
+reference_models/

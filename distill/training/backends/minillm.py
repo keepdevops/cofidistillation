@@ -41,6 +41,7 @@ os.environ.setdefault("TRL_EXPERIMENTAL_SILENCE", "1")
 
 LOG = logging.getLogger(__name__)
 
+from .training_record import write_training_run
 from .minillm_utils import (  # noqa: F401 — re-exported for callers
     response_quality_reward, make_response_quality_reward, check_rl_args, detect_attn_impl,
     _MAX_NATURAL_CHARS,
@@ -216,6 +217,8 @@ def main():
     _steps_per_epoch = max(1, _train_size // (batch * args.grad_acc))
     _total_steps = _steps_per_epoch * args.epochs * num_generations
     _warmup_steps = max(1, round(0.03 * _total_steps))
+
+    write_training_run(args.output_dir, "reward", vars(args), {"total_steps": _total_steps})
 
     config = MiniLLMConfig(
         output_dir=args.output_dir,

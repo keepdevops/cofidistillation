@@ -28,6 +28,7 @@ from datasets import load_dataset
 
 from .perplexity import eval_loss, detect_step, last_step_in_jsonl
 from .perplexity_utils import append_row_if_new
+from .eval_provenance import backend_name, utc_now_iso
 from ..infra.train_utils import get_device, load_student_model
 from ..backends.mlx_utils import is_mlx_available, load_mlx_model, compute_mlx_perplexity
 from ..backends.cpp_utils import is_cpp_available, find_gguf, compute_gguf_perplexity
@@ -213,6 +214,10 @@ def main():
         "regression_status": regression_status,
         "regression_delta_pct": regression_delta_pct,
         "baseline_dir": args.baseline_dir,
+        "backend": backend_name(use_gguf, use_mlx),
+        "dataset": f"{WIKITEXT_DATASET}/{WIKITEXT_CONFIG} (test)",
+        "checkpoint": str(checkpoint_dir),
+        "timestamp": utc_now_iso(),
     }
     output_dir.mkdir(parents=True, exist_ok=True)
     with open(results_path, "w") as f:
