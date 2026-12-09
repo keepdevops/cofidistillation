@@ -121,8 +121,9 @@ def main():
     logger.info("Training prompts: %d", len(prompts))
 
     # Generate teacher labels (or load from cache; the cache is keyed on the settings)
-    label_meta = {"teacher": args.teacher, "max_new_tokens": args.max_new_tokens}
-    cached = load_label_cache(labels_path, label_meta, len(prompts))
+    label_meta = {"teacher": args.teacher, "max_new_tokens": args.max_new_tokens,
+                  "dataset": args.dataset, "max_samples": args.max_samples}
+    cached = load_label_cache(labels_path, label_meta, prompts)
     responses, finished = cached if cached is not None else (None, None)
 
     if responses is None:

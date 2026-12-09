@@ -19,7 +19,7 @@ CMD="${1:-}"
 _tmux_wrap() {
   local session="$1"; shift
   if [ -z "${TMUX:-}" ] && command -v tmux &>/dev/null; then
-    tmux kill-session -t "$session" 2>/dev/null || true
+    tmux kill-session -t "=$session" 2>/dev/null || true
     tmux new-session -d -s "$session" -x 220 -y 50
     tmux send-keys -t "$session" \
       "caffeinate -dims bash $(realpath "$0") $*; echo '==> Done. Press Enter.'; read" Enter
@@ -34,7 +34,7 @@ cmd_production() {
   SESSION="${DISTILL_TMUX_PREFIX:-distill}-prod"
   if [ -z "${TMUX:-}" ]; then
     if command -v tmux &>/dev/null; then
-      if tmux has-session -t "$SESSION" 2>/dev/null; then
+      if tmux has-session -t "=$SESSION" 2>/dev/null; then
         echo "Session '$SESSION' already exists. Attach: tmux attach -t $SESSION"
         echo "Kill: tmux kill-session -t $SESSION"
         exit 1

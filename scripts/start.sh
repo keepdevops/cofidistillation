@@ -18,7 +18,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(dirname "$SCRIPT_DIR")"
-SESSION="distill"
+SESSION="${DISTILL_TMUX_SESSION:-${DISTILL_TMUX_PREFIX:-distill}}"
 
 # Parse flags
 MONITOR=false
@@ -32,6 +32,7 @@ for arg in "$@"; do
     --backend=*) BACKEND="${arg#*=}" ;;
     --backend)   ;;  # use --backend=mlx form
     --export=*)  EXPORT="${arg#*=}" ;;
+    *) echo "Error: unknown option '$arg'" >&2; exit 2 ;;
   esac
 done
 
@@ -43,7 +44,7 @@ fi
 
 # Kill any existing distill session and stale processes
 echo "==> Cleaning up existing session and processes..."
-tmux kill-session -t "$SESSION" 2>/dev/null || true
+tmux kill-session -t "=$SESSION" 2>/dev/null || true
 pkill -f "[m]onitor_cpu_gpu_temp" 2>/dev/null || true
 pkill -f "[t]raining_watchdog\.py" 2>/dev/null || true
 pkill -f "[d]ashboard\.py"        2>/dev/null || true
@@ -57,7 +58,7 @@ WATCHDOG_DIR="${DISTILL_OUTPUT_DIR:-$ROOT_DIR/distilled-minillm}"
 # --- Window 0: Training watchdog ---
 tmux new-session -d -s "$SESSION" -n "watchdog" -x 220 -y 50
 tmux send-keys -t "$SESSION:watchdog" \
-  "caffeinate -dims pixi run python $SCRIPT_DIR/training_watchdog.py $WATCHDOG_DIR --config $ROOT_DIR/configs/watchdog_rules.json 2>&1 | tee -a $ROOT_DIR/watchdog.log" Enter
+  "caffeinate -dims pixi run python -m distill.training_watchdog $WATCHDOG_DIR --config $ROOT_DIR/configs/watchdog_rules.json 2>&1 | tee -a $ROOT_DIR/watchdog.log" Enter
 echo "    watchdog       → $SESSION:watchdog"
 
 # --- Window 1: Dashboard or Eval UI ---
@@ -68,7 +69,7 @@ if [ "$EVAL_UI" = true ]; then
   echo "    eval_gradio    → $SESSION:dashboard  (http://127.0.0.1:7860)"
 else
   tmux send-keys -t "$SESSION:dashboard" \
-    "caffeinate -dims pixi run python $SCRIPT_DIR/dashboard.py 2>&1 | tee -a $ROOT_DIR/dashboard.log" Enter
+    "caffeinate -dims pixi run python -m distill.ui.dashboard 2>&1 | tee -a $ROOT_DIR/dashboard.log" Enter
   echo "    dashboard      → $SESSION:dashboard  (http://127.0.0.1:7860)"
 fi
 
@@ -76,7 +77,7 @@ fi
 if [ "$MONITOR" = true ]; then
   tmux new-window -t "$SESSION" -n "thermal"
   tmux send-keys -t "$SESSION:thermal" \
-    "caffeinate -dims pixi run python $SCRIPT_DIR/monitor_cpu_gpu_temp.py --interval 3 --log $ROOT_DIR/thermal.log --fan-threshold 75 --fan-max-temp 90" Enter
+    "caffeinate -dims pixi run python -m distill.monitoring.thermal --interval 3 --log $ROOT_DIR/thermal.log" Enter
   echo "    thermal        → $SESSION:thermal"
 fi
 

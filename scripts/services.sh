@@ -22,14 +22,15 @@ cmd_start() {
       --eval)      EVAL_UI=true ;;
       --backend=*) BACKEND="${arg#*=}" ;;
       --export=*)  EXPORT="${arg#*=}" ;;
+      *) echo "Error: unknown option '$arg'" >&2; exit 2 ;;
     esac
   done
 
   command -v tmux &>/dev/null || { echo "Error: tmux not found (brew install tmux)"; exit 1; }
 
-  SESSION="${DISTILL_TMUX_SESSION:-distill}"
+  SESSION="${DISTILL_TMUX_SESSION:-${DISTILL_TMUX_PREFIX:-distill}}"
   echo "==> Cleaning up existing session and processes..."
-  tmux kill-session -t "$SESSION" 2>/dev/null || true
+  tmux kill-session -t "=$SESSION" 2>/dev/null || true
   pkill -f "[m]onitor_cpu_gpu_temp" 2>/dev/null || true
   pkill -f "[t]raining_watchdog"    2>/dev/null || true
   pkill -f "[d]ashboard\.py"        2>/dev/null || true
@@ -83,12 +84,12 @@ cmd_stop() {
 # ── monitor ──────────────────────────────────────────────────────────────────
 cmd_monitor() {
   shift  # remove 'monitor'
-  SESSION="${DISTILL_TMUX_SESSION:-distill}-thermal"
+  SESSION="${DISTILL_TMUX_SESSION:-${DISTILL_TMUX_PREFIX:-distill}}-thermal"
   INTERVAL="${1:-3}"
   LOGFILE="${2:-}"
 
   if [ -z "${TMUX:-}" ] && command -v tmux &>/dev/null; then
-    tmux kill-session -t "$SESSION" 2>/dev/null || true
+    tmux kill-session -t "=$SESSION" 2>/dev/null || true
     tmux new-session -d -s "$SESSION" -x 220 -y 50
     tmux send-keys -t "$SESSION" \
       "caffeinate -dims bash $(realpath "$0") monitor $INTERVAL $LOGFILE" Enter

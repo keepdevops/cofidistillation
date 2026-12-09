@@ -271,7 +271,7 @@ def main():
     trainer = MiniLLMTrainer(
         model=student,
         teacher_model=teacher,
-        reward_funcs=[make_response_quality_reward(args.max_new_tokens)],
+        reward_funcs=[make_response_quality_reward(args.max_new_tokens, {tokenizer.eos_token_id})],
         args=config,
         train_dataset=dataset["train"],
         eval_dataset=dataset["test"],

@@ -75,7 +75,7 @@ def _read_stat(stat_a: Optional[Stat], stat_b: Optional[Stat], higher_better: bo
 
 
 def _read_ppl(this: Optional[float], ref: Optional[float]) -> str:
-    if this is None or ref is None or ref <= 0:
+    if this is None or ref is None or ref <= 0 or this <= 0:
         return "—"
     r = this / ref
     if r > 1 + PPL_TOLERANCE:

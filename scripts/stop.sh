@@ -81,6 +81,23 @@ _is_self() {
   return 1
 }
 
+# Ownership guard: only signal processes that belong to this checkout. A match
+# must have its cwd under ROOT_DIR (or ROOT_DIR in its argv) and must not be an
+# editor/pager/grep that merely mentions a module name.
+_is_distill() {
+  local pid="$1" cmd exe cwd
+  cmd="$(ps -o command= -p "$pid" 2>/dev/null)"
+  [ -z "$cmd" ] && return 1
+  exe="$(basename "${cmd%% *}")"
+  case "$exe" in
+    vim|nvim|vi|nano|emacs|less|more|tail|head|cat|grep|rg|git|code|bat|man) return 1 ;;
+  esac
+  case "$cmd" in *"$ROOT_DIR"*) return 0 ;; esac
+  cwd="$(lsof -a -d cwd -p "$pid" -Fn 2>/dev/null | sed -n 's/^n//p' | head -1)"
+  case "$cwd" in "$ROOT_DIR"|"$ROOT_DIR"/*) return 0 ;; esac
+  return 1
+}
+
 # ── batch collection ─────────────────────────────────────────────────────────
 BATCH_PIDS=(); BATCH_NAMES=(); BATCH_SEEN=" "
 
@@ -88,6 +105,7 @@ _collect() {  # _collect <pattern> <label>
   local pattern="$1" label="$2" pid
   for pid in $(pgrep -f "$pattern" 2>/dev/null); do
     _is_self "$pid" && continue
+    _is_distill "$pid" || continue
     case "$BATCH_SEEN" in *" $pid "*) continue ;; esac
     BATCH_SEEN="$BATCH_SEEN$pid "
     BATCH_PIDS+=("$pid"); BATCH_NAMES+=("$label")
@@ -98,6 +116,11 @@ _collect_pid() {  # _collect_pid <pid> <label> — for the PID file
   local pid="$1" label="$2"
   _alive "$pid" || return 0
   _is_self "$pid" && return 0
+  # Stale pidfile entries may point at a recycled, unrelated PID.
+  if ! _is_distill "$pid"; then
+    printf '    [skip]    pid %s (%s) is not a distill process (stale pidfile?)\n' "$pid" "$label" >&2
+    return 0
+  fi
   case "$BATCH_SEEN" in *" $pid "*) return 0 ;; esac
   BATCH_SEEN="$BATCH_SEEN$pid "
   BATCH_PIDS+=("$pid"); BATCH_NAMES+=("$label")
@@ -225,7 +248,7 @@ _stop_batch
 
 # tmux sessions last — the processes inside them are already down.
 if command -v tmux >/dev/null 2>&1; then
-  _PFX="${DISTILL_TMUX_SESSION:-distill}"
+  _PFX="${DISTILL_TMUX_SESSION:-${DISTILL_TMUX_PREFIX:-distill}}"
   for sess in "$_PFX" "${_PFX}-phase2" "${_PFX}-export" "${_PFX}-download" \
               "${_PFX}-thermal" "${_PFX}-prod"; do
     tmux has-session -t "=$sess" 2>/dev/null || continue

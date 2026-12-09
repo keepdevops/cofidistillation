@@ -17,7 +17,7 @@ def natural_char_limit(max_new_tokens: int) -> int:
     return int(max_new_tokens * _CHARS_PER_TOKEN)
 
 
-def make_response_quality_reward(max_new_tokens: int):
+def make_response_quality_reward(max_new_tokens: int, eos_token_ids=()):
     """
     Build the instruction-following reward for a given completion budget.
 
@@ -35,6 +35,7 @@ def make_response_quality_reward(max_new_tokens: int):
     if max_new_tokens < 1:
         raise ValueError(f"max_new_tokens must be >= 1, got {max_new_tokens}")
     char_limit = natural_char_limit(max_new_tokens)
+    eos_ids = {i for i in eos_token_ids if i is not None}
 
     def response_quality_reward(completions: list, completion_ids=None, **kwargs) -> list:
         if completion_ids is not None and len(completion_ids) != len(completions):
@@ -53,7 +54,9 @@ def make_response_quality_reward(max_new_tokens: int):
                 rewards.append(-1.0)
                 continue
             if completion_ids is not None:
-                clipped = len(completion_ids[i]) >= max_new_tokens
+                ids = completion_ids[i]
+                ended = bool(ids) and ids[-1] in eos_ids
+                clipped = len(ids) >= max_new_tokens and not ended
             else:
                 clipped = len(text) > char_limit
             rewards.append(-0.5 if clipped else 0.5)
