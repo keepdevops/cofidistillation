@@ -166,7 +166,7 @@ cmd_export() {
   mkdir -p "$(dirname "$OUT_FILE")"
   echo "Converting $STUDENT_ABS -> $OUT_FILE"
   python "$CONVERT" "$STUDENT_ABS" --outfile "$OUT_FILE" --outtype "$OUTTYPE"
-  echo "Done. Run: $_LLAMA_MODELS_ROOT/llama-server -m $OUT_FILE"
+  echo "Done. Run: llama-server -m $OUT_FILE"
 }
 
 # ── dispatch ─────────────────────────────────────────────────────────────────

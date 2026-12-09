@@ -9,13 +9,7 @@
 
 ### New Dependencies
 
-**Required:**
-- `numpy` (already installed)
-- `scipy` (for pairwise distance calculations)
-
-**Optional:**
-- `umap-learn` (for UMAP visualization) - install with: `pip install umap-learn`
-- `mlx-lm` (for Apple Silicon optimization) - install with: `pip install mlx-lm`
+See [Dependencies](PRODUCTION_QUALITY_GATES.md#dependencies): `scipy` is now required, `umap-learn` and `mlx-lm` are optional.
 
 ---
 
@@ -158,29 +152,8 @@ Added:
 
 ## Performance Improvements
 
-### Generation Speed
-
-| Method | Time (50 samples) | Speedup |
-|--------|-------------------|---------|
-| Sequential (old) | 100s | 1x |
-| Batched (batch_size=8) | 12.5s | **8x** |
-| MLX (Apple Silicon) | ~40s | 2.5x |
-
-### Judge Scoring Speed
-
-| Method | Time (50 samples) | Speedup |
-|--------|-------------------|---------|
-| Sequential (old) | 150s | 1x |
-| Batched (batch_size=8) | 18.75s | **8x** |
-
-### Total Evaluation Time
-
-| Configuration | Time | Notes |
-|---------------|------|-------|
-| Old (sequential) | 250s | No quality gates |
-| New (batched, no judge) | ~20s | 12x faster |
-| New (batched + judge) | ~40s | 6x faster |
-| New (batched + judge + teacher_ppl) | ~60s | 4x faster, full metrics |
+Batched generation and judge scoring (`batch_size=8`) cut a 50-sample evaluation from about 250s to about 40s.
+The per-stage timings are in [Performance Comparison](PRODUCTION_QUALITY_GATES.md#performance-comparison).
 
 ---
 

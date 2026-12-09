@@ -1286,7 +1286,7 @@ pixi run python -m distill.run_distillation_agent \
 ```
 
 To transfer a cache to an air-gapped machine, copy `~/.cache/huggingface/` and
-`datasets_cache/` to the target host before running.
+`datasets_cache/` to the target host before running. Full guide: [docs/AIRGAP_SETUP.md](docs/AIRGAP_SETUP.md).
 
 ---
 
@@ -1305,7 +1305,6 @@ bash scripts/install/full.sh   # sets MODEL_PATH=/Users/Shared/models in ~/.zshr
 |------|---------|
 | `/Users/Shared/models/` | HF model cache, distilled checkpoints |
 | `/Users/Shared/llama/models/` | GGUF files for llama.cpp / Ollama |
-| `/Users/Shared/llama/llama-server` | llama-server binary |
 
 ---
 

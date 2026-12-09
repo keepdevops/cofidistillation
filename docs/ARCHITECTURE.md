@@ -14,7 +14,7 @@ The pipeline has five stages, plus an orthogonal set of optimization phases and 
 2. **Multi-Backend** — PyTorch/MPS, MLX (2–5× faster), or Unsloth; choose at runtime
 3. **Multi-Format Export** — One distillation → GGUF (llama.cpp), CoreML (.mlpackage, ANE), and MLX quantized weights
 4. **Observability** — Live dashboard, thermal monitoring, plateau detection, experiment history
-5. **Air-Gapped Ready** — Full offline operation; all dependencies packageable via conda-pack
+5. **Air-Gapped Ready** — Full offline operation with pre-cached models and datasets
 6. **Self-Improving** — Each run's results are logged and feed into the next run's hyperparameter proposal
 
 ---
@@ -642,7 +642,7 @@ The `find_llama_cpp()` function searches for llama.cpp in priority order:
 **Serving:**
 
 ```bash
-/Users/Shared/llama/llama-server -m student-q4_K_M.gguf --port 8080
+llama-server -m student-q4_K_M.gguf --port 8080
 ```
 
 See [docs/LLAMA_CPP_STUDENT.md](docs/LLAMA_CPP_STUDENT.md) for full llama-server setup.
@@ -918,38 +918,15 @@ distill-dashboard --port 7860
 
 ## Air-Gapped Operation
 
-Three-phase workflow for secure environments:
-
-**Phase 1: Stage (online machine)**
-
-```bash
-python -m distill.setup_airgap --open   # Or manually:
-python -m distill.cache_models --open
-python -m distill.cache_datasets --disk
-conda pack -n distillation_m3 -o distill-offline.tar.gz
-sha256sum distill-offline.tar.gz > SHA256SUMS
-```
-
-**Phase 2: Transfer**
-
-Copy via USB/SSD: the conda pack, `hf_cache/`, `datasets_cache/`, project code, and `SHA256SUMS`.
-
-**Phase 3: Run (offline machine)**
+Three phases: **stage** on an online machine (`python -m distill.setup_airgap --open`, or cache the
+models and datasets by hand), **transfer** the caches, code and
+`SHA256SUMS` by USB or SSD, then **run** on the offline machine with `--offline`:
 
 ```bash
-# Restore environment
-mkdir -p ~/envs/distill
-tar -xzf distill-offline.tar.gz -C ~/envs/distill
-source ~/envs/distill/bin/activate
-
-# Set cache paths
-export HF_HOME=/path/to/hf_cache
-export HF_DATASETS_CACHE=/path/to/datasets_cache
-
-# Run with --offline flag
-python -m distill.run_distillation_agent \
-    --open --offline --backend mlx --export gguf
+python -m distill.run_distillation_agent --open --offline --backend mlx --export gguf
 ```
+
+The step-by-step commands are in [AIRGAP_SETUP.md](AIRGAP_SETUP.md).
 
 The `--offline` flag sets `HF_HUB_OFFLINE=1` and `HF_DATASETS_OFFLINE=1`, which makes the HuggingFace libraries raise an error immediately if any network access is attempted (rather than hanging).
 

@@ -333,7 +333,7 @@ python /Users/Shared/llama/convert_hf_to_gguf.py ./distilled-mlx \
   --outtype f16
 
 # Serve it:
-/Users/Shared/llama/llama-server \
+llama-server \
   -m /Users/Shared/llama/models/student-f16.gguf --port 8080
 ```
 
@@ -697,48 +697,15 @@ tmux windows in the `distill` session:
 
 ## 14. Air-Gapped / Offline Operation
 
-Full offline workflow — no internet on the target machine after setup.
+Full offline workflow — no internet on the target machine after setup. The complete guide, with
+every command and a troubleshooting table, is [AIRGAP_SETUP.md](AIRGAP_SETUP.md). In short:
 
-### 14.1 Stage on an online machine
+1. **Stage** (online): cache models and datasets (`cache_models --open --output ./hf_cache`,
+   `cache_datasets --output ./datasets_cache --disk`), and write `SHA256SUMS`.
+2. **Transfer**: copy `hf_cache/`, `datasets_cache/`, `scripts/`, `configs/` and `SHA256SUMS` by USB or SSD.
+3. **Run** (offline): with the project environment already installed, set `HF_HOME` and `HF_DATASETS_CACHE`, and pass `--offline`.
 
-```bash
-# 1. Cache models
-python -m distill.cache_models --open --output ./hf_cache
-
-# 2. Cache datasets
-python -m distill.cache_datasets --output ./datasets_cache --disk
-
-# 3. Package the conda env
-conda activate distillation_m3
-conda pack -n distillation_m3 -o distill-offline.tar.gz
-
-# 4. Verify checksums
-sha256sum distill-offline.tar.gz hf_cache/* > SHA256SUMS
-```
-
-### 14.2 Transfer to air-gapped machine
-
-Copy via USB/SSD:
-- `distill-offline.tar.gz`
-- `hf_cache/`
-- `datasets_cache/`
-- Project code (`scripts/`, `configs/`)
-- `SHA256SUMS`
-
-### 14.3 Set up on air-gapped machine
-
-```bash
-# Restore environment
-mkdir -p ~/envs/distill-offline
-tar -xzf distill-offline.tar.gz -C ~/envs/distill-offline
-source ~/envs/distill-offline/bin/activate
-
-# Set cache paths
-export HF_HOME=/path/to/hf_cache
-export HF_DATASETS_CACHE=/path/to/datasets_cache
-```
-
-### 14.4 Run offline
+### Run offline
 
 ```bash
 # PyTorch backend
@@ -753,8 +720,6 @@ python -m distill.run_distillation_agent \
 ```
 
 `--offline` sets `HF_HUB_OFFLINE=1` and `HF_DATASETS_OFFLINE=1` automatically.
-
-See [air-gapped.md](air-gapped.md) for the full checklist.
 
 ---
 

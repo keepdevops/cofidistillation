@@ -206,7 +206,7 @@ distill_mlx.py  →  distilled-mlx/
          ↓
 export_coreml.py  →  distilled-mlx.mlpackage  (Apple Neural Engine)
          ↓
-/Users/Shared/llama/llama-server -m student-f16.gguf --port 8080
+llama-server -m student-f16.gguf --port 8080
 ```
 
 The orchestrator handles steps 2–4 automatically when `--export all` is set.

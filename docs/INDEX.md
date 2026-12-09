@@ -11,9 +11,8 @@
 | [QUANTIZATION.md](QUANTIZATION.md) | Quantization options |
 | [UNIVERSAL_GRADIO.md](UNIVERSAL_GRADIO.md) | Eval Gradio UI |
 | [WATCHDOG.md](WATCHDOG.md) | Training watchdog |
-| [air-gapped.md](air-gapped.md) | Offline operation |
 | [STARTUP_GUIDE.md](STARTUP_GUIDE.md) | Startup / services |
-| [AIRGAP_SETUP.md](AIRGAP_SETUP.md) | Air-gap setup |
+| [AIRGAP_SETUP.md](AIRGAP_SETUP.md) | Offline operation: cache, transfer, run |
 | [THERMAL_AGENT.md](THERMAL_AGENT.md) | Thermal agent |
 | [MULTI_USER_SETUP.md](MULTI_USER_SETUP.md) | Shared storage |
 | [PRODUCTION_QUALITY_GATES.md](PRODUCTION_QUALITY_GATES.md) | Quality gates |

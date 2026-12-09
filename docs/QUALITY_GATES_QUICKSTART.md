@@ -123,11 +123,8 @@ python -m distill.run_distillation_agent \
 
 ## Performance
 
-| Configuration | Time (50 samples) |
-|---------------|-------------------|
-| Old (sequential) | 250s (~4 min) |
-| New (batched) | 40s (~40 sec) |
-| Speedup | **6-10x faster** |
+A 50-sample evaluation takes about 40s batched, against about 250s sequentially.
+See [Performance Comparison](PRODUCTION_QUALITY_GATES.md#performance-comparison).
 
 ---
 

@@ -4,7 +4,6 @@ Run your distilled student with **llama.cpp** for fast, lightweight inference on
 
 **llama.cpp location on this machine:** `/Users/Shared/llama`
 **GGUF model output directory:** `/Users/Shared/llama/models/`
-**llama-server binary:** `/Users/Shared/llama/llama-server`
 
 ## Workflow
 
@@ -78,7 +77,7 @@ python /Users/Shared/llama/convert_hf_to_gguf.py ./distilled-mlx \
 
 **Server (OpenAI-compatible API):**
 ```bash
-/Users/Shared/llama/llama-server \
+llama-server \
   -m /Users/Shared/llama/models/student-f16.gguf \
   --host 127.0.0.1 \
   --port 8080 \
@@ -108,7 +107,7 @@ cmake --build build --config Release
 For instruction-tuned models (Qwen, Llama), pass the chat template:
 
 ```bash
-/Users/Shared/llama/llama-server \
+llama-server \
   -m /Users/Shared/llama/models/student-f16.gguf \
   --chat-template qwen
   # or: --chat-template llama3

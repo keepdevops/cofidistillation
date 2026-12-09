@@ -4,7 +4,6 @@ Air-gapped distillation — single entry point.
 
 STAGING (online, run once):
   python -m distill.airgap prepare --open --output ./airgap_bundle
-  python -m distill.airgap prepare --open --output ./airgap_bundle --pack-env
 
 TARGET (offline):
   python -m distill.airgap run --bundle ./airgap_bundle --open
@@ -97,11 +96,9 @@ def main():
 
     prep = sub.add_parser("prepare", help="Staging machine (online): cache models + datasets")
     prep.add_argument("--output", default="./airgap_bundle",
-                      help="Directory for cached models, datasets, env tarball")
+                      help="Directory for cached models and datasets")
     prep.add_argument("--open", action="store_true",
                       help="Use Qwen2 (no HF login); otherwise Llama (requires login + license)")
-    prep.add_argument("--pack-env", action="store_true",
-                      help="Run conda pack on current env and add to bundle")
     prep.add_argument("--skip-bench", action="store_true",
                       help="Skip BERT/DistilBERT benchmark models")
 

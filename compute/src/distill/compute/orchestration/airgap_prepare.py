@@ -109,7 +109,7 @@ def cmd_prepare(args) -> None:
         models = models + BENCH_MODELS
 
     log.info("=" * 60)
-    log.info("STEP 1/3  Caching models -> %s", hf_cache)
+    log.info("STEP 1/2  Caching models -> %s", hf_cache)
     log.info("=" * 60)
     from transformers import AutoModelForCausalLM, AutoModelForSequenceClassification, AutoTokenizer
     failed = []
@@ -131,7 +131,7 @@ def cmd_prepare(args) -> None:
         sys.exit(1)
 
     log.info("=" * 60)
-    log.info("STEP 1b/3  Converting models to MLX format -> %s", mlx_models)
+    log.info("STEP 1b/2  Converting models to MLX format -> %s", mlx_models)
     log.info("=" * 60)
     causal_models = [m for m in models if any(k in m for k in ("Qwen", "Llama", "llama", "GPT", "gpt"))]
     for name in causal_models:
@@ -146,7 +146,7 @@ def cmd_prepare(args) -> None:
         _convert_mlx(str(snapshots[-1]), mlx_models / short)
 
     log.info("=" * 60)
-    log.info("STEP 2/3  Caching datasets -> %s", ds_cache)
+    log.info("STEP 2/2  Caching datasets -> %s", ds_cache)
     log.info("=" * 60)
     from datasets import load_dataset
     for name, config in DATASETS:
@@ -160,24 +160,6 @@ def cmd_prepare(args) -> None:
         except Exception as e:
             log.warning("    skipped: %s", e)
 
-    if args.pack_env:
-        log.info("=" * 60)
-        log.info("STEP 3/3  Packing conda env")
-        log.info("=" * 60)
-        tarball = output / "distill-offline.tar.gz"
-        env_name = os.environ.get("CONDA_DEFAULT_ENV", "distillation_m3")
-        log.info("  conda pack -n %s -o %s", env_name, tarball)
-        result = subprocess.run(
-            ["conda", "pack", "-n", env_name, "-o", str(tarball), "--ignore-editable-packages"],
-            capture_output=False,
-        )
-        if result.returncode != 0:
-            log.error("conda pack failed — pack manually and retry without --pack-env")
-        else:
-            write_checksums([tarball], output / "SHA256SUMS")
-    else:
-        log.info("STEP 3/3  Skipped conda pack (pass --pack-env to include)")
-
     log.info("")
     log.info("=" * 60)
     log.info("Bundle ready: %s", output)
@@ -185,9 +167,6 @@ def cmd_prepare(args) -> None:
     log.info("Transfer to target via USB:")
     log.info("  %s/hf_cache/", output)
     log.info("  %s/datasets_cache/", output)
-    if args.pack_env:
-        log.info("  %s/distill-offline.tar.gz", output)
-        log.info("  %s/SHA256SUMS", output)
     log.info("")
     log.info("On target, run:")
     log.info("  python -m distill.airgap run --bundle <path> --open%s",

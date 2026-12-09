@@ -1,64 +1,105 @@
 # Air-Gapped Setup Guide
 
-Complete guide for running distillation in air-gapped environments.
+Run the distillation pipeline on a machine with no network. Everything is downloaded once on an
+online machine, moved over, and used with `--offline`. If you cache on the same machine you will
+run on, skip Phase 2.
 
-## Phase 1: Cache Everything (Run with Internet)
+```
+Online staging machine         Physical transfer          Air-gapped target
+┌─────────────────────┐       ┌──────────────┐           ┌─────────────────────┐
+│ • Model cache       │       │ USB / SSD    │           │ • Verify checksums   │
+│ • Dataset cache     │  →    │ SHA-256 sums │    →      │ • Point HF caches    │
+│ • GGUF models       │       │              │           │ • Run with --offline │
+│ • Project code      │       │              │           │                     │
+└─────────────────────┘       └──────────────┘           └─────────────────────┘
+```
 
-### Step 1: Cache Models (Required)
+## Phase 1: Cache everything (online)
 
-Cache the Qwen2 models (no HF login needed):
+### Step 1: Models
 
 ```bash
-cd /Users/caribou/distill
+cd /path/to/distill
 
-# Cache to default HF location (~/.cache/huggingface/)
+# Open models, no login (~/.cache/huggingface/)
 python -m distill.cache_models --open
 
-# OR cache to custom location for transfer
+# Or into a directory you will copy
 python -m distill.cache_models --open --output ./hf_cache
+
+# Meta Llama instead (needs `huggingface-cli login` and the licence)
+python -m distill.cache_models --output ./hf_cache
 ```
 
-This will download:
-- `Qwen/Qwen2-0.5B-Instruct` (student, ~1GB)
-- `Qwen/Qwen2-1.5B-Instruct` (teacher, ~3GB)
-- `distilbert-base-uncased` (for benchmarks)
-- `bert-large-uncased` (for benchmarks)
+`--open` downloads:
+- `Qwen/Qwen2-0.5B-Instruct` (student, ~1 GB)
+- `Qwen/Qwen2-1.5B-Instruct` (teacher, ~3 GB)
+- `distilbert-base-uncased` and `bert-large-uncased` (benchmarks)
 
-**Time: ~5-10 minutes** (depending on connection speed)
+About 5–10 minutes, depending on the connection.
 
-### Step 2: Cache Datasets (Required)
+### Step 2: Datasets
 
 ```bash
-# Cache to default location
-python -m distill.cache_datasets
-
-# OR cache to custom location with disk copies
-python -m distill.cache_datasets --output ./datasets_cache --disk
+python -m distill.cache_datasets                                      # default location
+python -m distill.cache_datasets --output ./datasets_cache --disk     # portable copy
 ```
 
-This will download:
-- `tatsu-lab/alpaca` (~50K examples, ~52MB)
-- `glue:sst2` (for benchmarks)
+`--disk` writes `load_from_disk` directories, which is what an offline machine needs. It prints the
+path to pass as `--dataset`. Downloads `tatsu-lab/alpaca` (~52 MB) and `glue:sst2` (benchmarks),
+about 2–3 minutes.
 
-**Time: ~2-3 minutes**
-
-### Step 3: Verify Cache
+### Step 3: GGUF models (optional)
 
 ```bash
-# Check models
-ls -lh ~/.cache/huggingface/hub/models--Qwen--Qwen2-*/
-
-# Check datasets
-ls -lh ~/.cache/huggingface/datasets/tatsu-lab___alpaca/
+./scripts/run.sh download ./gguf_models     # runs in tmux session 'distill-download'
 ```
 
----
+Fetches the Bartowski Q4_K_M GGUFs. Set `HF_TOKEN` first for the gated Llama 3.2 file.
 
-## Phase 2: Air-Gapped Operation
+### Step 4: Verify the cache
 
-### Environment Variables
+```bash
+ls ~/.cache/huggingface/hub/ | grep Qwen
+ls ~/.cache/huggingface/datasets/ | grep alpaca
+du -sh ~/.cache/huggingface/        # expect ~5–10 GB (models 5–8 GB, datasets 100–200 MB)
+```
 
-Set these for guaranteed offline operation:
+## Phase 2: Package and transfer (when the target is a different machine)
+
+On the staging machine, checksum the caches:
+
+```bash
+sha256sum hf_cache/* datasets_cache/* > SHA256SUMS      # or recurse with find
+```
+
+Copy to write-once media if you can:
+
+- [ ] `hf_cache/` and `datasets_cache/`
+- [ ] `gguf_models/` (optional)
+- [ ] The project code (`scripts/`, `configs/`)
+- [ ] `SHA256SUMS`
+
+The target must already have the project's Python environment installed. This guide moves models and
+datasets only.
+
+On the target:
+
+```bash
+cd /path/to/copied/artifacts && sha256sum -c SHA256SUMS
+
+export HF_HOME=/path/to/copied/hf_cache
+export HF_DATASETS_CACHE=/path/to/copied/datasets_cache
+
+python -c "import torch; print('MPS:', torch.backends.mps.is_available())"     # expect True
+```
+
+## Phase 3: Run offline
+
+### Environment variables
+
+`--offline` sets `HF_HUB_OFFLINE=1` and `HF_DATASETS_OFFLINE=1` for you. To enforce it for every
+process (including `transformers`), export all three, optionally from `~/.zshrc`:
 
 ```bash
 export HF_HUB_OFFLINE=1
@@ -66,61 +107,37 @@ export HF_DATASETS_OFFLINE=1
 export TRANSFORMERS_OFFLINE=1
 ```
 
-Or add to `~/.zshrc` or `~/.bashrc`:
+### Commands
+
+Always pass `--offline`.
 
 ```bash
-echo 'export HF_HUB_OFFLINE=1' >> ~/.zshrc
-echo 'export HF_DATASETS_OFFLINE=1' >> ~/.zshrc
-echo 'export TRANSFORMERS_OFFLINE=1' >> ~/.zshrc
-source ~/.zshrc
+# MLX backend (recommended; 2–5× faster on M3)
+python -m distill.run_distillation_agent --open --offline \
+    --backend mlx --n_trials 3 --epochs 2 --export all --log_experiment
+
+# PyTorch backend, maximum compatibility
+python -m distill.run_distillation_agent --open --offline \
+    --backend pytorch --epochs 2 --max_samples 2000 --export gguf \
+    --compare_teacher --benchmarks --log_experiment
+
+# PyTorch, direct, with a disked dataset
+python -m distill.distill_minillm --offline --open \
+    --dataset /path/to/copied/datasets_cache/tatsu-lab_alpaca \
+    --output_dir ./distilled-minillm
+
+# PyTorch, Meta Llama (the gated models must already be cached)
+python -m distill.distill_minillm --offline \
+    --teacher meta-llama/Llama-3.2-8B-Instruct \
+    --student meta-llama/Llama-3.2-1B-Instruct \
+    --dataset /path/to/copied/datasets_cache/tatsu-lab_alpaca \
+    --output_dir ./distilled
+
+# From a config file
+python -m distill.run_distillation_agent --config configs/agent_config.json --offline
 ```
 
-### Run Distillation Offline
-
-**Always use `--offline` flag:**
-
-```bash
-# Recommended: MLX backend (2-5× faster on M3)
-python -m distill.run_distillation_agent \
-    --open \
-    --offline \
-    --backend mlx \
-    --n_trials 3 \
-    --epochs 2 \
-    --export all \
-    --log_experiment
-```
-
-**All supported offline commands:**
-
-```bash
-# Minimal run (MLX)
-python -m distill.run_distillation_agent \
-    --open --offline \
-    --backend mlx \
-    --epochs 2 \
-    --export gguf
-
-# PyTorch backend (maximum compatibility)
-python -m distill.run_distillation_agent \
-    --open --offline \
-    --backend pytorch \
-    --epochs 2 \
-    --max_samples 2000 \
-    --export gguf \
-    --compare_teacher \
-    --benchmarks \
-    --log_experiment
-
-# With config file
-python -m distill.run_distillation_agent \
-    --config configs/agent_config.json \
-    --offline
-```
-
-### Update Config for Offline
-
-Edit `configs/agent_config.json`:
+A config for offline use, `configs/agent_config.json`:
 
 ```json
 {
@@ -135,122 +152,45 @@ Edit `configs/agent_config.json`:
 }
 ```
 
----
+### GGUF student for llama.cpp (optional)
 
-## Phase 3: Transfer to Air-Gapped Machine (Optional)
-
-If caching on a different machine:
-
-### On Internet-Connected Machine
+The agent does this itself with `--export gguf`. To convert by hand:
 
 ```bash
-# Cache to portable directory
-python -m distill.cache_models --open --output ./airgap_transfer/hf_cache
-python -m distill.cache_datasets --output ./airgap_transfer/datasets_cache --disk
-
-# Compress for transfer
-cd airgap_transfer
-tar -czf hf_cache.tar.gz hf_cache/
-tar -czf datasets_cache.tar.gz datasets_cache/
-
-# Transfer these files to air-gapped machine
+./scripts/run.sh export ./distilled-mlx      # writes $LLAMA_CPP_ROOT/models/<name>-f16.gguf
 ```
 
-### On Air-Gapped Machine
-
-```bash
-# Extract caches
-tar -xzf hf_cache.tar.gz
-tar -xzf datasets_cache.tar.gz
-
-# Point to local cache
-export HF_HOME=/path/to/airgap_transfer/hf_cache
-export HF_DATASETS_CACHE=/path/to/airgap_transfer/datasets_cache
-export HF_HUB_OFFLINE=1
-export HF_DATASETS_OFFLINE=1
-
-# Run distillation
-python -m distill.run_distillation_agent --open --offline --epochs 2 --export gguf
-```
-
----
+Copy the `.gguf` and the `llama-server` binary to the target and run
+`./llama-server -m <name>-f16.gguf --port 8080`. See [LLAMA_CPP_STUDENT.md](LLAMA_CPP_STUDENT.md).
 
 ## Troubleshooting
 
-### "Could not find file" or Network Errors
+| Problem | Fix |
+|---------|-----|
+| Tries to download despite `--offline` ("Could not find file", network errors) | Check the cache (`ls ~/.cache/huggingface/hub/`), export the offline variables, pass `--open` for Qwen, and re-run the cache scripts. |
+| "Repository not found" with `--offline` | The model is not cached. Cache it: `python -c "from transformers import AutoModelForCausalLM, AutoTokenizer as T; m='Qwen/Qwen2-0.5B-Instruct'; T.from_pretrained(m); AutoModelForCausalLM.from_pretrained(m)"` |
+| Benchmarks fail offline | WikiText-2 is not cached: `python -c "from datasets import load_dataset; load_dataset('wikitext', 'wikitext-2-raw-v1')"` |
+| Dataset not found offline | Run `cache_datasets --disk` on staging and pass the printed path as `--dataset`. |
+| `HF_HOME` not found | Use an absolute path that exists. |
+| MPS returns False | Needs macOS Ventura or later; check `torch.backends.mps.is_built()`. |
+| Out of memory during training | Lower `batch_size` and enable `gradient_checkpointing`. |
 
-**Problem:** Script tries to download despite `--offline`
-
-**Solutions:**
-1. Verify cache exists: `ls ~/.cache/huggingface/hub/`
-2. Set environment variables: `export HF_HUB_OFFLINE=1`
-3. Check you used `--open` flag (for Qwen models)
-4. Re-run cache scripts
-
-### "Repository not found" with `--offline`
-
-**Problem:** Model not in cache
-
-**Solution:**
-```bash
-# Cache missing model
-python -c "
-from transformers import AutoModelForCausalLM, AutoTokenizer
-model_id = 'Qwen/Qwen2-0.5B-Instruct'
-AutoTokenizer.from_pretrained(model_id)
-AutoModelForCausalLM.from_pretrained(model_id)
-"
-```
-
-### Benchmark Failures in Offline Mode
-
-**Problem:** WikiText-2 not cached
-
-**Solution:**
-```bash
-# Cache WikiText-2 for benchmarks
-python -c "
-from datasets import load_dataset
-load_dataset('wikitext', 'wikitext-2-raw-v1')
-"
-```
-
-### Cache Size Verification
-
-```bash
-# Check HF cache size
-du -sh ~/.cache/huggingface/
-
-# Expected sizes:
-# Models: ~5-8 GB (Qwen2 + BERT models)
-# Datasets: ~100-200 MB (alpaca + glue)
-# Total: ~5-10 GB
-```
-
----
-
-## Quick Reference
+## Quick reference
 
 | Action | Command |
 |--------|---------|
 | Cache models | `python -m distill.cache_models --open` |
-| Cache datasets | `python -m distill.cache_datasets` |
-| Run offline | Add `--offline` flag to ALL commands |
-| Set env vars | `export HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1` |
+| Cache datasets | `python -m distill.cache_datasets --disk` |
+| Run offline | Add `--offline` to every command |
 | Check cache | `ls ~/.cache/huggingface/hub/` |
 | Cache size | `du -sh ~/.cache/huggingface/` |
 
----
+## Verification checklist
 
-## Verification Checklist
-
-Before going fully air-gapped, verify:
+Before disconnecting:
 
 - [ ] Models cached: `ls ~/.cache/huggingface/hub/ | grep Qwen`
 - [ ] Datasets cached: `ls ~/.cache/huggingface/datasets/ | grep alpaca`
-- [ ] Test run works: `python -m distill.run_distillation_agent --open --offline --backend mlx --epochs 1 --max_samples 10 --skip_eval --export none`
-- [ ] No network warnings in logs
-- [ ] `--offline` flag added to all commands
-- [ ] Environment variables set (optional but recommended)
-
-Once verified, you can disconnect from the network! 🔒
+- [ ] A short run works: `python -m distill.run_distillation_agent --open --offline --backend mlx --epochs 1 --max_samples 10 --skip_eval --export none`
+- [ ] No network warnings in the log
+- [ ] `--offline` is on every command

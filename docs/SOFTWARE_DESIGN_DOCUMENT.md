@@ -26,7 +26,7 @@ Knowledge distillation transfers knowledge from a large "teacher" model to a sma
 |----------|--------------|
 | NLP & CV distillation (classification, generation) | Real-time streaming distillation |
 | MiniLLM (reverse KL) + vanilla forward KL | Adversarial distillation without extensions |
-| Offline Conda env, Hugging Face models (pre-cached) | Online model/data fetches |
+| Offline operation, Hugging Face models and datasets (pre-cached) | Online model/data fetches |
 | Python primary; optional C++ inference | Chemical/process distillation |
 
 ### 1.3 Do I Need an Inference Engine?
@@ -58,7 +58,7 @@ Knowledge distillation transfers knowledge from a large "teacher" model to a sma
 | FR4 | Provide UX: web UI (Gradio) + CLI fallback |
 | FR5 | Evaluate on accuracy, size, inference speed |
 | FR6 | Optional C++ path for inference optimization |
-| FR7 | Full air-gapped workflow via `conda-pack` + pre-cached models/datasets |
+| FR7 | Full air-gapped workflow with pre-cached models/datasets |
 
 ### 2.2 Non-Functional Requirements
 
@@ -84,7 +84,7 @@ Knowledge distillation transfers knowledge from a large "teacher" model to a sma
 ```
 ┌─────────────────────────────────────────────────────────────────────────┐
 │                        STAGING MACHINE (Online)                          │
-│  conda pack │ HF cache (models) │ datasets cache │ SHA-256 │ USB/SSD     │
+│  HF cache (models) │ datasets cache │ SHA-256 │ USB/SSD                 │
 └─────────────────────────────────────────────────────────────────────────┘
                                       │
                                       ▼ (physical transfer)
@@ -226,18 +226,15 @@ Gradio runs on `127.0.0.1` only (no public share).
 2. Create env: `conda env create -f environment.yml`
 3. Cache models: `python -m distill.cache_models`
 4. Cache datasets: `python -m distill.cache_datasets`
-5. Package: `conda pack -n distillation_m3 -o distill-offline.tar.gz`
-6. Compute SHA-256 of all artifacts
-7. Transfer via USB/SSD
+5. Compute SHA-256 of all artifacts
+6. Transfer via USB/SSD
 
 ### 5.2 Target M3 (Air-Gapped)
 
-1. Install Miniforge offline
-2. `mkdir -p ~/envs/distill-offline && tar -xzf distill-offline.tar.gz -C ~/envs/distill-offline`
-3. `source ~/envs/distill-offline/bin/activate && conda-unpack`
-4. `export HF_HOME=/path/to/hf_cache`
-5. `export HF_DATASETS_CACHE=/path/to/ds_cache`
-6. Run `python -m distill.run_distillation_agent --open --offline --backend mlx --export gguf`
+1. Have the project environment installed (this workflow moves models and datasets only)
+2. `export HF_HOME=/path/to/hf_cache`
+3. `export HF_DATASETS_CACHE=/path/to/ds_cache`
+4. Run `python -m distill.run_distillation_agent --open --offline --backend mlx --export gguf`
 
 ---
 
