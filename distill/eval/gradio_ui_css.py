@@ -21,7 +21,15 @@ CUSTOM_CSS = """
     background-clip: text;
     margin: 0 0 0.25rem 0;
 }
-.app-header p { color: #8b8fa8; font-size: 0.9rem; margin: 0; }
+.app-header {
+    --header-fg: #8b8fa8;
+    --header-fg-strong: #e6e8f2;
+}
+.app-header p { color: var(--header-fg); font-size: 0.9rem; margin: 0; }
+/* bold/linked/code words inside the subtitle otherwise take the theme's dark text colour */
+.app-header p strong, .app-header p b, .app-header p a, .app-header p code {
+    color: var(--header-fg-strong) !important;
+}
 
 /* ── Tabs ────────────────────────────────────────────────── */
 .tab-nav button {
