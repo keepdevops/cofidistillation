@@ -12,17 +12,10 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from distill.infra.optional_deps import module_available
 from ._cuda import cuda_available
 
 logger = logging.getLogger(__name__)
-
-
-def _has_exllamav2() -> bool:
-    try:
-        import exllamav2  # type: ignore[import]
-        return True
-    except ImportError:
-        return False
 
 
 def export_exl2(
@@ -51,7 +44,7 @@ def export_exl2(
         logger.warning(msg)
         return {"output_path": "", "format": "exl2", "error": msg}
 
-    if not _has_exllamav2():
+    if not module_available("exllamav2"):
         msg = "exllamav2 not installed. Run: pip install exllamav2"
         logger.error(msg)
         return {"output_path": "", "format": "exl2", "error": msg}

@@ -14,7 +14,7 @@ import textwrap
 from pathlib import Path
 from typing import Any
 
-from .hf_generate import generate_text
+from .hf_generate import generate_greedy
 
 logger = logging.getLogger(__name__)
 
@@ -87,7 +87,7 @@ def run_mmlu(
             f"Question: {q['question']}\n{choices_str}\n"
             f"Answer (A/B/C/D):"
         )
-        response = generate_text(model, tokenizer, prompt, max_new=8)
+        response = generate_greedy(model, tokenizer, prompt, max_new=8)
         predicted = re.search(r"\b([ABCD])\b", response)
         pred_letter = predicted.group(1) if predicted else "?"
         is_correct = pred_letter == q["answer"]
@@ -135,7 +135,7 @@ def run_humaneval(
     results = []
 
     for prob in problems:
-        completion = generate_text(model, tokenizer, prob["prompt"], max_new=256)
+        completion = generate_greedy(model, tokenizer, prob["prompt"], max_new=256)
         code_match = re.search(r"```python\n(.*?)```", completion, re.DOTALL)
         code = code_match.group(1) if code_match else completion
         full_code = prob["prompt"] + "\n" + textwrap.indent(code, "    ").lstrip()

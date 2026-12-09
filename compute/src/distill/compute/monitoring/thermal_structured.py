@@ -11,18 +11,11 @@ import subprocess
 from dataclasses import dataclass, field
 from typing import Optional
 
+from distill.infra.thermal_risk import risk_for_peak
+
 logger = logging.getLogger(__name__)
 
 MACTOP_BIN = "/opt/homebrew/bin/mactop"
-
-
-def risk_for_peak(peak: float, threshold: float = 85.0) -> str:
-    """Classify a peak temperature as 'low' / 'medium' (>= 85% of threshold) / 'high'."""
-    if peak >= threshold:
-        return "high"
-    if peak >= threshold * 0.85:
-        return "medium"
-    return "low"
 
 
 @dataclass

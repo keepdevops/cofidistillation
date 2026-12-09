@@ -13,6 +13,8 @@ import threading
 from collections import defaultdict
 from typing import Any, Callable
 
+from distill.infra.optional_deps import module_available
+
 logger = logging.getLogger(__name__)
 
 
@@ -20,7 +22,7 @@ logger = logging.getLogger(__name__)
 def get_active_ui() -> str:
     """Return 'gradio', 'reflex', or 'both'."""
     has_gr = _is_gradio_running()
-    has_rx = _is_reflex_running()
+    has_rx = module_available("reflex")
     if has_gr and has_rx:
         return "both"
     if has_rx:
@@ -34,15 +36,6 @@ def _is_gradio_running() -> bool:
         return gr.utils.get_space() is not None or True
     except Exception:
         return False
-
-
-def _is_reflex_running() -> bool:
-    try:
-        import reflex  # noqa: F401  # type: ignore[import]
-        return True
-    except ImportError:
-        return False
-
 
 
 class SharedEventBus:

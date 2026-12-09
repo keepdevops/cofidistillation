@@ -17,6 +17,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 from ..infra.metrics_io import load_metrics
+from distill.compute.export.plot_helpers import no_data_text
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger(__name__)
@@ -63,13 +64,6 @@ def extract_series(rows):
     }
 
 
-def _no_data_text(ax, label="No data yet"):
-    ax.text(0.5, 0.5, label, ha="center", va="center",
-            transform=ax.transAxes, color="gray", fontsize=11)
-    ax.set_xticks([])
-    ax.set_yticks([])
-
-
 def plot_training(output_dir, out_file=None, title=None):
     rows = load_metrics(output_dir)
     if not rows:
@@ -111,28 +105,28 @@ def plot_training(output_dir, out_file=None, title=None):
             if t_steps or e_steps:
                 ax.legend(loc="upper right")
             else:
-                _no_data_text(ax)
+                no_data_text(ax)
 
         elif panel_id == "perplexity":
             p_steps, p_vals = series["perplexity"]
             if p_steps:
                 ax.plot(p_steps, p_vals, "m-o", markersize=4)
             else:
-                _no_data_text(ax)
+                no_data_text(ax)
 
         elif panel_id == "grad_norm":
             g_steps, g_vals = series["grad_norm"]
             if g_steps:
                 ax.plot(g_steps, g_vals, "r-", alpha=0.7)
             else:
-                _no_data_text(ax)
+                no_data_text(ax)
 
         elif panel_id == "lr":
             lr_steps, lr_vals = series["lr"]
             if lr_steps:
                 ax.plot(lr_steps, lr_vals, color="orange", alpha=0.8)
             else:
-                _no_data_text(ax)
+                no_data_text(ax)
 
     axes[-1].set_xlabel("Step")
     plt.tight_layout()

@@ -13,6 +13,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from distill.infra.thermal_risk import risk_for_peak
+
 
 
 class LoRAConfig(BaseModel):
@@ -140,10 +142,7 @@ class ThermalSnapshot(BaseModel):
         return max(self.cpu_temp, self.gpu_temp, self.soc_temp)
 
     def oom_risk(self, threshold: float = 85.0) -> str:
-        p = self.peak_temp()
-        if p >= threshold:        return "high"
-        if p >= threshold * 0.85: return "medium"
-        return "low"
+        return risk_for_peak(self.peak_temp(), threshold)
 
 
 

@@ -16,6 +16,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 from distill.infra.metrics_io import load_metrics
+from distill.compute.export.plot_helpers import no_data_text
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger(__name__)
@@ -90,13 +91,6 @@ def benchmark_gguf(gguf_path, n_tokens=50):
         return None
 
 
-def _no_data_text(ax, label="No data yet"):
-    ax.text(0.5, 0.5, label, ha="center", va="center",
-            transform=ax.transAxes, color="gray", fontsize=11)
-    ax.set_xticks([])
-    ax.set_yticks([])
-
-
 def plot_pipeline(output_dir, out_file=None):
     """
     Build a 2×2 summary figure and return the matplotlib Figure.
@@ -126,7 +120,7 @@ def plot_pipeline(output_dir, out_file=None):
     if train_steps:
         ax00.plot(train_steps, train_loss, "b-", alpha=0.8)
     else:
-        _no_data_text(ax00)
+        no_data_text(ax00)
 
     ax01 = axes[0, 1]
     ax01.set_title("Eval Perplexity", fontsize=10)
@@ -144,7 +138,7 @@ def plot_pipeline(output_dir, out_file=None):
     if eval_steps:
         ax01.plot(eval_steps, perp_vals, "m-o", markersize=5)
     else:
-        _no_data_text(ax01, "No eval data")
+        no_data_text(ax01, "No eval data")
 
     ax10 = axes[1, 0]
     ax10.set_title("Model Artifacts", fontsize=10)
@@ -171,7 +165,7 @@ def plot_pipeline(output_dir, out_file=None):
         if legend_els:
             ax10.legend(handles=legend_els, fontsize=7, loc="lower right")
     else:
-        _no_data_text(ax10, "No artifacts found\n(.gguf / .mlpackage / MLX)")
+        no_data_text(ax10, "No artifacts found\n(.gguf / .mlpackage / MLX)")
 
     ax11 = axes[1, 1]
     ax11.set_title("Inference Speed", fontsize=10)
@@ -185,9 +179,9 @@ def plot_pipeline(output_dir, out_file=None):
         llama_cpp_available = False
 
     if not llama_cpp_available:
-        _no_data_text(ax11, "pip install llama-cpp-python\nto enable benchmarks")
+        no_data_text(ax11, "pip install llama-cpp-python\nto enable benchmarks")
     elif not gguf_files:
-        _no_data_text(ax11, "No .gguf files to benchmark")
+        no_data_text(ax11, "No .gguf files to benchmark")
     else:
         speed_names, speed_vals = [], []
         for name, _size, path in gguf_files:
@@ -204,7 +198,7 @@ def plot_pipeline(output_dir, out_file=None):
             for i, v in enumerate(speed_vals):
                 ax11.text(v + 0.5, i, f"{v:.1f}", va="center", fontsize=8)
         else:
-            _no_data_text(ax11, "Benchmark failed\n(check model paths)")
+            no_data_text(ax11, "Benchmark failed\n(check model paths)")
 
     plt.tight_layout()
 

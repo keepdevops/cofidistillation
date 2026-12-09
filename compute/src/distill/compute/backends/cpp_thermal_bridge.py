@@ -100,5 +100,5 @@ def oom_risk(threshold: float = 85.0) -> str:
             return r.oom_risk(threshold)
         except Exception:
             logger.exception("C++ ThermalReading.oom_risk failed; using the Python fallback")
-    from distill.compute.monitoring.thermal_structured import risk_for_peak
+    from distill.infra.thermal_risk import risk_for_peak
     return risk_for_peak(max(d.get("cpu_temp", 0.0), d.get("gpu_temp", 0.0), d.get("soc_temp", 0.0)), threshold)

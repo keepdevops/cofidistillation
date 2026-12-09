@@ -57,21 +57,6 @@ def select_and_load_model(path, model_state):
         return f"Failed to load '{label}': {e}"
 
 
-def _diversity_metrics(text):
-    """Return (distinct_1, distinct_2, max_rep) for a generated text."""
-    tokens = text.lower().split()
-    if not tokens:
-        return 0.0, 0.0, 0
-    d1 = len(set(tokens)) / len(tokens)
-    bigrams = list(zip(tokens, tokens[1:]))
-    d2 = len(set(bigrams)) / len(bigrams) if bigrams else 0.0
-    max_run = run = 1
-    for i in range(1, len(tokens)):
-        run = run + 1 if tokens[i] == tokens[i - 1] else 1
-        max_run = max(max_run, run)
-    return d1, d2, max_run if len(tokens) > 1 else 0
-
-
 def _discover_all_models(runs_dir: str) -> list[tuple[str, str]]:
     """Return (display_label, abs_path) for every usable model, deduplicated.
 

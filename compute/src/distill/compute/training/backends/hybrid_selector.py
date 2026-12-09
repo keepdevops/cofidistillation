@@ -13,23 +13,9 @@ import logging
 import platform
 from typing import Any
 
+from distill.infra.optional_deps import module_available
+
 logger = logging.getLogger(__name__)
-
-
-def _has_mlx() -> bool:
-    try:
-        import mlx.core  # type: ignore[import]
-        return True
-    except ImportError:
-        return False
-
-
-def _has_unsloth() -> bool:
-    try:
-        import unsloth  # type: ignore[import]
-        return True
-    except ImportError:
-        return False
 
 
 def _cuda_info() -> dict[str, Any]:
@@ -81,7 +67,7 @@ def select_backend(
         mps = _mps_info()
         ram = mps["ram_gb"]
 
-        if _has_mlx() and ram >= 8:
+        if module_available("mlx.core") and ram >= 8:
             backend = "mlx"
             rationale = f"Apple Silicon detected ({ram:.0f}GB unified RAM) — MLX is fastest."
             if model_size_b > ram * 0.6:
@@ -89,8 +75,8 @@ def select_backend(
                     f"Model ({model_size_b:.1f}B params) may approach RAM limit ({ram:.0f}GB). "
                     "Consider reducing lora_rank or batch_size."
                 )
-            alternatives = ["sft", "unsloth"] if _has_unsloth() else ["sft"]
-        elif _has_unsloth():
+            alternatives = ["sft", "unsloth"] if module_available("unsloth") else ["sft"]
+        elif module_available("unsloth"):
             backend = "unsloth"
             rationale = "MLX not available — using Unsloth on MPS."
             alternatives = ["sft"]
@@ -103,7 +89,7 @@ def select_backend(
         cuda = _cuda_info()
         if cuda["available"]:
             vram = cuda["vram_gb"]
-            if _has_unsloth() and vram >= 8:
+            if module_available("unsloth") and vram >= 8:
                 backend = "unsloth"
                 rationale = (
                     f"NVIDIA {cuda['name']} ({vram:.0f}GB VRAM) — "
@@ -132,8 +118,8 @@ def select_backend(
 
     if prefer and prefer != backend:
         available = {
-            "mlx":     _has_mlx(),
-            "unsloth": _has_unsloth(),
+            "mlx":     module_available("mlx.core"),
+            "unsloth": module_available("unsloth"),
             "sft":     True,
             "minillm": True,
             "forward": True,
@@ -155,8 +141,8 @@ def select_backend(
 def all_available_backends() -> list[str]:
     """Return a list of all backends usable on this machine."""
     available = ["sft", "minillm", "forward"]
-    if _has_mlx():
+    if module_available("mlx.core"):
         available.insert(0, "mlx")
-    if _has_unsloth():
+    if module_available("unsloth"):
         available.insert(0, "unsloth")
     return available

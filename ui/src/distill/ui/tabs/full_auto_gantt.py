@@ -12,6 +12,8 @@ import logging
 
 import gradio as gr
 
+from distill.infra.optional_deps import module_available
+
 from .full_auto_gantt_stages import build_gantt_figure, render_stepper_html, reset_stages
 from ._choices import student_choices, teacher_choices
 
@@ -107,8 +109,7 @@ def build_tab() -> None:
 
 
 def _render_ray_panel() -> None:
-    from distill.compute.orchestration.ray_distributed import _has_ray
-    has_ray = _has_ray()
+    has_ray = module_available("ray")
     if not has_ray:
         gr.Markdown(
             '<div class="banner-warning">⚠ Ray not installed — sweeps run sequentially. '

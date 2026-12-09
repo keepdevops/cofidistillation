@@ -11,7 +11,7 @@ import logging
 from pathlib import Path
 from typing import Any
 
-from .hf_generate import generate_text
+from .hf_generate import generate_greedy
 
 logger = logging.getLogger(__name__)
 
@@ -107,7 +107,7 @@ def run_mt_bench(
 
         for turn_text in turns:
             prompt = conversation + f"\nUser: {turn_text}\nAssistant:"
-            response = generate_text(model, tokenizer, prompt, max_new_tokens)
+            response = generate_greedy(model, tokenizer, prompt, max_new_tokens)
             conversation = prompt + " " + response
 
             if judge_mode == "heuristic":

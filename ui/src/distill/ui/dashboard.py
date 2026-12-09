@@ -20,7 +20,7 @@ from distill.compute.backends.mlx_utils import is_mlx_available, load_mlx_model,
 from distill.compute.backends.cpp_utils import find_gguf
 from ..infra.metrics_io import load_trainer_state
 from .dashboard_plots import plot_from_state, on_run_select
-from .dashboard_models import select_and_load_model, _diversity_metrics, _discover_all_models
+from .dashboard_models import select_and_load_model, _discover_all_models
 from .dashboard_streaming import (
     _run_streaming, _parse_progress_from_log, _progress_bar_html, _is_streaming_done,
 )

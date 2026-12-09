@@ -7,7 +7,8 @@ from pathlib import Path
 
 import gradio as gr
 
-from .dashboard_models import select_and_load_model, _diversity_metrics, _discover_all_models
+from distill.compute.eval.quality_metrics import diversity_metrics
+from .dashboard_models import select_and_load_model, _discover_all_models
 
 def build_eval_ui(runs_dir, model_state):
     _discovered = _discover_all_models(runs_dir)
@@ -31,7 +32,7 @@ def build_eval_ui(runs_dir, model_state):
                 temperature=float(temperature or 0.7)
             )
 
-            d1, d2, max_rep = _diversity_metrics(text)
+            d1, d2, max_rep = diversity_metrics(text)
             flag = ""
             if d1 < 0.5:
                 flag += "  ⚠ low distinct-1 (possible mode collapse)"

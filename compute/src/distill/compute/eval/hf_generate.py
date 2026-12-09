@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import Any
 
 
-def generate_text(model: Any, tokenizer: Any, prompt: str, max_new: int) -> str:
+def generate_greedy(model: Any, tokenizer: Any, prompt: str, max_new: int) -> str:
     """Return the greedy completion of prompt, without the prompt tokens."""
     import torch
     inputs = tokenizer(prompt, return_tensors="pt").to(model.device)

@@ -13,16 +13,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
+from distill.infra.optional_deps import module_available
+
 logger = logging.getLogger(__name__)
-
-
-def _has_ray() -> bool:
-    try:
-        import ray  # type: ignore[import]
-        return True
-    except ImportError:
-        return False
-
 
 
 @dataclass
@@ -137,7 +130,7 @@ def run_jobs_parallel(
     if not jobs:
         return []
 
-    if _has_ray():
+    if module_available("ray"):
         return _run_with_ray(jobs, max_parallel, progress_cb)
     return _run_sequential(jobs, progress_cb)
 
