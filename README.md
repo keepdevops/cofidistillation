@@ -1186,30 +1186,19 @@ epochs, LoRA rank, export targets, etc.
 
 ### `configs/defaults.json`
 
-Global defaults for all orchestrator runs. Keys: `backend`, `export`, `epochs`,
-`notify`, `watchdog`, `oom_recovery`, `max_samples`. Values in this file are
-lowest-priority — CLI flags and `--config` overrides always win.
+Global defaults, in four sections: `services` (ports, tmux session), `training`, `eval` and `filter`.
+They mirror the dataclass defaults in `distill.infra.config` (a test keeps the two in step) and are
+lowest-priority — environment variables, `configs/overrides.json`, CLI flags and `--config` win.
 
 ### `configs/agent_config.json`
 
-Default PyTorch agent config:
-
-```json
-{
-  "output_dir": "./distilled-minillm",
-  "open": true,
-  "backend": "pytorch",
-  "export": "gguf",
-  "epochs": 2,
-  "batch_size": 8,
-  "grad_acc": 8
-}
-```
+Default PyTorch agent config, passed with `--config`. Every key is listed in
+[USER_MANUAL §15.1](docs/USER_MANUAL.md#151-configsagent_configjson).
 
 ### `configs/models.json`
 
-Named model shortcuts (`"open-1b"`, `"open-3b"`, etc.) mapping to HF repo IDs.
-Used by `--open` and the UI model dropdowns.
+Model registry: `open_teacher`, `open_student`, `default_teacher`, `default_student`,
+`default_dataset`, and the `cache_models` / `cache_datasets` lists used by the caching scripts.
 
 ### `configs/overrides.json.example`
 
@@ -1218,7 +1207,7 @@ Useful for setting default teacher/student paths or GGUF server flags per machin
 
 ### `configs/thermal.json`
 
-Thermal agent defaults: `threshold`, `metric`, `hysteresis`, `interval`.
+Thermal defaults: `threshold_celsius`, `interval_seconds` and `fan_curve`.
 
 ### `configs/watchdog_rules.json`
 
