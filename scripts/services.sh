@@ -62,7 +62,7 @@ cmd_start() {
   if [ "$MONITOR" = true ]; then
     tmux new-window -t "$SESSION" -n "thermal"
     tmux send-keys -t "$SESSION:thermal" \
-      "caffeinate -dims pixi run python -m distill.monitoring.thermal --interval 3 --log $ROOT_DIR/thermal.log" Enter
+      "caffeinate -dims pixi run python -m distill.monitoring.temp_logger --interval 3 --log $ROOT_DIR/thermal.log" Enter
     echo "    thermal    -> $SESSION:thermal"
   fi
 
