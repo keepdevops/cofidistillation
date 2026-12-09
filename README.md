@@ -50,7 +50,7 @@ and multi-format export to GGUF, CoreML, MLX, AWQ, GPTQ, ONNX, and EXL2.
 15. [Notifications (Webhooks)](#notifications-webhooks)
 16. [Gradio UIs](#gradio-uis)
     - [Distillation Launcher](#distillation-launcher)
-    - [Universal Model Evaluator](#universal-model-evaluator)
+    - [Cofi Model Evaluator](#cofi-model-evaluator)
 17. [Algorithm Reference](#algorithm-reference)
 18. [Configuration Reference](#configuration-reference)
 19. [Air-Gap Mode](#air-gap-mode)
@@ -1108,7 +1108,7 @@ pixi run python -m distill.ui.entry
 # → http://127.0.0.1:7862
 ```
 
-### Universal Model Evaluator
+### Cofi Model Evaluator
 
 **Module:** `distill.eval_gradio` (`python -m distill.eval_gradio`)
 

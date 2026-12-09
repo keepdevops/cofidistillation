@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# gradio.sh — Launch the Universal Model Evaluator UI (distill.eval_gradio)
+# gradio.sh — Launch the Cofi Model Evaluator UI (distill.eval_gradio)
 #
 # Usage:
 #   ./scripts/gradio.sh                             # foreground, auto-detect model

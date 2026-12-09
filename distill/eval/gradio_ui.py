@@ -40,7 +40,7 @@ from .gradio_ui_handlers_eval import (
 
 
 def parse_args():
-    p = argparse.ArgumentParser(description="Universal model evaluation UI")
+    p = argparse.ArgumentParser(description="Cofi model evaluation UI")
 
     # Keep this relative: resolve_model_path() (called in main) tries MODEL_PATH
     # first, then cwd. Pre-joining MODEL_PATH here would make it absolute, which
@@ -113,12 +113,12 @@ def main():
 
     # Build Gradio interface
     with gr.Blocks(
-        title="Universal Model Evaluator",
+        title="Cofi Model Evaluator",
     ) as iface:
 
         with gr.Column(elem_classes="app-header"):
             gr.HTML(
-                "<h1>Universal Model Evaluator</h1>"
+                "<h1>Cofi Model Evaluator</h1>"
                 "<p>Supports <b>PyTorch</b>, <b>MLX</b>, <b>GGUF</b> (llama.cpp), and <b>vLLM</b> backends. "
                 "Auto-detects model format &nbsp;\u00b7&nbsp; See <b>Help</b> tab for reference.</p>"
             )
