@@ -120,14 +120,16 @@ def make_load_quality_results_fn():
 
     def load_quality_results(model_dir: str):
         p = Path(model_dir.strip()) / "quality_metrics.json"
+        # Plain values only: the JSON component is always visible. Starting it
+        # hidden and toggling visible=True from here left its "processing"
+        # spinner stuck forever (gradio 6.11, inside the accordion).
         if not p.exists():
-            return gr.update(value={"error": f"Not found: {p}"}, visible=True)
+            return {"error": f"Not found: {p}"}
         try:
-            data = _json.loads(p.read_text())
-            return gr.update(value=data, visible=True)
+            return _json.loads(p.read_text())
         except Exception as exc:
             logger.error("Failed to load quality_metrics.json: %s", exc)
-            return gr.update(value={"error": str(exc)}, visible=True)
+            return {"error": str(exc)}
 
     return load_quality_results
 

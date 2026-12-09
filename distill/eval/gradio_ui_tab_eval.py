@@ -64,7 +64,7 @@ def build_batch_eval_tab(path: str) -> dict:
             elem_classes="output-box"
         )
         qual_load_btn = gr.Button("📂 Load Results (quality_metrics.json)", size="sm")
-        qual_results = gr.JSON(label="Quality metrics", visible=False)
+        qual_results = gr.JSON(label="Quality metrics")
         umap_load_btn = gr.Button("🗺 Load UMAP (embedding_viz.json)", size="sm")
         umap_plot = gr.Plot(label="Embedding UMAP", visible=False)
 
