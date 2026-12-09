@@ -125,7 +125,7 @@ def build_tab_configure(teachers, students, datasets, out_dirs, defaults):
                                                   info="4+ gives GRPO enough reward variance for non-zero advantage")
                 max_completion_length = gr.Slider(64, 512, value=256, step=32,
                                                   label="Max completion length (tokens)",
-                                                  info="256 gives completions room to terminate naturally; update _MAX_NATURAL_CHARS if changed")
+                                                  info="256 gives completions room to terminate naturally; clipping check follows this value")
                 eval_steps            = gr.Slider(1, 50, value=20, step=1,
                                                   label="Eval every N steps")
 

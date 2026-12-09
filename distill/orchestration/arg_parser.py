@@ -89,7 +89,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
                          "(default: 4; fewer → frac_reward_zero_std high → no gradient)")
     ap.add_argument("--max_new_tokens", type=int, default=256,
                     help="Max generation length for pytorch backend "
-                         "(default: 256; paired with _MAX_NATURAL_CHARS=800 in distill_minillm.py)")
+                         "(default: 256; the reward's clipping check follows this value)")
     ap.add_argument("--verbose", "-v", action="store_true")
     ap.add_argument("--skip_eval", action="store_true",
                     help="Skip post-distillation eval steps (run_eval + eval_quality)")

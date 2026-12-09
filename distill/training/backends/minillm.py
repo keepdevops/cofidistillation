@@ -42,7 +42,8 @@ os.environ.setdefault("TRL_EXPERIMENTAL_SILENCE", "1")
 LOG = logging.getLogger(__name__)
 
 from .minillm_utils import (  # noqa: F401 — re-exported for callers
-    response_quality_reward, detect_attn_impl, _MAX_NATURAL_CHARS,
+    response_quality_reward, make_response_quality_reward, check_rl_args, detect_attn_impl,
+    _MAX_NATURAL_CHARS,
 )
 
 
@@ -63,8 +64,13 @@ def parse_args():
     p.add_argument("--max_samples", type=int, default=2000, help="Max train samples (for quick runs)")
     p.add_argument("--eval_steps", type=int, default=20, help="Run eval every N steps (default: 20; lower gives more detail, higher is faster)")
     p.add_argument("--num_generations", type=int, default=4, help="Generations per prompt for GRPO/MiniLLM (default: 4; more gives better advantage variance at cost of speed)")
-    p.add_argument("--max_new_tokens", type=int, default=256, help="Max tokens to generate (default: 256; update _MAX_NATURAL_CHARS if changed significantly)")
+    p.add_argument("--max_new_tokens", type=int, default=256, help="Max tokens to generate (default: 256; the reward's clipping check follows this value)")
     p.add_argument("--learning_rate", type=float, default=cfg.training.learning_rate, help="Learning rate (default: 2e-4)")
+    p.add_argument("--beta", type=float, default=0.04,
+                   help="KL coefficient toward the reference (base) model (default: 0.04). 0.0 disables the anchor; "
+                        "a run with beta=0 doubled WikiText-2 perplexity and halved distinct-1")
+    p.add_argument("--save_steps", type=int, default=20,
+                   help="Save a checkpoint every N steps (default: 20) so quality can be evaluated mid-run")
     p.add_argument("--eval_split", type=float, default=0.02, help="Eval dataset size as fraction of train (default: 0.02 = 2%%)")
     p.add_argument("--cache_dir", type=str, default=None)
     p.add_argument("--offline", action="store_true",
@@ -203,6 +209,7 @@ def main():
     # num_generations must divide train batch; num_generations_eval must divide eval batch
     batch = args.batch_size
     num_generations = args.num_generations
+    check_rl_args(num_generations, args.beta)
     # Approximate total steps so we can set a sensible warmup_steps
     # (warmup_ratio is deprecated in transformers 5.2, use warmup_steps instead)
     _train_size = max(1, int(len(dataset["train"])))
@@ -224,7 +231,8 @@ def main():
         gradient_checkpointing=False,  # 36GB M3 Max has plenty of RAM; checkpointing adds ~25% overhead
         optim="adamw_torch_fused",
         logging_steps=10,
-        save_steps=500,
+        save_steps=args.save_steps,
+        beta=args.beta,
         eval_strategy="steps",
         eval_steps=args.eval_steps,
         remove_unused_columns=False,
@@ -260,7 +268,7 @@ def main():
     trainer = MiniLLMTrainer(
         model=student,
         teacher_model=teacher,
-        reward_funcs=[response_quality_reward],
+        reward_funcs=[make_response_quality_reward(args.max_new_tokens)],
         args=config,
         train_dataset=dataset["train"],
         eval_dataset=dataset["test"],

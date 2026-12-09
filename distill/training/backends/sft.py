@@ -18,7 +18,6 @@ Usage:
 """
 
 import argparse
-import json
 import logging
 import os
 import subprocess
@@ -34,7 +33,9 @@ from peft import LoraConfig, get_peft_model
 from ...data.pipeline import load_dataset_split, format_prompt_only, validate_dataset_schema, DATASET_HELP
 from ...infra.config import cfg
 from ...infra.train_utils import get_device
-from .sft_dataset import SFTDataset, generate_labels  # noqa: F401 — re-exported for callers
+from .sft_dataset import (  # noqa: F401 — re-exported for callers
+    SFTDataset, generate_labels, load_label_cache, save_label_cache,
+)
 from transformers import (
     AutoModelForCausalLM,
     AutoTokenizer,
@@ -60,11 +61,13 @@ def parse_args():
     p.add_argument("--grad_acc", type=int, default=8, help="Gradient accumulation steps (default: 8, effective batch = 64)")
     p.add_argument("--lora_r", type=int, default=cfg.training.lora_r)
     p.add_argument("--max_samples", type=int, default=2000)
-    p.add_argument("--max_new_tokens", type=int, default=128,
-                   help="Max tokens teacher generates per prompt")
+    p.add_argument("--max_new_tokens", type=int, default=256,
+                   help="Max tokens teacher generates per prompt (default: 256; 128 truncated most "
+                        "answers mid-sentence)")
     p.add_argument("--max_length", type=int, default=384,
                    help="Max token length for training sequences")
-    p.add_argument("--learning_rate", type=float, default=cfg.training.learning_rate)
+    p.add_argument("--learning_rate", type=float, default=5e-5,
+                   help="Learning rate (default: 5e-5; 2e-4 doubled WikiText-2 perplexity)")
     p.add_argument("--cache_dir", type=str, default=None)
     p.add_argument("--offline", action="store_true")
     p.add_argument("--watchdog", action="store_true",
@@ -116,20 +119,10 @@ def main():
     prompts = [format_prompt_only(row) for row in train_ds]
     logger.info("Training prompts: %d", len(prompts))
 
-    # Generate teacher labels (or load from cache)
-    if labels_path.exists():
-        logger.info("Loading cached teacher labels from %s", labels_path)
-        labeled = []
-        with open(labels_path) as f:
-            for line in f:
-                labeled.append(json.loads(line))
-        if len(labeled) >= len(prompts):
-            responses = [r["response"] for r in labeled[: len(prompts)]]
-        else:
-            logger.info("Cache incomplete (%d < %d), regenerating", len(labeled), len(prompts))
-            responses = None
-    else:
-        responses = None
+    # Generate teacher labels (or load from cache; the cache is keyed on the settings)
+    label_meta = {"teacher": args.teacher, "max_new_tokens": args.max_new_tokens}
+    cached = load_label_cache(labels_path, label_meta, len(prompts))
+    responses, finished = cached if cached is not None else (None, None)
 
     if responses is None:
         logger.info("Loading teacher: %s", args.teacher)
@@ -140,13 +133,10 @@ def main():
         teacher.to(device)
         teacher.eval()
 
-        responses = generate_labels(teacher, tokenizer, prompts, args.max_new_tokens, device, batch_size=args.batch_size)
-
-        # Cache labels
-        with open(labels_path, "w") as f:
-            for p, r in zip(prompts, responses):
-                f.write(json.dumps({"prompt": p, "response": r}) + "\n")
-        logger.info("Teacher labels cached to %s", labels_path)
+        responses, finished = generate_labels(
+            teacher, tokenizer, prompts, args.max_new_tokens, device, batch_size=args.batch_size,
+        )
+        save_label_cache(labels_path, label_meta, prompts, responses, finished)
 
         # Free teacher memory before loading student
         del teacher
@@ -172,7 +162,7 @@ def main():
 
     # Dataset — prompts and responses passed separately so SFTDataset can mask
     # prompt tokens in labels (-100), ensuring only response tokens contribute to loss.
-    sft_dataset = SFTDataset(prompts, responses, tokenizer, args.max_length)
+    sft_dataset = SFTDataset(prompts, responses, tokenizer, args.max_length, finished)
 
     # Warmup steps (warmup_ratio deprecated in transformers 5.2)
     _train_size = len(sft_dataset)
