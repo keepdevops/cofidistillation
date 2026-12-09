@@ -141,9 +141,14 @@ def make_load_umap_fn():
     import json as _json
 
     def load_umap(model_dir: str):
+        # Plain values only: the Plot component is always visible. Starting it
+        # hidden and toggling visible=True from here left its "processing"
+        # spinner stuck (gradio 6.11, inside the accordion). Warn instead of
+        # hiding so a missing file is not silent.
         p = Path(model_dir.strip()) / "embedding_viz.json"
         if not p.exists():
-            return gr.update(visible=False)
+            gr.Warning(f"Not found: {p}")
+            return None
         try:
             import matplotlib
             matplotlib.use("Agg")
@@ -152,10 +157,11 @@ def make_load_umap_fn():
             data = _json.loads(p.read_text())
             points = data.get("points", [])
             if not points:
-                return gr.update(visible=False)
+                gr.Warning(f"No points in {p}")
+                return None
 
             categories = sorted({pt["category"] for pt in points})
-            cmap = plt.cm.get_cmap("tab10", len(categories))
+            cmap = plt.get_cmap("tab10", len(categories))
             cat_idx = {c: i for i, c in enumerate(categories)}
 
             fig, ax = plt.subplots(figsize=(7, 5))
@@ -168,10 +174,11 @@ def make_load_umap_fn():
             ax.set_xlabel("UMAP-1")
             ax.set_ylabel("UMAP-2")
             fig.tight_layout()
-            return gr.update(value=fig, visible=True)
+            return fig
         except Exception as exc:
             logger.error("Failed to render UMAP: %s", exc)
-            return gr.update(visible=False)
+            gr.Warning(f"Failed to render UMAP: {exc}")
+            return None
 
     return load_umap
 
@@ -183,15 +190,16 @@ def make_load_ppl_results_fn():
     import json as _json
 
     def load_ppl_results(model_dir: str):
+        # Plain values only; the JSON component is always visible (see
+        # make_load_quality_results_fn for why toggling visibility hangs).
         p = Path(model_dir.strip()) / "metrics.jsonl"
         if not p.exists():
-            return gr.update(value={"error": f"Not found: {p}"}, visible=True)
+            return {"error": f"Not found: {p}"}
         try:
-            rows = [_json.loads(line) for line in p.read_text().splitlines() if line.strip()]
-            return gr.update(value=rows, visible=True)
+            return [_json.loads(line) for line in p.read_text().splitlines() if line.strip()]
         except Exception as exc:
             logger.error("Failed to load metrics.jsonl: %s", exc)
-            return gr.update(value={"error": str(exc)}, visible=True)
+            return {"error": str(exc)}
 
     return load_ppl_results
 
@@ -203,15 +211,16 @@ def make_load_bench_results_fn():
     import json as _json
 
     def load_bench_results(model_dir: str):
+        # Plain values only; the JSON component is always visible (see
+        # make_load_quality_results_fn for why toggling visibility hangs).
         p = Path(model_dir.strip()) / "benchmark_results.json"
         if not p.exists():
-            return gr.update(value={"error": f"Not found: {p}"}, visible=True)
+            return {"error": f"Not found: {p}"}
         try:
-            data = _json.loads(p.read_text())
-            return gr.update(value=data, visible=True)
+            return _json.loads(p.read_text())
         except Exception as exc:
             logger.error("Failed to load benchmark_results.json: %s", exc)
-            return gr.update(value={"error": str(exc)}, visible=True)
+            return {"error": str(exc)}
 
     return load_bench_results
 

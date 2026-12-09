@@ -66,7 +66,7 @@ def build_batch_eval_tab(path: str) -> dict:
         qual_load_btn = gr.Button("📂 Load Results (quality_metrics.json)", size="sm")
         qual_results = gr.JSON(label="Quality metrics")
         umap_load_btn = gr.Button("🗺 Load UMAP (embedding_viz.json)", size="sm")
-        umap_plot = gr.Plot(label="Embedding UMAP", visible=False)
+        umap_plot = gr.Plot(label="Embedding UMAP")
 
     # ── Perplexity Eval ───────────────────────────────────────────────────────
     with gr.Accordion("\U0001f4c9 Perplexity Eval (validation loss)", open=False):
@@ -88,7 +88,7 @@ def build_batch_eval_tab(path: str) -> dict:
             elem_classes="output-box"
         )
         ppl_load_btn = gr.Button("📂 Load metrics.jsonl", size="sm")
-        ppl_results = gr.JSON(label="Perplexity history (metrics.jsonl)", visible=False)
+        ppl_results = gr.JSON(label="Perplexity history (metrics.jsonl)")
 
     # ── Benchmarks ────────────────────────────────────────────────────────────
     with gr.Accordion("\U0001f3c6 WikiText-2 Benchmarks", open=False):
@@ -119,7 +119,7 @@ def build_batch_eval_tab(path: str) -> dict:
             elem_classes="output-box"
         )
         bench_load_btn = gr.Button("📂 Load benchmark_results.json", size="sm")
-        bench_results = gr.JSON(label="Benchmark results", visible=False)
+        bench_results = gr.JSON(label="Benchmark results")
 
     return {
         "model_dir": model_dir,
