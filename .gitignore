@@ -151,3 +151,6 @@ $RECYCLE.BIN/
 # pixi environments
 .pixi/*
 !.pixi/config.toml
+
+# Generated/synthetic training data stays off GitHub
+domain_data/
