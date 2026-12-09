@@ -13,6 +13,7 @@ from ._help_eval import build_section as _eval
 from ._help_expert import build_section as _expert
 from ._help_logs import build_section as _logs
 from ._help_faq import build_section as _faq
+from distill.ui.tokens import COLOR_EVAL_BORDER
 
 logger = logging.getLogger(__name__)
 
@@ -47,7 +48,7 @@ def build_tab_help():
             _help_html = _build_html_help(ALGORITHMS)
             _help_b64 = base64.b64encode(_help_html.encode("utf-8")).decode("ascii")
             gr.HTML(
-                f'<div style="border-radius:10px;overflow:hidden;border:1px solid #2a2d3e;">'
+                f'<div style="border-radius:10px;overflow:hidden;border:1px solid {COLOR_EVAL_BORDER};">'
                 f'<iframe src="data:text/html;base64,{_help_b64}" '
                 f'style="width:100%;height:80vh;border:none;" '
                 f'sandbox="allow-scripts"></iframe>'

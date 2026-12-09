@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from typing import Any
 
 import gradio as gr
+from distill.ui.tokens import COLOR_ERROR, COLOR_SUCCESS, COLOR_TEXT_DIM, COLOR_WARNING
 
 logger = logging.getLogger(__name__)
 
@@ -60,18 +61,18 @@ def _estimate_vram(rank: int, alpha: int, batch: int, seq_len: int,
             batch_size=batch, seq_len=seq_len,
         )
         total = result["total_gb"]
-        color = "#22c55e" if total < 8 else ("#f59e0b" if total < 16 else "#ef4444")
+        color = COLOR_SUCCESS if total < 8 else (COLOR_WARNING if total < 16 else COLOR_ERROR)
         return (
             f'<div style="font-size:.85rem;margin-top:.3rem">'
             f'  Estimated VRAM: <b style="color:{color}">{total:.1f} GB</b>'
-            f'  <span style="color:#475569;font-size:.75rem"> '
+            f'  <span style="color:{COLOR_TEXT_DIM};font-size:.75rem"> '
             f'    (base {result["base_model_gb"]:.1f}GB + adapters {result["adapter_mb"]:.0f}MB'
             f'    + activations {result["activations_mb"]:.0f}MB)</span>'
             f'</div>'
         )
     except Exception as exc:
         logger.warning("VRAM estimate error: %s", exc)
-        return "<small style='color:#475569'>VRAM estimate unavailable</small>"
+        return f"<small style='color:{COLOR_TEXT_DIM}'>VRAM estimate unavailable</small>"
 
 
 @dataclass

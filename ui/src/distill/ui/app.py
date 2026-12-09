@@ -12,6 +12,7 @@ import gradio as gr
 from distill.ui.theme import build_theme, CUSTOM_CSS
 from distill.ui.tab_registry import build_tab
 from distill.infra.registry import registry  # noqa: F401 — triggers default registration
+from distill.ui.tokens import COLOR_PANEL, COLOR_TEXT_DIM
 
 logger = logging.getLogger(__name__)
 
@@ -55,8 +56,8 @@ def build_app() -> gr.Blocks:
                         )
 
         gr.HTML(
-            "<div style='text-align:center;color:#475569;font-size:0.75rem;"
-            "padding:1rem 0;border-top:1px solid #1e293b;margin-top:1rem'>"
+            f"<div style='text-align:center;color:{COLOR_TEXT_DIM};font-size:0.75rem;"
+            f"padding:1rem 0;border-top:1px solid {COLOR_PANEL};margin-top:1rem'>"
             "Wow Sausage Maker · LLM Distillation Control Center"
             "</div>"
         )

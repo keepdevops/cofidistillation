@@ -9,23 +9,26 @@ import logging
 from typing import Any
 
 import gradio as gr
+from distill.ui.tokens import (
+    COLOR_ERROR, COLOR_PRIMARY, COLOR_SUCCESS, COLOR_SURFACE, COLOR_TEXT_MUTED, COLOR_WARNING,
+)
 
 logger = logging.getLogger(__name__)
 
 
 def _color_for(value: float, warn: float, crit: float) -> str:
     if value >= crit:
-        return "#ef4444"
+        return COLOR_ERROR
     if value >= warn:
-        return "#f59e0b"
-    return "#22c55e"
+        return COLOR_WARNING
+    return COLOR_SUCCESS
 
 
 def _bar_html(pct: float, color: str) -> str:
     """Return a narrow progress bar HTML snippet."""
     pct = max(0.0, min(100.0, pct))
     return (
-        f'<div style="background:#1e1e2e;border-radius:2px;height:4px;margin-top:4px">'
+        f'<div style="background:{COLOR_SURFACE};border-radius:2px;height:4px;margin-top:4px">'
         f'  <div style="width:{pct:.0f}%;background:{color};height:4px;border-radius:2px"></div>'
         f'</div>'
     )
@@ -37,7 +40,7 @@ def _gauge_card(label: str, value_str: str, sub: str, color: str, pct: float | N
         f'<div class="metric-card" style="min-width:120px">'
         f'  <div class="metric-value" style="color:{color};font-size:1.4rem">{value_str}</div>'
         f'  <div class="metric-label">{label}</div>'
-        f'  <div style="color:#94a3b8;font-size:0.7rem;margin-top:2px">{sub}</div>'
+        f'  <div style="color:{COLOR_TEXT_MUTED};font-size:0.7rem;margin-top:2px">{sub}</div>'
         f'  {bar}'
         f'</div>'
     )
@@ -55,7 +58,7 @@ def build_gauges_html() -> str:
         cards.append(_gauge_card("CPU", f"{cpu_pct:.0f}%", "utilisation", color, cpu_pct))
     except Exception as exc:
         logger.warning("build_gauges_html: %s: %s", type(exc).__name__, exc)
-        cards.append(_gauge_card("CPU", "N/A", "", "#94a3b8"))
+        cards.append(_gauge_card("CPU", "N/A", "", COLOR_TEXT_MUTED))
 
     try:
         ram = psutil.virtual_memory()
@@ -66,7 +69,7 @@ def build_gauges_html() -> str:
         cards.append(_gauge_card("RAM", f"{used_gb:.1f}GB", f"/ {total_gb:.0f}GB", color, pct))
     except Exception as exc:
         logger.warning("build_gauges_html: %s: %s", type(exc).__name__, exc)
-        cards.append(_gauge_card("RAM", "N/A", "", "#94a3b8"))
+        cards.append(_gauge_card("RAM", "N/A", "", COLOR_TEXT_MUTED))
 
     try:
         disk = psutil.disk_usage("/")
@@ -76,7 +79,7 @@ def build_gauges_html() -> str:
         cards.append(_gauge_card("Disk", f"{free_gb:.0f}GB", "free", color, pct))
     except Exception as exc:
         logger.warning("build_gauges_html: %s: %s", type(exc).__name__, exc)
-        cards.append(_gauge_card("Disk", "N/A", "", "#94a3b8"))
+        cards.append(_gauge_card("Disk", "N/A", "", COLOR_TEXT_MUTED))
 
     try:
         from distill.compute.monitoring.thermal_structured import read_thermals
@@ -91,7 +94,7 @@ def build_gauges_html() -> str:
             ))
             cards.append(_gauge_card(
                 "Power", f"{snap.total_power:.0f}W", "total draw",
-                "#6366f1",
+                COLOR_PRIMARY,
             ))
     except Exception as exc:
         logger.warning("build_gauges_html: %s: %s", type(exc).__name__, exc)

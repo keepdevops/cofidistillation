@@ -13,6 +13,7 @@ import logging
 
 import gradio as gr
 from ._choices import student_choices, teacher_choices
+from distill.ui.tokens import COLOR_TEXT_MUTED
 
 logger = logging.getLogger(__name__)
 
@@ -140,7 +141,7 @@ def _render_hw_recommendation() -> None:
         html = (
             f'<div style="margin-bottom:.75rem">'
             f'  <span class="pill pill-blue">⚡ Recommended: {backend.upper()}</span>'
-            f'  <span style="color:#94a3b8;font-size:.8rem;margin-left:.5rem">'
+            f'  <span style="color:{COLOR_TEXT_MUTED};font-size:.8rem;margin-left:.5rem">'
             f'    {rationale}</span>'
             f'</div>{warn_html}'
         )
@@ -159,7 +160,7 @@ def _backend_info_html(backend: str) -> str:
     qlora = "✅ QLoRA" if desc.qlora_support else "–"
     platforms = " · ".join(desc.platforms) if desc.platforms else "all"
     return (
-        f'<div style="font-size:.8rem;color:#94a3b8;padding:.3rem 0">'
+        f'<div style="font-size:.8rem;color:{COLOR_TEXT_MUTED};padding:.3rem 0">'
         f'  {desc.description} &nbsp;|&nbsp; '
         f'  {lora} &nbsp; {qlora} &nbsp;|&nbsp; Platforms: {platforms}'
         f'</div>'

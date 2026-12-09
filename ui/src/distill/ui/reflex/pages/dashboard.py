@@ -6,6 +6,10 @@ Falls back to rendering a status message when Reflex is not installed.
 from __future__ import annotations
 
 import logging
+from distill.ui.tokens import (
+    COLOR_BG_DEEP, COLOR_BG_PAGE, COLOR_INDIGO_300, COLOR_PANEL, COLOR_PRIMARY, COLOR_TEXT,
+    COLOR_TEXT_DIM, COLOR_TEXT_MUTED,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -26,13 +30,13 @@ if _HAS_REFLEX:
         return rx.box(
             rx.vstack(
                 rx.text("🌭 Wow Sausage Maker",
-                        font_weight="800", font_size="1rem", color="#a5b4fc"),
-                rx.divider(border_color="#1e293b"),
-                rx.text("Pipeline", font_size="0.7rem", color="#475569",
+                        font_weight="800", font_size="1rem", color=COLOR_INDIGO_300),
+                rx.divider(border_color=COLOR_PANEL),
+                rx.text("Pipeline", font_size="0.7rem", color=COLOR_TEXT_DIM,
                         text_transform="uppercase", letter_spacing="0.1em"),
                 stepper_reflex(),
                 rx.spacer(),
-                rx.text("Hardware", font_size="0.7rem", color="#475569",
+                rx.text("Hardware", font_size="0.7rem", color=COLOR_TEXT_DIM,
                         text_transform="uppercase", letter_spacing="0.1em"),
                 thermal_row_reflex(),
                 spacing="3",
@@ -41,8 +45,8 @@ if _HAS_REFLEX:
             ),
             width="240px",
             min_height="100vh",
-            background="#0f0f1a",
-            border_right="1px solid #1e293b",
+            background=COLOR_BG_DEEP,
+            border_right=f"1px solid {COLOR_PANEL}",
             padding="1rem",
             position="fixed",
             left="0",
@@ -52,7 +56,7 @@ if _HAS_REFLEX:
     def top_bar() -> rx.Component:
         return rx.box(
             rx.hstack(
-                rx.text(AppState.job_status, font_size="0.8rem", color="#94a3b8"),
+                rx.text(AppState.job_status, font_size="0.8rem", color=COLOR_TEXT_MUTED),
                 rx.spacer(),
                 rx.badge(AppState.backend, color_scheme="indigo"),
                 rx.badge(
@@ -64,8 +68,8 @@ if _HAS_REFLEX:
                 width="100%",
             ),
             padding="0.6rem 1.5rem",
-            background="#0f0f1a",
-            border_bottom="1px solid #1e293b",
+            background=COLOR_BG_DEEP,
+            border_bottom=f"1px solid {COLOR_PANEL}",
             position="sticky",
             top="0",
             z_index="10",
@@ -73,16 +77,16 @@ if _HAS_REFLEX:
 
     def training_panel() -> rx.Component:
         return rx.vstack(
-            rx.heading("Training Live", size="5", color="#e2e8f0"),
+            rx.heading("Training Live", size="5", color=COLOR_TEXT),
             progress_bar_reflex(),
             rx.hstack(
-                rx.text("Step:", font_size="0.8rem", color="#94a3b8"),
+                rx.text("Step:", font_size="0.8rem", color=COLOR_TEXT_MUTED),
                 rx.text(AppState.job_step.to_string(), font_weight="600"),
                 rx.text("/"),
                 rx.text(AppState.job_total.to_string()),
                 rx.spacer(),
-                rx.text("Loss:", font_size="0.8rem", color="#94a3b8"),
-                rx.text(AppState.job_loss.to_string(), font_weight="600", color="#6366f1"),
+                rx.text("Loss:", font_size="0.8rem", color=COLOR_TEXT_MUTED),
+                rx.text(AppState.job_loss.to_string(), font_weight="600", color=COLOR_PRIMARY),
                 spacing="2",
             ),
             loss_chart_reflex(),
@@ -93,10 +97,10 @@ if _HAS_REFLEX:
 
     def config_panel() -> rx.Component:
         return rx.vstack(
-            rx.heading("Configuration", size="5", color="#e2e8f0"),
+            rx.heading("Configuration", size="5", color=COLOR_TEXT),
             rx.hstack(
                 rx.vstack(
-                    rx.text("Backend", font_size="0.75rem", color="#94a3b8"),
+                    rx.text("Backend", font_size="0.75rem", color=COLOR_TEXT_MUTED),
                     rx.select(
                         ["mlx", "sft", "minillm", "unsloth"],
                         value=AppState.backend,
@@ -105,7 +109,7 @@ if _HAS_REFLEX:
                     spacing="1",
                 ),
                 rx.vstack(
-                    rx.text("Teacher", font_size="0.75rem", color="#94a3b8"),
+                    rx.text("Teacher", font_size="0.75rem", color=COLOR_TEXT_MUTED),
                     rx.input(
                         value=AppState.teacher,
                         on_change=AppState.set_teacher,
@@ -131,7 +135,7 @@ if _HAS_REFLEX:
                 rx.box(
                     rx.vstack(
                         config_panel(),
-                        rx.divider(border_color="#1e293b"),
+                        rx.divider(border_color=COLOR_PANEL),
                         training_panel(),
                         spacing="6",
                         padding="1.5rem",
@@ -141,7 +145,7 @@ if _HAS_REFLEX:
                 ),
                 width="100%",
             ),
-            background="#0f172a",
+            background=COLOR_BG_PAGE,
             min_height="100vh",
             font_family="Inter, system-ui, sans-serif",
         )

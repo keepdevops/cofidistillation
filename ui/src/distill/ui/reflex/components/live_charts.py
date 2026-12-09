@@ -9,6 +9,10 @@ from __future__ import annotations
 
 import logging
 from typing import Any
+from distill.ui.tokens import (
+    COLOR_CYAN_500, COLOR_PANEL, COLOR_PRIMARY, COLOR_SUCCESS, COLOR_SURFACE, COLOR_TEXT_MUTED,
+    COLOR_WARNING,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -28,15 +32,15 @@ if _HAS_REFLEX:
         return rx.recharts.line_chart(
             rx.recharts.line(
                 data_key="loss",
-                stroke="#6366f1",
+                stroke=COLOR_PRIMARY,
                 stroke_width=2,
                 dot=False,
             ),
             rx.recharts.x_axis(data_key="step", label="Step"),
             rx.recharts.y_axis(label="Loss"),
-            rx.recharts.cartesian_grid(stroke_dasharray="3 3", stroke="#1e293b"),
+            rx.recharts.cartesian_grid(stroke_dasharray="3 3", stroke=COLOR_PANEL),
             rx.recharts.tooltip(
-                content_style={"background": "#1e1e2e", "border": "1px solid #1e293b"},
+                content_style={"background": COLOR_SURFACE, "border": f"1px solid {COLOR_PANEL}"},
             ),
             data=rx.Var.create(
                 [{"step": s, "loss": l}
@@ -50,20 +54,20 @@ if _HAS_REFLEX:
         label: str,
         value: rx.Var,
         unit: str = "",
-        color: str = "#6366f1",
+        color: str = COLOR_PRIMARY,
     ) -> rx.Component:
         """A single reactive metric card."""
         return rx.box(
             rx.vstack(
                 rx.text(rx.Var.create(value), font_size="1.6rem",
                         font_weight="800", color=color),
-                rx.text(unit, font_size="0.7rem", color="#94a3b8"),
-                rx.text(label, font_size="0.7rem", color="#94a3b8",
+                rx.text(unit, font_size="0.7rem", color=COLOR_TEXT_MUTED),
+                rx.text(label, font_size="0.7rem", color=COLOR_TEXT_MUTED,
                         text_transform="uppercase", letter_spacing="0.08em"),
                 spacing="0",
                 align="center",
             ),
-            background="#1e293b",
+            background=COLOR_PANEL,
             border_radius="0.5rem",
             padding="0.75rem 1rem",
             min_width="140px",
@@ -73,10 +77,10 @@ if _HAS_REFLEX:
     def thermal_row_reflex() -> rx.Component:
         """Row of reactive hardware metric cards."""
         return rx.hstack(
-            hardware_gauge_reflex("CPU", AppState.cpu_temp, "°C", "#f59e0b"),
-            hardware_gauge_reflex("GPU", AppState.gpu_temp, "°C", "#6366f1"),
-            hardware_gauge_reflex("Power", AppState.total_power, "W", "#22c55e"),
-            hardware_gauge_reflex("RAM", AppState.ram_used_gb, "GB", "#06b6d4"),
+            hardware_gauge_reflex("CPU", AppState.cpu_temp, "°C", COLOR_WARNING),
+            hardware_gauge_reflex("GPU", AppState.gpu_temp, "°C", COLOR_PRIMARY),
+            hardware_gauge_reflex("Power", AppState.total_power, "W", COLOR_SUCCESS),
+            hardware_gauge_reflex("RAM", AppState.ram_used_gb, "GB", COLOR_CYAN_500),
             spacing="3",
             wrap="wrap",
         )

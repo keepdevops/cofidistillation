@@ -7,6 +7,9 @@ from __future__ import annotations
 
 import logging
 from typing import Any
+from distill.ui.tokens import (
+    COLOR_ERROR, COLOR_PANEL, COLOR_PRIMARY, COLOR_SUCCESS, COLOR_TEXT_DIM, rgba,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -28,10 +31,10 @@ PIPELINE_STEPS = [
 ]
 
 _STATUS_COLORS = {
-    "done":    "#22c55e",
-    "active":  "#6366f1",
-    "pending": "#475569",
-    "error":   "#ef4444",
+    "done":    COLOR_SUCCESS,
+    "active":  COLOR_PRIMARY,
+    "pending": COLOR_TEXT_DIM,
+    "error":   COLOR_ERROR,
 }
 
 
@@ -63,7 +66,7 @@ if _HAS_REFLEX:
                         AppState.job_phase == step_id,
                         rx.spinner(size="2"),
                         rx.text("●", color=rx.cond(
-                            AppState.job_phase > step_id, "#22c55e", "#475569"
+                            AppState.job_phase > step_id, COLOR_SUCCESS, COLOR_TEXT_DIM
                         )),
                     ),
                     rx.text(label, font_weight="600", font_size="0.875rem"),
@@ -74,12 +77,12 @@ if _HAS_REFLEX:
                 border_radius="0.375rem",
                 background=rx.cond(
                     AppState.job_phase == step_id,
-                    "rgba(99,102,241,0.15)",
+                    rgba(COLOR_PRIMARY, 0.15),
                     "transparent",
                 ),
                 border_left=rx.cond(
                     AppState.job_phase == step_id,
-                    "3px solid #6366f1",
+                    f"3px solid {COLOR_PRIMARY}",
                     "3px solid transparent",
                 ),
             )
@@ -96,13 +99,13 @@ if _HAS_REFLEX:
             rx.box(
                 width=AppState.progress_pct.to_string() + "%",
                 height="6px",
-                background="#6366f1",
+                background=COLOR_PRIMARY,
                 border_radius="3px",
                 transition="width 0.4s ease",
             ),
             width="100%",
             height="6px",
-            background="#1e293b",
+            background=COLOR_PANEL,
             border_radius="3px",
             overflow="hidden",
         )
@@ -117,7 +120,7 @@ else:
             color  = _STATUS_COLORS[status]
             icon   = {"done": "✅", "active": "🔄", "pending": "⬜", "error": "❌"}[status]
             border = f"3px solid {color}" if status == "active" else "3px solid transparent"
-            bg     = "rgba(99,102,241,0.12)" if status == "active" else "transparent"
+            bg     = rgba(COLOR_PRIMARY, 0.12) if status == "active" else "transparent"
             items.append(
                 f'<div style="padding:.35rem .75rem;border-radius:.375rem;'
                 f'background:{bg};border-left:{border};display:flex;gap:.5rem;align-items:center;'

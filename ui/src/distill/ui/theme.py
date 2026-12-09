@@ -3,22 +3,12 @@ from __future__ import annotations
 
 import gradio as gr
 
-COLOR_PRIMARY = "#6366f1"
-COLOR_PRIMARY_DARK = "#4f46e5"
-COLOR_SUCCESS = "#22c55e"
-COLOR_WARNING = "#f59e0b"
-COLOR_ERROR = "#ef4444"
-COLOR_SURFACE = "#1e1e2e"
-COLOR_SURFACE_ALT = "#2a2a3e"
-COLOR_TEXT = "#e2e8f0"
-COLOR_TEXT_MUTED = "#94a3b8"
-COLOR_BORDER = "#374151"
-
-SPACING_SM = "0.5rem"
-SPACING_MD = "1rem"
-SPACING_LG = "1.5rem"
-RADIUS = "0.5rem"
-FONT_MONO = "'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace"
+from distill.ui.tokens import (  # noqa: F401 — the COLOR_/SPACING_ names are re-exported for callers
+    COLOR_BG_DEEP, COLOR_BORDER, COLOR_CYAN_200, COLOR_ERROR, COLOR_PRIMARY, COLOR_PRIMARY_DARK,
+    COLOR_PRIMARY_LIGHT, COLOR_SUCCESS, COLOR_SURFACE, COLOR_SURFACE_ALT, COLOR_TEXT,
+    COLOR_TEXT_MUTED, COLOR_WARNING, COLOR_WHITE, FONT_MONO, RADIUS, SPACING_LG, SPACING_MD,
+    SPACING_SM, rgba,
+)
 
 
 def build_theme() -> gr.Theme:
@@ -41,10 +31,10 @@ def build_theme() -> gr.Theme:
         background_fill_secondary=COLOR_SURFACE,
         background_fill_secondary_dark=COLOR_SURFACE,
         color_accent=COLOR_PRIMARY,
-        color_accent_soft="#818cf8",
+        color_accent_soft=COLOR_PRIMARY_LIGHT,
         button_primary_background_fill=COLOR_PRIMARY,
         button_primary_background_fill_hover=COLOR_PRIMARY_DARK,
-        button_primary_text_color="#ffffff",
+        button_primary_text_color=COLOR_WHITE,
         button_secondary_background_fill=COLOR_SURFACE_ALT,
         button_secondary_text_color=COLOR_TEXT,
         input_background_fill=COLOR_SURFACE,
@@ -82,21 +72,21 @@ CUSTOM_CSS = f"""
     font-weight: 600;
     letter-spacing: 0.03em;
 }}
-.pill-green  {{ background: rgba(34,197,94,0.15);  color: {COLOR_SUCCESS}; }}
-.pill-yellow {{ background: rgba(245,158,11,0.15); color: {COLOR_WARNING}; }}
-.pill-red    {{ background: rgba(239,68,68,0.15);  color: {COLOR_ERROR};   }}
-.pill-blue   {{ background: rgba(99,102,241,0.15); color: {COLOR_PRIMARY}; }}
-.pill-gray   {{ background: rgba(148,163,184,0.1); color: {COLOR_TEXT_MUTED}; }}
+.pill-green  {{ background: {rgba(COLOR_SUCCESS, 0.15)};  color: {COLOR_SUCCESS}; }}
+.pill-yellow {{ background: {rgba(COLOR_WARNING, 0.15)}; color: {COLOR_WARNING}; }}
+.pill-red    {{ background: {rgba(COLOR_ERROR, 0.15)};  color: {COLOR_ERROR};   }}
+.pill-blue   {{ background: {rgba(COLOR_PRIMARY, 0.15)}; color: {COLOR_PRIMARY}; }}
+.pill-gray   {{ background: {rgba(COLOR_TEXT_MUTED, 0.1)}; color: {COLOR_TEXT_MUTED}; }}
 
 /* ── CLI mirror code block ──────────────────────────────────── */
 .cli-mirror {{
-    background: #0f0f1a;
+    background: {COLOR_BG_DEEP};
     border: 1px solid {COLOR_BORDER};
     border-radius: {RADIUS};
     padding: {SPACING_MD};
     font-family: {FONT_MONO};
     font-size: 0.8rem;
-    color: #a5f3fc;
+    color: {COLOR_CYAN_200};
     line-height: 1.6;
     overflow-x: auto;
     white-space: pre-wrap;
@@ -135,7 +125,7 @@ CUSTOM_CSS = f"""
 
 /* ── Warning / error banners ────────────────────────────────── */
 .banner-warning {{
-    background: rgba(245,158,11,0.1);
+    background: {rgba(COLOR_WARNING, 0.1)};
     border-left: 3px solid {COLOR_WARNING};
     padding: {SPACING_SM} {SPACING_MD};
     border-radius: 0 {RADIUS} {RADIUS} 0;
@@ -143,7 +133,7 @@ CUSTOM_CSS = f"""
     font-size: 0.875rem;
 }}
 .banner-error {{
-    background: rgba(239,68,68,0.1);
+    background: {rgba(COLOR_ERROR, 0.1)};
     border-left: 3px solid {COLOR_ERROR};
     padding: {SPACING_SM} {SPACING_MD};
     border-radius: 0 {RADIUS} {RADIUS} 0;

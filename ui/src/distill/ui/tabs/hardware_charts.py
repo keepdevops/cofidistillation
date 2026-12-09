@@ -14,6 +14,9 @@ from typing import Any
 import gradio as gr
 
 from distill.infra.log_once import warn_once
+from distill.ui.tokens import (
+    COLOR_ERROR, COLOR_PRIMARY, COLOR_SUCCESS, COLOR_SURFACE, COLOR_TEXT, COLOR_WARNING,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -62,8 +65,8 @@ def _build_temp_figure() -> Any:
         fig.update_layout(
             title="Waiting for thermal data...",
             template="plotly_dark",
-            paper_bgcolor="#1e1e2e",
-            plot_bgcolor="#1e1e2e",
+            paper_bgcolor=COLOR_SURFACE,
+            plot_bgcolor=COLOR_SURFACE,
         )
         return fig
 
@@ -71,13 +74,13 @@ def _build_temp_figure() -> Any:
     xs = [t - t0 for t in ts]
 
     fig = go.Figure()
-    fig.add_trace(go.Scatter(x=xs, y=cpu, name="CPU", line=dict(color="#f59e0b", width=2)))
-    fig.add_trace(go.Scatter(x=xs, y=gpu, name="GPU", line=dict(color="#6366f1", width=2)))
-    fig.add_trace(go.Scatter(x=xs, y=soc, name="SoC", line=dict(color="#22c55e", width=2)))
+    fig.add_trace(go.Scatter(x=xs, y=cpu, name="CPU", line=dict(color=COLOR_WARNING, width=2)))
+    fig.add_trace(go.Scatter(x=xs, y=gpu, name="GPU", line=dict(color=COLOR_PRIMARY, width=2)))
+    fig.add_trace(go.Scatter(x=xs, y=soc, name="SoC", line=dict(color=COLOR_SUCCESS, width=2)))
 
-    fig.add_hline(y=85, line_dash="dash", line_color="#ef4444",
+    fig.add_hline(y=85, line_dash="dash", line_color=COLOR_ERROR,
                   annotation_text="Critical 85°C", annotation_position="top right")
-    fig.add_hline(y=72, line_dash="dot", line_color="#f59e0b",
+    fig.add_hline(y=72, line_dash="dot", line_color=COLOR_WARNING,
                   annotation_text="Warm 72°C", annotation_position="top right")
 
     fig.update_layout(
@@ -85,9 +88,9 @@ def _build_temp_figure() -> Any:
         xaxis_title="Elapsed (s)",
         yaxis_title="°C",
         template="plotly_dark",
-        paper_bgcolor="#1e1e2e",
-        plot_bgcolor="#1e1e2e",
-        font=dict(color="#e2e8f0"),
+        paper_bgcolor=COLOR_SURFACE,
+        plot_bgcolor=COLOR_SURFACE,
+        font=dict(color=COLOR_TEXT),
         legend=dict(orientation="h", yanchor="bottom", y=1.02),
         margin=dict(l=50, r=20, t=50, b=40),
         height=220,
@@ -111,15 +114,15 @@ def _build_power_figure() -> Any:
 
     fig = go.Figure()
     fig.add_trace(go.Scatter(x=xs, y=power, fill="tozeroy", name="Power (W)",
-                             line=dict(color="#6366f1", width=2)))
+                             line=dict(color=COLOR_PRIMARY, width=2)))
     fig.update_layout(
         title="Power Draw",
         xaxis_title="Elapsed (s)",
         yaxis_title="Watts",
         template="plotly_dark",
-        paper_bgcolor="#1e1e2e",
-        plot_bgcolor="#1e1e2e",
-        font=dict(color="#e2e8f0"),
+        paper_bgcolor=COLOR_SURFACE,
+        plot_bgcolor=COLOR_SURFACE,
+        font=dict(color=COLOR_TEXT),
         margin=dict(l=50, r=20, t=50, b=40),
         height=160,
     )

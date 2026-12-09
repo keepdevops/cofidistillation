@@ -14,6 +14,10 @@ import webbrowser
 from pathlib import Path
 
 from .algorithm_defs import ALGORITHMS  # noqa: F401 — re-exported for callers
+from distill.ui.tokens import (
+    COLOR_EVAL_ACCENT, COLOR_EVAL_ACCENT_2, COLOR_EVAL_BG, COLOR_EVAL_BORDER, COLOR_EVAL_CARD,
+    COLOR_EVAL_MUTED, COLOR_EVAL_OUTPUT, COLOR_EVAL_TAG, COLOR_EVAL_TEXT, COLOR_WHITE,
+)
 
 
 def build_html(algorithms: list) -> str:
@@ -74,9 +78,9 @@ def build_html(algorithms: list) -> str:
 <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
 <style>
   :root {{
-    --bg: #0f1117; --card: #1a1d27; --border: #2a2d3e;
-    --accent: #7c6af7; --accent2: #4fc3f7; --text: #e2e4f0;
-    --muted: #8b8fa8; --tag: #2d2f45; --num-bg: #7c6af7;
+    --bg: {COLOR_EVAL_BG}; --card: {COLOR_EVAL_CARD}; --border: {COLOR_EVAL_BORDER};
+    --accent: {COLOR_EVAL_ACCENT}; --accent2: {COLOR_EVAL_ACCENT_2}; --text: {COLOR_EVAL_TEXT};
+    --muted: {COLOR_EVAL_MUTED}; --tag: {COLOR_EVAL_TAG}; --num-bg: {COLOR_EVAL_ACCENT};
   }}
   * {{ box-sizing: border-box; margin: 0; padding: 0; }}
   body {{ background: var(--bg); color: var(--text);
@@ -95,7 +99,7 @@ def build_html(algorithms: list) -> str:
   .section-header {{ display: flex; align-items: flex-start;
     gap: 1rem; margin-bottom: 1rem; }}
   .num {{ display: inline-flex; align-items: center; justify-content: center;
-    min-width: 2rem; height: 2rem; background: var(--num-bg); color: #fff;
+    min-width: 2rem; height: 2rem; background: var(--num-bg); color: {COLOR_WHITE};
     font-weight: 700; font-size: 0.9rem; border-radius: 50%;
     flex-shrink: 0; margin-top: 0.15rem; }}
   h2 {{ font-size: 1.2rem; font-weight: 600; color: var(--text); margin-bottom: 0.25rem; }}
@@ -103,7 +107,7 @@ def build_html(algorithms: list) -> str:
     padding: 0.15rem 0.6rem; border-radius: 4px;
     font-family: 'SF Mono', 'Fira Code', monospace; }}
   .desc {{ color: var(--muted); font-size: 0.92rem; margin-bottom: 1.4rem; padding-left: 3rem; }}
-  .eq-block {{ background: #13151f; border: 1px solid var(--border);
+  .eq-block {{ background: {COLOR_EVAL_OUTPUT}; border: 1px solid var(--border);
     border-left: 3px solid var(--accent); border-radius: 6px;
     padding: 0.8rem 1.2rem; margin-bottom: 0.9rem; }}
   .eq-label {{ font-size: 0.78rem; font-weight: 600; color: var(--accent);

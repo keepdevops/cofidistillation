@@ -7,6 +7,9 @@ from __future__ import annotations
 
 import logging
 import gradio as gr
+from distill.ui.tokens import (
+    COLOR_PANEL, COLOR_PRIMARY, COLOR_SURFACE, COLOR_TEXT, COLOR_TEXT_MUTED,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -30,9 +33,9 @@ def _cpp_status_html() -> str:
         rec = select_backend()
         backends = all_available_backends()
         backend_html = (
-            f'<div style="margin-top:.5rem;font-size:.8rem;color:#94a3b8">'
-            f'  Available backends: <b style="color:#e2e8f0">{", ".join(backends)}</b><br>'
-            f'  Recommended: <b style="color:#6366f1">{rec["backend"].upper()}</b>'
+            f'<div style="margin-top:.5rem;font-size:.8rem;color:{COLOR_TEXT_MUTED}">'
+            f'  Available backends: <b style="color:{COLOR_TEXT}">{", ".join(backends)}</b><br>'
+            f'  Recommended: <b style="color:{COLOR_PRIMARY}">{rec["backend"].upper()}</b>'
             f'  — {rec["rationale"]}'
             f'</div>'
         )
@@ -46,7 +49,7 @@ def _cpp_status_html() -> str:
         hw = build_hardware_profile_dict()
         cpp_thermal = "C++" if hw.get("cpp_backed") else "Python"
         thermal_html = (
-            f'<div style="margin-top:.4rem;font-size:.75rem;color:#94a3b8">'
+            f'<div style="margin-top:.4rem;font-size:.75rem;color:{COLOR_TEXT_MUTED}">'
             f'  Thermal path: <b>{cpp_thermal}</b> · '
             f'  Hardware: <b>{hw.get("device","?")} · {hw.get("ram_gb",0):.0f}GB</b>'
             f'</div>'
@@ -56,11 +59,11 @@ def _cpp_status_html() -> str:
         thermal_html = ""
 
     return (
-        f'<div style="background:#1e1e2e;border:1px solid #1e293b;border-radius:.5rem;'
+        f'<div style="background:{COLOR_SURFACE};border:1px solid {COLOR_PANEL};border-radius:.5rem;'
         f'padding:.75rem 1rem;margin-bottom:.75rem">'
         f'  <div style="display:flex;gap:.75rem;align-items:center;flex-wrap:wrap">'
         f'    {badge}'
-        f'    <span style="font-size:.8rem;color:#94a3b8">{detail}</span>'
+        f'    <span style="font-size:.8rem;color:{COLOR_TEXT_MUTED}">{detail}</span>'
         f'  </div>'
         f'  {backend_html}'
         f'  {thermal_html}'

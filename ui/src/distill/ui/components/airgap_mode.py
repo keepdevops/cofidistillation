@@ -12,6 +12,7 @@ from functools import lru_cache
 from typing import Any
 
 import gradio as gr
+from distill.ui.tokens import COLOR_SUCCESS, COLOR_TEXT_MUTED, rgba
 
 logger = logging.getLogger(__name__)
 
@@ -50,9 +51,9 @@ def airgap_banner_html() -> str:
             '</div>'
         )
     return (
-        '<div style="background:rgba(34,197,94,.08);border-left:3px solid #22c55e;'
+        f'<div style="background:{rgba(COLOR_SUCCESS, .08)};border-left:3px solid {COLOR_SUCCESS};'
         'padding:.4rem .75rem;border-radius:0 .4rem .4rem 0;'
-        'font-size:.8rem;color:#94a3b8;margin-bottom:.75rem">'
+        f'font-size:.8rem;color:{COLOR_TEXT_MUTED};margin-bottom:.75rem">'
         '  🌐 Online — HuggingFace Hub reachable'
         '</div>'
     )

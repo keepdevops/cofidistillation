@@ -12,6 +12,9 @@ import logging
 from collections import deque
 from threading import Lock
 from typing import Any
+from distill.ui.tokens import (
+    COLOR_ERROR, COLOR_SUCCESS, COLOR_SURFACE, COLOR_TEXT, COLOR_TEXT_DIM, COLOR_VIOLET_400, rgba,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -28,9 +31,9 @@ _history: dict[str, deque] = {
 
 _DARK = dict(
     template="plotly_dark",
-    paper_bgcolor="#1e1e2e",
-    plot_bgcolor="#1e1e2e",
-    font=dict(color="#e2e8f0", size=11),
+    paper_bgcolor=COLOR_SURFACE,
+    plot_bgcolor=COLOR_SURFACE,
+    font=dict(color=COLOR_TEXT, size=11),
     margin=dict(l=50, r=20, t=40, b=35),
     height=200,
 )
@@ -64,16 +67,16 @@ def adapter_norm_figure() -> Any:
     if steps:
         fig.add_trace(go.Scatter(
             x=steps, y=norms, name="Adapter Norm",
-            line=dict(color="#a78bfa", width=2),
-            fill="tozeroy", fillcolor="rgba(167,139,250,0.1)",
+            line=dict(color=COLOR_VIOLET_400, width=2),
+            fill="tozeroy", fillcolor=rgba(COLOR_VIOLET_400, 0.1),
         ))
-        fig.add_hline(y=1e-6, line_dash="dot", line_color="#ef4444",
+        fig.add_hline(y=1e-6, line_dash="dot", line_color=COLOR_ERROR,
                       annotation_text="dead threshold", annotation_position="top right",
                       annotation_font_size=9)
     else:
         fig.add_annotation(text="Waiting for LoRA metrics...",
                            xref="paper", yref="paper", x=0.5, y=0.5,
-                           showarrow=False, font=dict(color="#475569", size=12))
+                           showarrow=False, font=dict(color=COLOR_TEXT_DIM, size=12))
 
     fig.update_layout(title="Adapter Norm", xaxis_title="Step",
                       yaxis_title="||W_A||·||W_B||", **_DARK)
@@ -92,15 +95,15 @@ def update_ratio_figure() -> Any:
     if steps:
         fig.add_trace(go.Scatter(
             x=steps, y=ratios, name="Update Ratio",
-            line=dict(color="#22c55e", width=2),
+            line=dict(color=COLOR_SUCCESS, width=2),
         ))
-        fig.add_hrect(y0=1e-4, y1=1e-2, fillcolor="rgba(34,197,94,0.07)",
+        fig.add_hrect(y0=1e-4, y1=1e-2, fillcolor=rgba(COLOR_SUCCESS, 0.07),
                       line_width=0, annotation_text="healthy range",
                       annotation_font_size=9)
     else:
         fig.add_annotation(text="Waiting for LoRA metrics...",
                            xref="paper", yref="paper", x=0.5, y=0.5,
-                           showarrow=False, font=dict(color="#475569", size=12))
+                           showarrow=False, font=dict(color=COLOR_TEXT_DIM, size=12))
 
     fig.update_layout(title="Update Ratio (||ΔW||/||W₀||)",
                       xaxis_title="Step", yaxis_title="Ratio",
@@ -118,7 +121,7 @@ def dead_layers_figure() -> Any:
 
     fig = go.Figure()
     if steps:
-        color = "#ef4444" if (dead and max(dead) > 0) else "#22c55e"
+        color = COLOR_ERROR if (dead and max(dead) > 0) else COLOR_SUCCESS
         fig.add_trace(go.Bar(
             x=steps, y=dead, name="Dead Layers",
             marker_color=color, opacity=0.7,

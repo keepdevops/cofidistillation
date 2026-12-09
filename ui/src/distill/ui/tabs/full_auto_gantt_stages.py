@@ -3,17 +3,21 @@ from __future__ import annotations
 
 import time
 from typing import Any
+from distill.ui.tokens import (
+    COLOR_BLUE_500, COLOR_CYAN_500, COLOR_ERROR, COLOR_PANEL, COLOR_PRIMARY, COLOR_SUCCESS,
+    COLOR_SURFACE, COLOR_TEXT, COLOR_TEXT_DIM, COLOR_VIOLET_400, COLOR_VIOLET_500, COLOR_WARNING,
+)
 
 
 
 STAGES = [
-    {"id": "filter",   "label": "Data Filter",        "color": "#6366f1"},
-    {"id": "synth",    "label": "Synthetic Data",      "color": "#8b5cf6"},
-    {"id": "sft",      "label": "SFT Warmup",          "color": "#06b6d4"},
-    {"id": "distill",  "label": "Distillation",        "color": "#3b82f6"},
-    {"id": "align",    "label": "Alignment (opt.)",    "color": "#a78bfa"},
-    {"id": "eval",     "label": "Evaluation",          "color": "#22c55e"},
-    {"id": "export",   "label": "Export",              "color": "#f59e0b"},
+    {"id": "filter",   "label": "Data Filter",        "color": COLOR_PRIMARY},
+    {"id": "synth",    "label": "Synthetic Data",      "color": COLOR_VIOLET_500},
+    {"id": "sft",      "label": "SFT Warmup",          "color": COLOR_CYAN_500},
+    {"id": "distill",  "label": "Distillation",        "color": COLOR_BLUE_500},
+    {"id": "align",    "label": "Alignment (opt.)",    "color": COLOR_VIOLET_400},
+    {"id": "eval",     "label": "Evaluation",          "color": COLOR_SUCCESS},
+    {"id": "export",   "label": "Export",              "color": COLOR_WARNING},
 ]
 
 stage_state: dict[str, dict[str, Any]] = {
@@ -47,18 +51,18 @@ def build_gantt_figure() -> Any:
     y_labels = [s["label"] for s in STAGES]
 
     status_colors = {
-        "pending":   "#1e293b",
-        "running":   "#6366f1",
-        "completed": "#22c55e",
-        "failed":    "#ef4444",
-        "skipped":   "#475569",
+        "pending":   COLOR_PANEL,
+        "running":   COLOR_PRIMARY,
+        "completed": COLOR_SUCCESS,
+        "failed":    COLOR_ERROR,
+        "skipped":   COLOR_TEXT_DIM,
     }
 
     for i, stage in enumerate(STAGES):
         sid   = stage["id"]
         state = stage_state[sid]
         status = state["status"]
-        color  = status_colors.get(status, "#1e293b")
+        color  = status_colors.get(status, COLOR_PANEL)
 
         start = state["start"] or t0
         end   = state["end"]   or (t0 + 1 if status == "pending" else t0)
@@ -89,9 +93,9 @@ def build_gantt_figure() -> Any:
         xaxis_title="Elapsed (s)",
         yaxis=dict(autorange="reversed", tickfont=dict(size=11)),
         template="plotly_dark",
-        paper_bgcolor="#1e1e2e",
-        plot_bgcolor="#1e1e2e",
-        font=dict(color="#e2e8f0"),
+        paper_bgcolor=COLOR_SURFACE,
+        plot_bgcolor=COLOR_SURFACE,
+        font=dict(color=COLOR_TEXT),
         margin=dict(l=140, r=20, t=45, b=40),
         height=240,
     )
@@ -101,24 +105,24 @@ def build_gantt_figure() -> Any:
 def render_stepper_html() -> str:
     """Return HTML progress stepper for all pipeline stages."""
     icons = {
-        "pending":   ("⬜", "#475569"),
-        "running":   ("🔄", "#6366f1"),
-        "completed": ("✅", "#22c55e"),
-        "failed":    ("❌", "#ef4444"),
-        "skipped":   ("⏭", "#475569"),
+        "pending":   ("⬜", COLOR_TEXT_DIM),
+        "running":   ("🔄", COLOR_PRIMARY),
+        "completed": ("✅", COLOR_SUCCESS),
+        "failed":    ("❌", COLOR_ERROR),
+        "skipped":   ("⏭", COLOR_TEXT_DIM),
     }
     items = []
     for stage in STAGES:
         st = stage_state[stage["id"]]
-        icon, color = icons.get(st["status"], ("⬜", "#475569"))
+        icon, color = icons.get(st["status"], ("⬜", COLOR_TEXT_DIM))
         dur = f" ({st['duration']:.0f}s)" if st.get("duration") else ""
         items.append(
             f'<div style="display:flex;align-items:center;gap:.4rem;'
-            f'padding:.3rem .5rem;border-radius:.25rem;background:#1e293b;margin:.15rem 0">'
+            f'padding:.3rem .5rem;border-radius:.25rem;background:{COLOR_PANEL};margin:.15rem 0">'
             f'  <span style="font-size:1rem">{icon}</span>'
             f'  <span style="color:{color};font-weight:600;font-size:.85rem">'
             f'    {stage["label"]}</span>'
-            f'  <span style="color:#475569;font-size:.75rem">{dur}</span>'
+            f'  <span style="color:{COLOR_TEXT_DIM};font-size:.75rem">{dur}</span>'
             f'</div>'
         )
     return '<div class="pipeline-stepper" style="display:flex;flex-direction:column;min-width:200px">' + "".join(items) + "</div>"

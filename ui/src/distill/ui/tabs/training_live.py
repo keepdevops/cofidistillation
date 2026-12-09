@@ -8,6 +8,10 @@ from __future__ import annotations
 import logging
 
 import gradio as gr
+from distill.ui.tokens import (
+    COLOR_BLACK, COLOR_ERROR, COLOR_PANEL, COLOR_PRIMARY, COLOR_SUCCESS, COLOR_TEXT,
+    COLOR_TEXT_MUTED, COLOR_WARNING, rgba,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -54,16 +58,16 @@ def _status_html():
     job = get_job()
 
     status_color = {
-        "idle":      "#94a3b8",
-        "running":   "#22c55e",
-        "paused":    "#f59e0b",
-        "completed": "#6366f1",
-        "failed":    "#ef4444",
-    }.get(job.status, "#94a3b8")
+        "idle":      COLOR_TEXT_MUTED,
+        "running":   COLOR_SUCCESS,
+        "paused":    COLOR_WARNING,
+        "completed": COLOR_PRIMARY,
+        "failed":    COLOR_ERROR,
+    }.get(job.status, COLOR_TEXT_MUTED)
 
     progress_bar = (
-        f'<div style="background:#1e293b;border-radius:4px;height:8px;margin:6px 0">'
-        f'  <div style="width:{job.progress_pct():.0f}%;background:#6366f1;'
+        f'<div style="background:{COLOR_PANEL};border-radius:4px;height:8px;margin:6px 0">'
+        f'  <div style="width:{job.progress_pct():.0f}%;background:{COLOR_PRIMARY};'
         f'height:8px;border-radius:4px;transition:width 0.3s"></div>'
         f'</div>'
     )
@@ -71,16 +75,16 @@ def _status_html():
     info = (
         f'<div style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap;'
         f'margin-bottom:0.5rem">'
-        f'  <span class="pill" style="background:rgba(0,0,0,0.3);color:{status_color}">'
+        f'  <span class="pill" style="background:{rgba(COLOR_BLACK, 0.3)};color:{status_color}">'
         f'    ● {job.status.upper()}'
         f'  </span>'
-        f'  <span style="color:#94a3b8;font-size:0.8rem">Phase: {job.phase or "—"}</span>'
-        f'  <span style="color:#94a3b8;font-size:0.8rem">'
+        f'  <span style="color:{COLOR_TEXT_MUTED};font-size:0.8rem">Phase: {job.phase or "—"}</span>'
+        f'  <span style="color:{COLOR_TEXT_MUTED};font-size:0.8rem">'
         f'    Step {job.step}/{job.total_steps}</span>'
-        f'  <span style="color:#94a3b8;font-size:0.8rem">Loss: '
-        f'    <b style="color:#e2e8f0">{job.loss:.4f}</b>'
+        f'  <span style="color:{COLOR_TEXT_MUTED};font-size:0.8rem">Loss: '
+        f'    <b style="color:{COLOR_TEXT}">{job.loss:.4f}</b>'
         f'    (best {job.best_loss:.4f})</span>'
-        f'  <span style="color:#94a3b8;font-size:0.8rem">⏱ {job.elapsed_str()}</span>'
+        f'  <span style="color:{COLOR_TEXT_MUTED};font-size:0.8rem">⏱ {job.elapsed_str()}</span>'
         f'</div>'
         + progress_bar
     )

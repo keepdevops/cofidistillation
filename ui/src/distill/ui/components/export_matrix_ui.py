@@ -10,13 +10,14 @@ import logging
 from typing import Any
 
 import gradio as gr
+from distill.ui.tokens import COLOR_EMERALD_400, COLOR_TEXT_DIM, COLOR_TEXT_MUTED, COLOR_VIOLET_400
 
 logger = logging.getLogger(__name__)
 
 _PLATFORM_COLORS = {
-    "cpu":  ("#94a3b8", "CPU"),
-    "mps":  ("#a78bfa", "Apple Silicon"),
-    "cuda": ("#34d399", "NVIDIA GPU"),
+    "cpu":  (COLOR_TEXT_MUTED, "CPU"),
+    "mps":  (COLOR_VIOLET_400, "Apple Silicon"),
+    "cuda": (COLOR_EMERALD_400, "NVIDIA GPU"),
 }
 
 
@@ -40,7 +41,7 @@ def _format_table_html(selected: list[str]) -> str:
     platform = _detect_platform()
 
     if not selected:
-        return "<small style='color:#475569'>Select formats above to see compatibility.</small>"
+        return f"<small style='color:{COLOR_TEXT_DIM}'>Select formats above to see compatibility.</small>"
 
     rows = []
     warnings = []
@@ -63,7 +64,7 @@ def _format_table_html(selected: list[str]) -> str:
         merge_note = "🔀 merge LoRA" if desc.lora_merge_required else ""
         rows.append(
             f"<tr><td>{status} {label}</td><td>{badges}</td>"
-            f"<td style='color:#94a3b8;font-size:.75rem'>{merge_note}</td></tr>"
+            f"<td style='color:{COLOR_TEXT_MUTED};font-size:.75rem'>{merge_note}</td></tr>"
         )
 
     table = (

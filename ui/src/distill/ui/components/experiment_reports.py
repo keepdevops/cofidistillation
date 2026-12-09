@@ -11,38 +11,48 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+from distill.ui.tokens import (
+    COLOR_BG_PAGE, COLOR_CYAN_200, COLOR_ERROR, COLOR_INDIGO_200, COLOR_INDIGO_300, COLOR_PANEL,
+    COLOR_PRIMARY, COLOR_SUCCESS, COLOR_SURFACE, COLOR_TEXT, COLOR_TEXT_MUTED, rgba,
+)
+
 logger = logging.getLogger(__name__)
 
-_HTML_TEMPLATE = """<!DOCTYPE html>
+_REPORT_CSS = f"""  body {{ font-family: 'Inter', sans-serif; background: {COLOR_BG_PAGE}; color: {COLOR_TEXT};
+         max-width: 900px; margin: 2rem auto; padding: 0 1rem; }}
+  h1 {{ color: {COLOR_INDIGO_300}; border-bottom: 1px solid {COLOR_PANEL}; padding-bottom: .5rem; }}
+  h2 {{ color: {COLOR_INDIGO_200}; margin-top: 2rem; }}
+  table {{ width: 100%; border-collapse: collapse; margin: 1rem 0; }}
+  th {{ background: {COLOR_PANEL}; color: {COLOR_TEXT_MUTED}; font-size: .8rem;
+        text-transform: uppercase; padding: .5rem; text-align: left; }}
+  td {{ padding: .4rem .5rem; border-bottom: 1px solid {COLOR_PANEL}; font-size: .875rem; }}
+  tr:hover td {{ background: {COLOR_PANEL}; }}
+  .badge {{ display: inline-block; padding: .1rem .5rem; border-radius: 999px;
+            font-size: .75rem; font-weight: 600; }}
+  .ok   {{ background: {rgba(COLOR_SUCCESS, .15)}; color: {COLOR_SUCCESS}; }}
+  .fail {{ background: {rgba(COLOR_ERROR, .15)};  color: {COLOR_ERROR}; }}
+  pre  {{ background: {COLOR_SURFACE}; padding: 1rem; border-radius: .5rem;
+          font-size: .8rem; overflow-x: auto; color: {COLOR_CYAN_200}; }}
+  .metric {{ display: inline-block; text-align: center; padding: .75rem 1rem;
+             background: {COLOR_PANEL}; border-radius: .5rem; margin: .3rem; }}
+  .mv  {{ font-size: 1.6rem; font-weight: 800; color: {COLOR_PRIMARY}; }}
+  .ml  {{ font-size: .7rem; color: {COLOR_TEXT_MUTED}; text-transform: uppercase; }}"""
+
+
+def _render(title: str, subtitle: str, content: str) -> str:
+    """Return the full HTML report page."""
+    return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <title>Distillation Run Report — {title}</title>
 <style>
-  body {{ font-family: 'Inter', sans-serif; background: #0f172a; color: #e2e8f0;
-         max-width: 900px; margin: 2rem auto; padding: 0 1rem; }}
-  h1 {{ color: #a5b4fc; border-bottom: 1px solid #1e293b; padding-bottom: .5rem; }}
-  h2 {{ color: #c7d2fe; margin-top: 2rem; }}
-  table {{ width: 100%; border-collapse: collapse; margin: 1rem 0; }}
-  th {{ background: #1e293b; color: #94a3b8; font-size: .8rem;
-        text-transform: uppercase; padding: .5rem; text-align: left; }}
-  td {{ padding: .4rem .5rem; border-bottom: 1px solid #1e293b; font-size: .875rem; }}
-  tr:hover td {{ background: #1e293b; }}
-  .badge {{ display: inline-block; padding: .1rem .5rem; border-radius: 999px;
-            font-size: .75rem; font-weight: 600; }}
-  .ok   {{ background: rgba(34,197,94,.15); color: #22c55e; }}
-  .fail {{ background: rgba(239,68,68,.15);  color: #ef4444; }}
-  pre  {{ background: #1e1e2e; padding: 1rem; border-radius: .5rem;
-          font-size: .8rem; overflow-x: auto; color: #a5f3fc; }}
-  .metric {{ display: inline-block; text-align: center; padding: .75rem 1rem;
-             background: #1e293b; border-radius: .5rem; margin: .3rem; }}
-  .mv  {{ font-size: 1.6rem; font-weight: 800; color: #6366f1; }}
-  .ml  {{ font-size: .7rem; color: #94a3b8; text-transform: uppercase; }}
+{_REPORT_CSS}
 </style>
 </head>
 <body>
 <h1>🌭 Distillation Run Report</h1>
-<p style="color:#94a3b8">{subtitle}</p>
+<p style="color:{COLOR_TEXT_MUTED}">{subtitle}</p>
 {content}
 </body>
 </html>"""
@@ -88,7 +98,7 @@ def build_run_report(run: dict[str, Any]) -> str:
         log_html = "<pre>" + "\n".join(str(l) for l in log_tail[-30:]) + "</pre>"
         content += f"<h2>Log Tail</h2>{log_html}"
 
-    return _HTML_TEMPLATE.format(
+    return _render(
         title=run_id,
         subtitle=f"Run: {run_id} · {ts}",
         content=content,
@@ -123,7 +133,7 @@ def export_all_runs(experiment_log_path: str | None = None) -> str:
         return ""
 
     sections = "".join(build_run_report(r) for r in runs[-50:])
-    html = _HTML_TEMPLATE.format(
+    html = _render(
         title="All Runs",
         subtitle=f"{len(runs)} runs exported",
         content=sections,

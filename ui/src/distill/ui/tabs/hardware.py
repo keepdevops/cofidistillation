@@ -8,6 +8,9 @@ from __future__ import annotations
 import logging
 
 import gradio as gr
+from distill.ui.tokens import (
+    COLOR_ERROR, COLOR_PRIMARY, COLOR_SUCCESS, COLOR_TEXT_MUTED, COLOR_WARNING,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -17,7 +20,7 @@ def _hw_info_html() -> str:
     try:
         from distill.compute.monitoring.thermal_structured import detect_hardware
         hw = detect_hardware()
-        risk_color = "#22c55e"
+        risk_color = COLOR_SUCCESS
         return (
             f'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));'
             f'gap:0.75rem;margin-bottom:1rem">'
@@ -26,7 +29,7 @@ def _hw_info_html() -> str:
             f'    <div class="metric-label">Device</div></div>'
             f'  <div class="metric-card"><div class="metric-value">{hw["ram_gb"]:.0f} GB</div>'
             f'    <div class="metric-label">System RAM</div></div>'
-            f'  <div class="metric-card"><div class="metric-value" style="color:#6366f1">'
+            f'  <div class="metric-card"><div class="metric-value" style="color:{COLOR_PRIMARY}">'
             f'    {hw["backend_hint"].upper()}</div>'
             f'    <div class="metric-label">Recommended Backend</div></div>'
             f'</div>'
@@ -45,8 +48,8 @@ def _thermal_html() -> str:
             return f'<div class="banner-warning">⚠ Thermal data unavailable: {s.error}</div>'
 
         risk = s.oom_risk()
-        color_map = {"low": "#22c55e", "medium": "#f59e0b", "high": "#ef4444"}
-        c = color_map.get(risk, "#94a3b8")
+        color_map = {"low": COLOR_SUCCESS, "medium": COLOR_WARNING, "high": COLOR_ERROR}
+        c = color_map.get(risk, COLOR_TEXT_MUTED)
 
         return (
             f'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));'

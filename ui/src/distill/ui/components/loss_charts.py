@@ -8,14 +8,18 @@ from __future__ import annotations
 
 import logging
 from typing import Any
+from distill.ui.tokens import (
+    COLOR_ERROR, COLOR_INDIGO_300, COLOR_PRIMARY, COLOR_SUCCESS, COLOR_SURFACE, COLOR_SURFACE_ALT,
+    COLOR_TEXT, COLOR_TEXT_DIM, COLOR_TEXT_MUTED, COLOR_WARNING,
+)
 
 logger = logging.getLogger(__name__)
 
 _DARK_LAYOUT = dict(
     template="plotly_dark",
-    paper_bgcolor="#1e1e2e",
-    plot_bgcolor="#1e1e2e",
-    font=dict(color="#e2e8f0", size=11),
+    paper_bgcolor=COLOR_SURFACE,
+    plot_bgcolor=COLOR_SURFACE,
+    font=dict(color=COLOR_TEXT, size=11),
     margin=dict(l=50, r=20, t=45, b=40),
     legend=dict(orientation="h", yanchor="bottom", y=1.02, x=0),
 )
@@ -37,7 +41,7 @@ def loss_figure(
         fig.add_trace(go.Scatter(
             x=steps, y=train_loss,
             name="Train Loss",
-            line=dict(color="#6366f1", width=1.5),
+            line=dict(color=COLOR_PRIMARY, width=1.5),
             opacity=0.6,
         ))
 
@@ -45,7 +49,7 @@ def loss_figure(
         fig.add_trace(go.Scatter(
             x=steps, y=smoothed,
             name="Smoothed",
-            line=dict(color="#a5b4fc", width=2.5),
+            line=dict(color=COLOR_INDIGO_300, width=2.5),
         ))
 
     if eval_loss and steps:
@@ -53,7 +57,7 @@ def loss_figure(
             x=steps[:len(eval_loss)], y=eval_loss,
             name="Eval Loss",
             mode="lines+markers",
-            line=dict(color="#22c55e", width=2),
+            line=dict(color=COLOR_SUCCESS, width=2),
             marker=dict(size=5),
         ))
 
@@ -61,7 +65,7 @@ def loss_figure(
         fig.add_annotation(
             text="Waiting for training data...",
             xref="paper", yref="paper", x=0.5, y=0.5,
-            showarrow=False, font=dict(color="#475569", size=14),
+            showarrow=False, font=dict(color=COLOR_TEXT_DIM, size=14),
         )
 
     fig.update_layout(
@@ -84,7 +88,7 @@ def lr_figure(steps: list[int], lr_vals: list[float]) -> Any:
             x=steps, y=lr_vals,
             name="LR",
             fill="tozeroy",
-            line=dict(color="#f59e0b", width=2),
+            line=dict(color=COLOR_WARNING, width=2),
         ))
     fig.update_layout(
         title="Learning Rate",
@@ -105,7 +109,7 @@ def grad_norm_figure(steps: list[int], grad_vals: list[float]) -> Any:
         fig.add_trace(go.Scatter(
             x=steps, y=grad_vals,
             name="Grad Norm",
-            line=dict(color="#ef4444", width=1.5),
+            line=dict(color=COLOR_ERROR, width=1.5),
         ))
     fig.update_layout(
         title="Gradient Norm",
@@ -125,7 +129,7 @@ def radar_figure(
     """Return a radar chart comparing multiple models across quality dimensions."""
     import plotly.graph_objects as go
 
-    colors = ["#6366f1", "#22c55e", "#f59e0b", "#ef4444"]
+    colors = [COLOR_PRIMARY, COLOR_SUCCESS, COLOR_WARNING, COLOR_ERROR]
     fig = go.Figure()
     for i, (model, vals) in enumerate(zip(models, scores)):
         fig.add_trace(go.Scatterpolar(
@@ -139,9 +143,9 @@ def radar_figure(
 
     fig.update_layout(
         polar=dict(
-            bgcolor="#2a2a3e",
-            radialaxis=dict(visible=True, range=[0, 100], color="#94a3b8"),
-            angularaxis=dict(color="#94a3b8"),
+            bgcolor=COLOR_SURFACE_ALT,
+            radialaxis=dict(visible=True, range=[0, 100], color=COLOR_TEXT_MUTED),
+            angularaxis=dict(color=COLOR_TEXT_MUTED),
         ),
         showlegend=True,
         title="Model Quality Radar",

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+from distill.ui.tokens import COLOR_BLUE_600, COLOR_GRAY_200, COLOR_GRAY_500, COLOR_GREEN_600
 
 
 def parse_progress_from_log(log_text: str) -> tuple[float, str]:
@@ -30,14 +31,14 @@ def progress_bar_html(fraction: float, label: str, running: bool = True) -> str:
     if not running and not label:
         return ""
     pct = max(0, min(100, int(fraction * 100)))
-    color = "#2563eb" if running else "#16a34a"
+    color = COLOR_BLUE_600 if running else COLOR_GREEN_600
     status = label or ("Running…" if running else "Done")
     return (
         '<div style="margin:4px 0 6px;">'
         '<div style="display:flex;justify-content:space-between;font-size:11px;'
-        'color:#6b7280;margin-bottom:2px;">'
+        f'color:{COLOR_GRAY_500};margin-bottom:2px;">'
         f'<span>{status}</span><span>{pct}%</span></div>'
-        '<div style="background:#e5e7eb;border-radius:3px;height:6px;overflow:hidden;">'
+        f'<div style="background:{COLOR_GRAY_200};border-radius:3px;height:6px;overflow:hidden;">'
         f'<div style="width:{pct}%;background:{color};height:6px;'
         'border-radius:3px;transition:width 0.3s ease;"></div>'
         '</div></div>'
