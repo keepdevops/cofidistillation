@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """
 Magpie-style self-synthesis: auto-generate (instruction, response) pairs
-from distill.infra.paths import project_dir
 from a teacher model by conditioning on the chat-template user-turn prefix.
 
 Reference: "Magpie: Alignment Data Synthesis from Scratch by Conditioning
@@ -19,6 +18,8 @@ import logging
 import os
 import sys
 from pathlib import Path
+
+from distill.infra.paths import project_dir
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 LOG = logging.getLogger(__name__)
