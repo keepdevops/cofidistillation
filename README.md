@@ -822,7 +822,7 @@ Reads `trainer_state.json` every N seconds. Writes `pause.flag` on:
 
 ```bash
 pixi run python -m distill.training_watchdog ./distilled-mlx \
-  --interval 60 --config scripts/watchdog_rules.json
+  --interval 60 --config configs/watchdog_rules.json
 ```
 
 **Default rules** (`configs/watchdog_rules.json`):
@@ -1190,25 +1190,6 @@ Global defaults for all orchestrator runs. Keys: `backend`, `export`, `epochs`,
 `notify`, `watchdog`, `oom_recovery`, `max_samples`. Values in this file are
 lowest-priority — CLI flags and `--config` overrides always win.
 
-### `configs/mlx_recommended.json`
-
-Recommended MLX settings for M3 Max (36 GB):
-
-```json
-{
-  "backend": "mlx",
-  "export": "gguf",
-  "epochs": 3,
-  "max_samples": 2000,
-  "batch_size": 2,
-  "grad_acc": 8,
-  "lora_r": 16,
-  "ce_alpha": 0.2,
-  "topk_logits": 50,
-  "q_bits": 4
-}
-```
-
 ### `configs/agent_config.json`
 
 Default PyTorch agent config:
@@ -1483,7 +1464,6 @@ Python sources are split into three **separately installable packages** that sha
 ├── docs/                          Guides (see docs/INDEX.md)
 ├── configs/
 │   ├── golden_pipeline.json       Production run config
-│   ├── mlx_recommended.json       MLX recommended settings (M3 Max)
 │   ├── agent_config.json          Default PyTorch agent config
 │   ├── defaults.json              Global defaults (lowest priority)
 │   ├── models.json                Named model shortcuts
