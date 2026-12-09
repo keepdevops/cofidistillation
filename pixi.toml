@@ -25,6 +25,8 @@ rich = ">=13.0"
 psutil = ">=5.0"
 plotly = ">=5.0"
 huggingface-hub = ">=0.20"
+mlx = ">=0.29.3, <0.30"
+mlx-lm = ">=0.29.1, <0.30"
 
 [dependencies]
 python = "<3.14"
@@ -38,3 +40,4 @@ networkx = ">=3.6.1,<4"
 sympy = ">=1.14.0,<2"
 pytorch = ">=2.10.0,<3"
 torchvision = ">=0.25.0,<0.26"
+scipy = ">=1.18.1,<2"
