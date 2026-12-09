@@ -80,7 +80,6 @@ def main():
 
     cache_dir = os.environ.get("HF_HOME") or args.cache_dir
 
-    # ── Resolve backend ───────────────────────────────────────────────────────
     backend = args.backend
     if backend == "auto":
         try:
@@ -96,7 +95,6 @@ def main():
                 backend = "cpu"
     LOG.info("Backend: %s", backend)
 
-    # ── Load teacher ─────────────────────────────────────────────────────────
     LOG.info("Loading teacher: %s", args.teacher)
 
     if backend == "mlx":
@@ -142,7 +140,6 @@ def main():
             return generate_batch(model, tokenizer, prompts, max_new_tokens,
                                   temperature, device, im_end_id)
 
-    # ── Load domain registry ──────────────────────────────────────────────────
     prompt_pools, filter_configs = load_domain_registry(Path(args.domains_file))
 
     domain = args.domain
@@ -156,7 +153,6 @@ def main():
     filter_cfg  = filter_configs.get(domain, _DEFAULT_FILTER_CFG)
     LOG.info("Domain: %s  |  system prompt pool size: %d", domain, len(prompt_pool))
 
-    # ── Resume: count already-generated examples ─────────────────────────────
     n_already = 0
     if args.resume and jsonl_path.exists():
         with open(jsonl_path) as f:
@@ -168,7 +164,6 @@ def main():
     if n_to_generate == 0:
         LOG.info("Already have %d examples (--n %d). Skipping generation.", n_already, args.n)
     else:
-        # ── Generation loop ──────────────────────────────────────────────────
         n_generated = 0
         n_kept      = n_already
         stats = {"empty_instr": 0, "empty_resp": 0, "filtered": 0}
@@ -247,11 +242,9 @@ def main():
                  n_generated, n_kept - n_already,
                  (n_kept - n_already) / max(n_generated, 1) * 100)
 
-    # ── Build HF dataset from JSONL ──────────────────────────────────────────
     n_total = jsonl_to_hf_dataset(jsonl_path, hf_dir)
     LOG.info("HF dataset saved: %s  (%d examples)", hf_dir, n_total)
 
-    # ── Optional: deep filter ────────────────────────────────────────────────
     if args.filter:
         filtered_dir = output_dir / "filtered"
         filter_cmd = [

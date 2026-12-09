@@ -14,7 +14,6 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 
-# ── LoRA / QLoRA ──────────────────────────────────────────────────────────────
 
 class LoRAConfig(BaseModel):
     """Mirrors distill_cpp.LoRAConfig."""
@@ -53,7 +52,6 @@ class LoRAConfig(BaseModel):
         return (params * dtype_bytes) / (1024 ** 2)
 
 
-# ── Training ──────────────────────────────────────────────────────────────────
 
 class TrainingConfig(BaseModel):
     """Full training run configuration."""
@@ -105,7 +103,6 @@ class TrainingConfig(BaseModel):
     model_config = {"extra": "allow"}
 
 
-# ── Export ────────────────────────────────────────────────────────────────────
 
 class ExportConfig(BaseModel):
     """Mirrors distill_cpp.ExportFormatSpec."""
@@ -126,7 +123,6 @@ class ExportConfig(BaseModel):
         return v.lower().strip()
 
 
-# ── Hardware snapshot ─────────────────────────────────────────────────────────
 
 class ThermalSnapshot(BaseModel):
     """Mirrors distill_cpp.ThermalReading — used for UI binding."""
@@ -150,7 +146,6 @@ class ThermalSnapshot(BaseModel):
         return "low"
 
 
-# ── Preference / alignment ────────────────────────────────────────────────────
 
 class AlignmentConfig(BaseModel):
     """DPO / ORPO / SimPO alignment run config."""
@@ -167,7 +162,6 @@ class AlignmentConfig(BaseModel):
     lora: LoRAConfig = Field(default_factory=LoRAConfig)
 
 
-# ── Convenience constructors ──────────────────────────────────────────────────
 
 def from_preset(preset_name: str) -> TrainingConfig:
     """Build a TrainingConfig from a named preset."""

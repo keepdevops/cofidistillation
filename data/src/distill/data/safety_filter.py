@@ -11,9 +11,10 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
+from distill.infra.optional_deps import module_available
+
 logger = logging.getLogger(__name__)
 
-# ── PII patterns ───────────────────────────────────────────────────────────────
 
 _PII_PATTERNS: dict[str, re.Pattern] = {
     "email":   re.compile(r"\b[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Z|a-z]{2,}\b"),
@@ -24,10 +25,8 @@ _PII_PATTERNS: dict[str, re.Pattern] = {
     "api_key": re.compile(r"\b(?:sk|pk|hf|ghp|gho|ghs|ghr)_[A-Za-z0-9]{20,}\b"),
 }
 
-# ── Toxicity keyword blocklist (lightweight heuristic) ────────────────────────
-# This is intentionally minimal — use detoxify for production
 
-_TOXIC_THRESHOLD = 0.7  # for detoxify scores
+_TOXIC_THRESHOLD = 0.7
 
 
 @dataclass
@@ -60,7 +59,6 @@ def detect_pii(text: str) -> list[str]:
 
 def score_toxicity(text: str) -> tuple[float, str]:
     """Return (score 0–1, method_name). Higher = more toxic."""
-    # Try detoxify first (best accuracy)
     try:
         from detoxify import Detoxify  # type: ignore[import]
         results = Detoxify("original").predict(text)
@@ -69,7 +67,6 @@ def score_toxicity(text: str) -> tuple[float, str]:
     except ImportError:
         pass
 
-    # Fallback: regex keyword heuristic
     lower = text.lower()
     toxic_words = [
         "kill", "murder", "suicide", "bomb", "terrorist",
@@ -133,7 +130,7 @@ def filter_dataset(
         "blocked_pii":   blocked_pii,
         "blocked_toxic": blocked_toxic,
         "pct_kept":      100 * len(safe) / len(texts) if texts else 0,
-        "tox_method":    "detoxify" if _has_detoxify() else "keyword_heuristic",
+        "tox_method":    "detoxify" if module_available("detoxify") else "keyword_heuristic",
     }
     logger.info(
         "Safety filter: %d → %d (PII=%d, toxic=%d)",
@@ -158,14 +155,6 @@ def filter_hf_dataset(
 
     filtered = dataset.filter(is_safe_row, desc="Safety filtering")
     return filtered, stats
-
-
-def _has_detoxify() -> bool:
-    try:
-        import detoxify  # noqa: F401  # type: ignore[import]
-        return True
-    except ImportError:
-        return False
 
 
 def redact_pii(text: str) -> str:

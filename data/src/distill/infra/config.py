@@ -34,7 +34,6 @@ LOG = logging.getLogger(__name__)
 _CONFIG_DIR = project_dir() / "configs"
 
 
-# ── Helpers ───────────────────────────────────────────────────────────────────
 
 def _env(key: str, default: Any = None) -> Any:
     """Read DISTILL_<KEY> from environment, falling back to *default*."""
@@ -77,10 +76,9 @@ def _resolve_mactop() -> str:
     brew = Path("/opt/homebrew/bin/mactop")
     if brew.exists():
         return str(brew)
-    return "mactop"  # last-resort: rely on PATH at runtime
+    return "mactop"
 
 
-# ── Dataclasses ───────────────────────────────────────────────────────────────
 
 @dataclass
 class PathConfig:
@@ -188,7 +186,6 @@ class ThermalConfig:
             self.interval_seconds = int(env)
 
 
-# ── Loader ────────────────────────────────────────────────────────────────────
 
 def _filter_fields(cls: type, raw: dict) -> dict:
     """Keep only keys that are declared fields on *cls*."""
@@ -230,7 +227,6 @@ class DistillConfig:
         self.__init__(self._dir)
 
 
-# ── Singleton ─────────────────────────────────────────────────────────────────
 
 _cfg: DistillConfig | None = None
 
@@ -243,5 +239,4 @@ def get_config(config_dir: Path | None = None) -> DistillConfig:
     return _cfg
 
 
-#: Convenience alias — ``from distill.infra.config import cfg``
 cfg = get_config()

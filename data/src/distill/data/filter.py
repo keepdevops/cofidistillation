@@ -111,9 +111,6 @@ def main():
     n_workers = args.workers if args.workers > 0 else min(max(1, (cpu_count() or 1) - 1), 12)
     logger.info("Using %d worker processes", n_workers)
 
-    # ── Pass 1: per-example quality filters (parallel) ───────────────────────
-    # Each example is independent — embarrassingly parallel via Pool.imap.
-    # chunksize=200 amortizes IPC overhead across ~N/200 round-trips.
     passed = []
     task_args = [
         (ex, args.min_instruction_words, MAX_INSTRUCTION_WORDS,
@@ -140,9 +137,6 @@ def main():
     )
     stats["n_passed"] = len(passed)
 
-    # ── Pass 1b: score survivors (only when top-N heuristic selection is needed) ─
-    # Scoring runs only on examples that survived Pass 1 and only when --target is
-    # set without --teacher_score, saving work on filtered-out examples.
     need_heuristic_score = bool(args.target and not args.teacher_score)
     if need_heuristic_score:
         with Pool(n_workers) as pool:
@@ -152,9 +146,8 @@ def main():
         logger.info("Pass 1b complete: scored %d survivors", len(passed))
     else:
         for item in passed:
-            item["_score"] = 0.0  # placeholder; not used
+            item["_score"] = 0.0
 
-    # ── Pass 2: near-dedup ────────────────────────────────────────────────────
     if not args.no_dedup:
         deduped = None
         if args.minhash:
@@ -173,8 +166,7 @@ def main():
                     "Install with: pip install datasketch"
                 )
 
-        if deduped is None:  # sliding-window fallback
-            # Pre-compute 3-gram frozensets once for all items.
+        if deduped is None:
             all_ngs = [
                 frozenset(ngrams(item["instruction"].lower().split(), 3))
                 for item in passed
@@ -184,11 +176,6 @@ def main():
                 "(threshold=%.2f, window=500)...",
                 args.jaccard_threshold,
             )
-            # Single-process loop — faster than pool.map here because the
-            # pool approach serialises the full 500-item window_snap (~75 KB)
-            # once per task, producing hundreds of MB of IPC for typical
-            # datasets.  Frozenset intersection is C-speed; at N=50k this
-            # takes ~10 s in-process vs several minutes with pool overhead.
             deduped = []
             accepted_ngs: list = []
             thresh = args.jaccard_threshold
@@ -212,7 +199,6 @@ def main():
     else:
         deduped = passed
 
-    # ── Optional: teacher log-prob re-ranking ────────────────────────────────
     _teacher_ranked = False
     if args.teacher_score and args.target and len(deduped) > args.target:
         logger.info(
@@ -237,13 +223,11 @@ def main():
         except Exception:
             raise
 
-    # ── Optional: top-N by heuristic quality score ────────────────────────────
     if not _teacher_ranked and args.target and len(deduped) > args.target:
         deduped.sort(key=lambda x: x["_score"], reverse=True)
         deduped = deduped[: args.target]
         logger.info("Trimmed to top-%d by heuristic quality score", args.target)
 
-    # Clean internal score fields
     for item in deduped:
         item.pop("_score", None)
         item.pop("_teacher_nll", None)
@@ -257,7 +241,6 @@ def main():
             len(deduped),
         )
 
-    # ── Save ─────────────────────────────────────────────────────────────────
     from datasets import Dataset
     output_dir.mkdir(parents=True, exist_ok=True)
 

@@ -5,7 +5,6 @@ import re
 
 from .pipeline import _extract_pair, distinct2, is_refusal, is_noise
 
-# ── Filter thresholds ─────────────────────────────────────────────────────────
 MIN_INSTRUCTION_WORDS = 5
 MAX_INSTRUCTION_WORDS = 200
 MIN_RESPONSE_WORDS = 20

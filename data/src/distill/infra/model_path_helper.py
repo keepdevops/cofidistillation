@@ -32,23 +32,19 @@ def resolve_model_path(relative_path: str) -> str:
     """
     path = Path(relative_path)
 
-    # If already absolute, return as-is
     if path.is_absolute():
         return str(path)
 
-    # Try MODEL_PATH first
     model_base = get_model_base_path()
     if model_base != Path.cwd():
         candidate = model_base / relative_path
         if candidate.exists():
             return str(candidate.resolve())
 
-    # Fall back to current directory
     candidate = Path.cwd() / relative_path
     if candidate.exists():
         return str(candidate.resolve())
 
-    # If nothing exists, prefer MODEL_PATH location
     if model_base != Path.cwd():
         return str((model_base / relative_path).resolve())
 
@@ -65,12 +61,10 @@ def list_available_models() -> list[tuple[str, str]]:
     models = []
     seen_paths = set()
 
-    # Check MODEL_PATH
     model_base = get_model_base_path()
     if model_base.exists():
         for item in model_base.iterdir():
             if item.is_dir():
-                # Check if it looks like a model dir
                 if (item / "config.json").exists() or \
                    list(item.glob("*.gguf")) or \
                    list(item.glob("*.npz")) or \
@@ -80,7 +74,6 @@ def list_available_models() -> list[tuple[str, str]]:
                         models.append((item.name, abs_path))
                         seen_paths.add(abs_path)
 
-    # Check current directory
     cwd = Path.cwd()
     if cwd != model_base:
         for item in cwd.iterdir():
@@ -103,25 +96,21 @@ def get_hf_cache_path() -> Optional[Path]:
     3. ./scripts/hf_cache
     4. ~/.cache/huggingface
     """
-    # HF_HOME takes precedence
     hf_home = os.environ.get("HF_HOME")
     if hf_home:
         path = Path(hf_home)
         if path.exists():
             return path
 
-    # Check MODEL_PATH/hf_cache
     model_base = get_model_base_path()
     hf_cache = model_base / "hf_cache"
     if hf_cache.exists():
         return hf_cache
 
-    # Check local scripts/hf_cache
     local_cache = Path("scripts/hf_cache")
     if local_cache.exists():
         return local_cache
 
-    # Default HF location
     default_hf = Path.home() / ".cache" / "huggingface"
     if default_hf.exists():
         return default_hf

@@ -26,7 +26,6 @@ from typing import Any, Callable
 logger = logging.getLogger(__name__)
 
 
-# ── Descriptor types ───────────────────────────────────────────────────────────
 
 @dataclass
 class TabDescriptor:
@@ -35,14 +34,14 @@ class TabDescriptor:
     fn: str = "build_tab"
     label: str = ""
     icon: str = ""
-    requires: list[str] = field(default_factory=list)  # pip packages needed
+    requires: list[str] = field(default_factory=list)
 
 
 @dataclass
 class BackendDescriptor:
     key: str
     label: str
-    platforms: list[str] = field(default_factory=list)  # ["mps","cuda","cpu"]
+    platforms: list[str] = field(default_factory=list)
     requires: list[str] = field(default_factory=list)
     lora_support: bool = True
     qlora_support: bool = False
@@ -59,7 +58,6 @@ class ExportFormatDescriptor:
     description: str = ""
 
 
-# ── Registry ───────────────────────────────────────────────────────────────────
 
 class ComponentRegistry:
     """Central registry for all pluggable components."""
@@ -69,8 +67,6 @@ class ComponentRegistry:
         self._backends: dict[str, BackendDescriptor]     = {}
         self._formats:  dict[str, ExportFormatDescriptor] = {}
         self._builder_cache: dict[str, Callable] = {}
-
-    # ── Tab registration ───────────────────────────────────────────────────
 
     def register_tab(
         self, key: str, module: str, fn: str = "build_tab",
@@ -118,8 +114,6 @@ class ComponentRegistry:
             logger.warning("Tab '%s' load failed: %s", key, exc)
             return None
 
-    # ── Backend registration ───────────────────────────────────────────────
-
     def register_backend(
         self, key: str, label: str = "", platforms: list[str] | None = None,
         requires: list[str] | None = None, lora_support: bool = True,
@@ -148,8 +142,6 @@ class ComponentRegistry:
     def backend_descriptor(self, key: str) -> BackendDescriptor | None:
         return self._backends.get(key)
 
-    # ── Export format registration ─────────────────────────────────────────
-
     def register_export_format(
         self, key: str, label: str = "", platforms: list[str] | None = None,
         requires: list[str] | None = None, lora_merge_required: bool = False,
@@ -177,8 +169,6 @@ class ComponentRegistry:
     def export_descriptor(self, key: str) -> ExportFormatDescriptor | None:
         return self._formats.get(key)
 
-    # ── Introspection ──────────────────────────────────────────────────────
-
     def summary(self) -> dict[str, Any]:
         return {
             "tabs":    len(self._tabs),
@@ -190,7 +180,6 @@ class ComponentRegistry:
         }
 
 
-# ── Module-level singleton ─────────────────────────────────────────────────────
 
 registry = ComponentRegistry()
 
@@ -198,7 +187,6 @@ registry = ComponentRegistry()
 def _register_defaults() -> None:
     """Register all built-in tabs, backends, and export formats."""
 
-    # ── Tabs ──────────────────────────────────────────────────────────────
     _tabs = [
         ("hardware",         "distill.ui.tabs.hardware",         "build_tab", "⚙ Hardware",        "⚙"),
         ("data_prep",        "distill.ui.launch.tabs.tab_data_prep", "build_tab_data_prep", "📦 Data", "📦"),
@@ -218,7 +206,6 @@ def _register_defaults() -> None:
     for key, module, fn, label, icon in _tabs:
         registry.register_tab(key, module, fn, label=label, icon=icon)
 
-    # ── Backends ──────────────────────────────────────────────────────────
     _backends = [
         ("mlx",     "MLX (Apple Silicon)",     ["mps"],         [],            True,  True,  "Native Apple Silicon. Fastest on M-series."),
         ("sft",     "SFT (HF Trainer)",        ["mps","cuda","cpu"], [],       True,  False, "Standard supervised fine-tuning via HF Trainer."),
@@ -231,7 +218,6 @@ def _register_defaults() -> None:
                                    requires=reqs, lora_support=lora,
                                    qlora_support=qlora, description=desc)
 
-    # ── Export formats ─────────────────────────────────────────────────────
     _formats = [
         ("gguf",        "GGUF (llama.cpp)",     ["cpu","mps","cuda"], [],              True,  "Universal GGUF for llama.cpp inference."),
         ("mlx",         "MLX Weights",          ["mps"],              [],              False, "Native MLX format for Apple Silicon."),

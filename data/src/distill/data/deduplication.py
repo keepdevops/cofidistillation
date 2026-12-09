@@ -11,21 +11,14 @@ import logging
 from collections import defaultdict
 from typing import Any
 
+from distill.infra.optional_deps import module_available
+
 logger = logging.getLogger(__name__)
 
 _DEFAULT_THRESHOLD = 0.85
 _DEFAULT_NUM_PERM  = 128
 _SHINGLE_SIZE      = 5
 
-
-# ── MinHash via datasketch ─────────────────────────────────────────────────────
-
-def _has_datasketch() -> bool:
-    try:
-        import datasketch  # noqa: F401  # type: ignore[import]
-        return True
-    except ImportError:
-        return False
 
 
 def _minhash_dedup(
@@ -56,7 +49,6 @@ def _minhash_dedup(
     return keep
 
 
-# ── Fallback: shingle-hash deduplication ──────────────────────────────────────
 
 def _shingle_hash_dedup(texts: list[str], threshold: float) -> list[bool]:
     """Simple shingle-set Jaccard dedup without datasketch."""
@@ -90,7 +82,6 @@ def _shingles(text: str, k: int = _SHINGLE_SIZE) -> list[str]:
     return [" ".join(words[i:i + k]) for i in range(max(1, len(words) - k + 1))]
 
 
-# ── Public API ─────────────────────────────────────────────────────────────────
 
 def deduplicate_texts(
     texts: list[str],
@@ -105,7 +96,7 @@ def deduplicate_texts(
     if n_in == 0:
         return [], {"n_in": 0, "n_out": 0, "removed": 0, "method": "none"}
 
-    if _has_datasketch():
+    if module_available("datasketch"):
         keep = _minhash_dedup(texts, threshold, num_perm)
         method = "minhash_lsh"
     else:
@@ -139,7 +130,7 @@ def deduplicate_dataset(
     texts = dataset[text_column]
     _, stats = deduplicate_texts(texts, threshold, num_perm)
 
-    if _has_datasketch():
+    if module_available("datasketch"):
         keep = _minhash_dedup(texts, threshold, num_perm)
     else:
         keep = _shingle_hash_dedup(texts, threshold)

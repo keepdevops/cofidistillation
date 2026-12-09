@@ -19,7 +19,7 @@ _ROOT_MARKER = "pixi.toml"
 
 def package_dir() -> Path:
     """The `distill/` namespace directory of the distill-data distribution."""
-    return Path(__file__).resolve().parent.parent  # infra/ → distill/
+    return Path(__file__).resolve().parent.parent
 
 
 @lru_cache(maxsize=1)

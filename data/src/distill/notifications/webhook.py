@@ -17,11 +17,11 @@ logger = logging.getLogger(__name__)
 
 @dataclass
 class WebhookEvent:
-    event: str          # run_complete / run_failed / thermal_alert / checkpoint_saved
+    event: str
     title: str
     body: str
     data: dict[str, Any] = None  # type: ignore[assignment]
-    color: int = 0x6366f1        # default indigo
+    color: int = 0x6366f1
 
     def __post_init__(self):
         if self.data is None:
@@ -98,7 +98,7 @@ def send(
     from distill.notifications.webhook_config import get_urls
     urls = get_urls(event)
     if not urls and not dry_run:
-        return  # no webhooks configured — silently skip
+        return
 
     ev = WebhookEvent(event=event, title=title, body=body, data=data or {})
 
@@ -121,7 +121,6 @@ def send(
         t.start()
 
 
-# ── Convenience helpers ────────────────────────────────────────────────────────
 
 def notify_run_complete(
     model: str, backend: str, loss: float, quality: float,

@@ -37,8 +37,6 @@ KNOWN_DATASETS = [
     "gsm8k",
 ]
 
-# ── Named configuration presets ───────────────────────────────────────────────
-# Each preset is a dict of kwargs matching distill.compute.orchestration.agent CLI flags.
 
 PRESETS: dict[str, dict[str, Any]] = {
     "DevOps Agent": {

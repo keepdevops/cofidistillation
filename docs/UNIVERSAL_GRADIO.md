@@ -403,9 +403,9 @@ print(f"Artifacts: {len(info['artifacts'])}")
 ### Load All Metrics
 
 ```python
-from artifact_detector import load_all_metrics
+from distill.infra.metrics_io import load_metrics
 
-metrics = load_all_metrics("./distilled-minillm")
+metrics = load_metrics("./distilled-minillm")
 for m in metrics:
     print(f"Step {m['step']}: loss={m.get('loss', 'N/A')}")
 ```

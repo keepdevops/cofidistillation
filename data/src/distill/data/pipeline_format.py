@@ -63,7 +63,6 @@ def _extract_pair(example):
         prompt = human_parts[1].strip() if len(human_parts) > 1 else ""
         return prompt, response
 
-    # alpaca (default)
     prompt = example.get("instruction", example.get("prompt", "")).strip()
     inp = example.get("input", "").strip()
     if inp:

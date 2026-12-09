@@ -20,7 +20,6 @@ from .experiment_collect import make_run_id, build_entry, collect_metrics  # noq
 
 DEFAULT_LOG = Path("experiment_log.jsonl")
 
-# Hyperparameter search space for propose_next()
 _SEARCH_SPACE = {
     "temperature": [0.5, 0.7, 1.0, 1.3, 1.5, 2.0],
     "lora_r": [16, 32, 64, 128],

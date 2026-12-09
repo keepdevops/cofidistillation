@@ -16,7 +16,6 @@ logger = logging.getLogger(__name__)
 
 _ALL_EVENTS = {"run_complete", "run_failed", "thermal_alert", "checkpoint_saved"}
 
-# Runtime-registered webhooks (set via UI settings tab)
 _runtime_hooks: list[dict] = []
 
 
@@ -28,7 +27,6 @@ def get_urls(event: str) -> list[dict]:
 
     hooks: list[dict] = []
 
-    # Environment-variable sources
     slack_url = os.environ.get("DISTILL_WEBHOOK_SLACK", "").strip()
     if slack_url:
         hooks.append({"platform": "slack", "url": slack_url})
@@ -37,7 +35,6 @@ def get_urls(event: str) -> list[dict]:
     if discord_url:
         hooks.append({"platform": "discord", "url": discord_url})
 
-    # Runtime-registered hooks (added via UI)
     hooks.extend(h for h in _runtime_hooks if h.get("url"))
 
     return hooks

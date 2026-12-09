@@ -61,7 +61,7 @@ def compute_perplexity(model, tokenizer, prompt: str, response: str,
 
     input_ids = enc["input_ids"].to(device)
     labels = input_ids.clone()
-    labels[:, :prompt_len] = -100  # mask prompt tokens
+    labels[:, :prompt_len] = -100
     if (labels != -100).sum() == 0:
         return float("inf")
 

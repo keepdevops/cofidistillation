@@ -64,7 +64,7 @@ def load_student_model(checkpoint_dir: Path, student_id: str, cache_dir, offline
     tok_dir = str(checkpoint_dir) if (checkpoint_dir / "tokenizer_config.json").exists() else student_id
     tokenizer = AutoTokenizer.from_pretrained(tok_dir, cache_dir=cache_dir, local_files_only=offline)
     tokenizer.pad_token = tokenizer.eos_token
-    tokenizer.padding_side = "left"  # decoder-only: left-pad so generated tokens are right-aligned
+    tokenizer.padding_side = "left"
 
     is_adapter = (checkpoint_dir / "adapter_config.json").exists()
     if is_adapter:

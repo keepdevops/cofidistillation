@@ -10,7 +10,6 @@ from .pipeline import distinct2 as _distinct2, is_refusal, is_noise
 
 LOG = logging.getLogger(__name__)
 
-# Fallback system prompts used when domain registry is unavailable
 SYSTEM_PROMPTS = [
     "You are a helpful assistant.",
     "You are an expert software engineer. Help with programming and debugging.",
@@ -35,7 +34,6 @@ _DEFAULT_FILTER_CFG = {
     "min_d2": 0.30, "require_code": False, "require_numbers": False,
 }
 
-# Default location of the domain registry JSON
 _DEFAULT_DOMAINS_FILE = str(project_dir() / "configs" / "domain_prompts.json")
 
 MIN_INSTRUCTION_WORDS = 5

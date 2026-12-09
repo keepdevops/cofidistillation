@@ -26,8 +26,6 @@ import os
 import sys
 from pathlib import Path
 
-# Set offline env vars before any HF imports so internal hub calls (e.g.
-# is_base_mistral in tokenization_utils_tokenizers) respect offline mode.
 if "--offline" in sys.argv or os.environ.get("HF_HUB_OFFLINE") == "1":
     os.environ["HF_HUB_OFFLINE"] = "1"
     os.environ["HF_DATASETS_OFFLINE"] = "1"
@@ -37,7 +35,6 @@ import torch
 from datasets import Dataset
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-# Add scripts directory to path for local imports
 from .pipeline import distinct2, jaccard, load_dataset_split
 from ..infra.train_utils import get_device
 from .synth_helpers import (  # noqa: F401 — re-exported for callers
@@ -126,7 +123,6 @@ def main():
     device = get_device()
     logger.info("Device: %s", device)
 
-    # Load teacher
     logger.info("Loading teacher: %s", args.teacher)
     tokenizer = AutoTokenizer.from_pretrained(
         args.teacher, cache_dir=cache_dir, local_files_only=offline,
@@ -140,14 +136,12 @@ def main():
     model.to(device)
     model.eval()
 
-    # Load seed examples
     logger.info("Loading seeds from %s...", args.base_dataset)
     seeds = load_seeds(args.base_dataset, args.max_seed_samples, ds_cache, offline)
     logger.info("Loaded %d seed examples", len(seeds))
 
-    # Generation loop
     accepted = []
-    existing_instructions = [s["instruction"] for s in seeds[:500]]  # dedup pool
+    existing_instructions = [s["instruction"] for s in seeds[:500]]
 
     stats = {
         "target": args.n_generate,
@@ -162,18 +156,16 @@ def main():
 
     logger.info("Generating %d synthetic pairs (batch_size=%d)...", args.n_generate, args.batch_size)
     attempts = 0
-    max_attempts = args.n_generate * 5  # safety cap
+    max_attempts = args.n_generate * 5
     import re as _re
     batch_size = max(1, args.batch_size)
 
     while len(accepted) < args.n_generate and attempts < max_attempts:
-        # Phase 1: collect a batch of dedup-validated instructions
         valid_instructions: list[str] = []
         valid_resp_prompts: list[str] = []
         while len(valid_instructions) < batch_size and attempts < max_attempts:
             attempts += 1
 
-            # 1. Generate instruction (always one at a time — each has unique seed context)
             seed_block = format_seed_examples(seeds, args.seed_examples)
             instr_prompt = INSTRUCTION_PROMPT.format(
                 n=args.seed_examples, examples=seed_block,
@@ -182,7 +174,6 @@ def main():
                 model, tokenizer, instr_prompt,
                 args.max_new_tokens_instruction, args.temperature, device,
             )
-            # Clean up: take first line, strip leading bullets/numbers
             instruction = instruction.split("\n")[0].strip().lstrip("0123456789.-) ")
             m = _re.match(r'^([^.!?]{15,}[.!?])', instruction)
             if m:
@@ -191,7 +182,6 @@ def main():
                 continue
             stats["generated_instructions"] += 1
 
-            # 2. Dedup check
             too_similar = any(
                 jaccard(instruction, ex, n=3) > args.jaccard_threshold
                 for ex in existing_instructions[-200:]
@@ -206,30 +196,25 @@ def main():
         if not valid_instructions:
             break
 
-        # Phase 2: batch generate responses for validated instructions
         responses = batch_generate_texts(
             model, tokenizer, valid_resp_prompts,
             args.max_new_tokens_response, args.temperature, device,
         )
 
-        # Phase 3: filter each response and accept
         for instruction, resp_prompt, response in zip(valid_instructions, valid_resp_prompts, responses):
             if not response:
                 continue
 
-            # Length filter
             resp_tokens = len(tokenizer.encode(response, add_special_tokens=False))
             if resp_tokens < args.min_response_tokens or resp_tokens > args.max_response_tokens:
                 stats["filtered_length"] += 1
                 continue
 
-            # Distinct-2 filter
             d2 = distinct2(response)
             if d2 < args.min_distinct2:
                 stats["filtered_distinct2"] += 1
                 continue
 
-            # Perplexity filter
             ppl = compute_perplexity(
                 model, tokenizer, resp_prompt, response, 768, device,
             )
@@ -240,7 +225,6 @@ def main():
                 stats["filtered_ppl_high"] += 1
                 continue
 
-            # Accept
             accepted.append({
                 "instruction": instruction,
                 "input": "",
@@ -278,13 +262,11 @@ def main():
         logger.error("No samples accepted — check filters or teacher model")
         raise SystemExit(1)
 
-    # Save as HF dataset
     output_dir.mkdir(parents=True, exist_ok=True)
     ds = Dataset.from_list(accepted)
     ds.save_to_disk(str(synthetic_dir))
     logger.info("Synthetic dataset saved to %s (%d samples)", synthetic_dir, len(ds))
 
-    # Save stats
     with open(stats_path, "w") as f:
         json.dump(stats, f, indent=2)
     logger.info("Stats saved to %s", stats_path)

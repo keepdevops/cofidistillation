@@ -22,9 +22,9 @@ _DEFAULT_FLYWHEEL_PATH = Path.home() / ".distill" / "flywheel.jsonl"
 class FlywheelEntry:
     """A single feedback example captured from live inference."""
     prompt: str
-    chosen: str             # good / corrected response
-    rejected: str           # bad / original response
-    source: str = "live"    # "live", "eval_failure", "user_correction"
+    chosen: str
+    rejected: str
+    source: str = "live"
     quality_score: float = 0.0
     model_id: str = ""
     timestamp: float = field(default_factory=time.time)
@@ -102,7 +102,6 @@ class FlywheelLog:
         logger.info("Flywheel log cleared: %s", self.path)
 
 
-# ── Convenience functions ─────────────────────────────────────────────────────
 
 _default_log = FlywheelLog()
 

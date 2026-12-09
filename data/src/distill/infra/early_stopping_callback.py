@@ -42,7 +42,6 @@ class EarlyStoppingCallback(TrainerCallback):
         if current_loss is None:
             return control
 
-        # Accumulate initial losses to form a robust baseline
         if self.baseline_loss is None:
             self._initial_losses.append(current_loss)
             if len(self._initial_losses) >= self.baseline_window:

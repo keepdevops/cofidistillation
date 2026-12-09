@@ -15,7 +15,6 @@ from .pipeline_format import (  # noqa: F401 — re-exported for all callers
     format_prompt_only, format_prompt_full, format_multiturn_full, pretokenize,
 )
 
-# ── Quality-filter patterns (superset of all scripts) ───────────────────────
 REFUSAL_PATTERNS = [
     r"(?i)I(?:'m| am) sorry,?\s+(?:but\s+)?I (?:can'?t|cannot|am unable to)",
     r"(?i)I (?:can'?t|cannot) (?:help|assist|provide|do)",
@@ -32,7 +31,6 @@ NOISE_PATTERNS = [
     r"(?i)^\s*\[.*?\]\s*$",
 ]
 
-# Pre-compiled versions — avoids re-compiling on every call
 _REFUSAL_RE = [re.compile(p) for p in REFUSAL_PATTERNS]
 _NOISE_RE   = [re.compile(p) for p in NOISE_PATTERNS]
 
@@ -85,21 +83,17 @@ def load_dataset_split(dataset_path, max_samples=None, cache_dir=None, offline=F
         HF Dataset (train split).
     """
     dataset_p = Path(dataset_path)
-    # Resolve relative paths from the project root if not found from CWD
     if not dataset_p.is_absolute() and not dataset_p.exists():
         _root = project_dir()
         _alt = _root / dataset_path.lstrip("./")
         if _alt.exists():
             dataset_p = _alt
 
-    # If the HF dataset dir doesn't exist, check for sibling JSONL files
-    # (e.g. magpie_synth wrote magpie_raw.jsonl, or expert_pipeline wrote cot_data.jsonl
-    #  before the hf_dataset/ conversion step completed)
     if not dataset_p.exists():
         candidates = [
-            dataset_p.parent / "cot_data.jsonl",        # expert_pipeline CoT output
-            dataset_p.parent / "remapped.jsonl",         # expert_pipeline remap output
-            dataset_p.parent / "magpie_raw.jsonl",       # magpie_synth output
+            dataset_p.parent / "cot_data.jsonl",
+            dataset_p.parent / "remapped.jsonl",
+            dataset_p.parent / "magpie_raw.jsonl",
             dataset_p.with_suffix(".jsonl"),
             dataset_p.parent / (dataset_p.name + ".jsonl"),
         ]
@@ -115,8 +109,6 @@ def load_dataset_split(dataset_path, max_samples=None, cache_dir=None, offline=F
                     ds = ds.select(range(max_samples))
                 return ds
 
-    # Detect local paths: anything starting with . / or an existing path is local-only.
-    # Never route local paths through the HF offline cache logic.
     _is_local_path = (
         dataset_path.startswith("./")
         or dataset_path.startswith("/")
@@ -132,7 +124,6 @@ def load_dataset_split(dataset_path, max_samples=None, cache_dir=None, offline=F
             "Run the Remap or CoT step first to generate the dataset."
         )
     elif offline or os.environ.get("HF_DATASETS_OFFLINE") == "1":
-        # Try standard HF cache first (works if dataset was previously downloaded)
         try:
             _prev = os.environ.get("HF_DATASETS_OFFLINE")
             os.environ["HF_DATASETS_OFFLINE"] = "1"
@@ -150,7 +141,6 @@ def load_dataset_split(dataset_path, max_samples=None, cache_dir=None, offline=F
             _logging.getLogger(__name__).warning(
                 "HF offline cache load failed (%s), falling back to disk cache", e
             )
-        # Fall back to explicit disk cache (created by cache_datasets.py / airgap.py prepare)
         cache_candidates = [
             Path("datasets_cache") / dataset_path.replace("/", "___"),
             Path("scripts/datasets_cache") / dataset_path.replace("/", "___"),
@@ -168,11 +158,8 @@ def load_dataset_split(dataset_path, max_samples=None, cache_dir=None, offline=F
             )
     else:
         from datasets import load_dataset
-        # Falls through to the split extraction below: load_dataset() returns a
-        # DatasetDict, and callers expect a single train Dataset.
         ds = load_dataset(dataset_path, cache_dir=cache_dir)
 
-    # For DatasetDict (load_from_disk may return one), extract train split
     if hasattr(ds, "keys"):
         splits = list(ds.keys())
         for preferred in ("train", "train_sft", "train_gen"):
@@ -229,4 +216,3 @@ def validate_dataset_schema(dataset, dataset_name="", n_check=3, logger=None):
     return ok
 
 
-# _detect_schema, _extract_pair, format_*, pretokenize imported at top from pipeline_format
