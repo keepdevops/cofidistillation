@@ -189,7 +189,7 @@ pixi run python -m distill.run_distillation_agent \
   --open --backend mlx --export all --curriculum --watchdog
 
 # Launch the full Gradio UI
-pixi run python -m distill.launch_ui
+pixi run python -m distill.ui.launch
 # → http://127.0.0.1:7861
 
 # Quick smoke test (10 samples, ~5 min)
@@ -390,14 +390,14 @@ After SFT finishes, point MiniLLM's `--student` at `distilled-minillm/sft_checkp
 
 ### DPO — Direct Preference Optimization
 
-**Module:** `distill.training.backends.dpo`
+**Module:** `distill.compute.training.backends.dpo`
 **Purpose:** Align a distilled student on preference pairs (chosen / rejected)
 
 Runs after SFT or KD. Loads a JSONL preference dataset and calls TRL's `DPOTrainer`
 with LoRA. Suitable for tuning instruction-following quality with human-ranked pairs.
 
 ```bash
-pixi run python -m distill.training.backends.dpo \
+pixi run python -m distill.compute.training.backends.dpo \
   --model_path ./distilled-sft \
   --dataset_path ./my_preferences.jsonl \
   --output_dir ./distilled-dpo \
@@ -413,21 +413,21 @@ pixi run python -m distill.training.backends.dpo \
 
 ### ORPO / SimPO — Reference-Free Alignment
 
-**Module:** `distill.training.backends.orpo`
+**Module:** `distill.compute.training.backends.orpo`
 **Purpose:** Lower-memory alignment without a reference model
 
 ORPO trains without a frozen reference copy — saves ~50% peak memory vs DPO.
 SimPO uses a length-normalised reward; no reference model required.
 
 ```bash
-pixi run python -m distill.training.backends.orpo \
+pixi run python -m distill.compute.training.backends.orpo \
   --model_path ./distilled-sft \
   --dataset_path ./my_preferences.jsonl \
   --output_dir ./distilled-orpo \
   --method orpo --lora_r 32 --epochs 1
 
 # SimPO variant
-pixi run python -m distill.training.backends.orpo \
+pixi run python -m distill.compute.training.backends.orpo \
   --method simpo --gamma 0.5
 ```
 
@@ -706,14 +706,14 @@ Results saved to `quality_metrics.json`.
 
 ### MT-Bench
 
-**Module:** `distill.eval.mt_bench`
+**Module:** `distill.compute.eval.mt_bench`
 **Purpose:** Multi-turn conversational quality (80-question benchmark)
 
 Two modes: `llm` (GPT-4 or local judge model) and `heuristic` (fast length + coherence proxy).
 A fast 10-question subset is available for CI / smoke checks.
 
 ```bash
-pixi run python -m distill.eval.mt_bench \
+pixi run python -m distill.compute.eval.mt_bench \
   --model_dir ./distilled-mlx \
   --judge_mode heuristic \
   --fast          # 10-question subset
@@ -839,7 +839,7 @@ Writes `watchdog_suggestions.json` with learning rate scaling recommendations.
 
 ### OOM Recovery
 
-**Module:** `distill.training.oom_recovery`
+**Module:** `distill.compute.training.oom_recovery`
 
 Wraps any training function with automatic retry on out-of-memory errors (CUDA OOM,
 MPS OOM, Metal allocation failure). On each OOM, `batch_size` is halved and
@@ -847,7 +847,7 @@ MPS OOM, Metal allocation failure). On each OOM, `batch_size` is halved and
 `max_retries` times (default 3).
 
 ```python
-from distill.training.oom_recovery import with_oom_recovery
+from distill.compute.training.oom_recovery import with_oom_recovery
 
 @with_oom_recovery(max_retries=3)
 def my_train_fn(batch_size, grad_accum, **kwargs):
@@ -903,31 +903,31 @@ pixi run mlx_lm.convert \
 
 ### AWQ / GPTQ (CUDA only)
 
-**Module:** `distill.export.awq_gptq_export`
+**Module:** `distill.compute.export.awq_gptq_export`
 
 AWQ (Activation-aware Weight Quantization) produces better 4-bit quality than GPTQ.
 Both require CUDA for calibration. On Apple Silicon, use GGUF or MLX instead.
 
 ```bash
 # AWQ
-pixi run python -m distill.export.awq_gptq_export \
+pixi run python -m distill.compute.export.awq_gptq_export \
   --model_dir ./distilled-minillm \
   --method awq --bits 4 \
   --output_dir ./distilled-awq
 
 # GPTQ
-pixi run python -m distill.export.awq_gptq_export \
+pixi run python -m distill.compute.export.awq_gptq_export \
   --method gptq --bits 4 --group_size 128
 ```
 
 ### ONNX
 
-**Module:** `distill.export.onnx_export`
+**Module:** `distill.compute.export.onnx_export`
 
 Exports to ONNX for deployment via ONNX Runtime (cross-platform, CPU/GPU).
 
 ```bash
-pixi run python -m distill.export.onnx_export \
+pixi run python -m distill.compute.export.onnx_export \
   --model_dir ./distilled-minillm \
   --output_dir ./distilled-onnx \
   --opset 17 --optimize
@@ -935,12 +935,12 @@ pixi run python -m distill.export.onnx_export \
 
 ### EXL2
 
-**Module:** `distill.export.exl2_export`
+**Module:** `distill.compute.export.exl2_export`
 
 EXL2 format for ExLlamaV2 — high-throughput inference on NVIDIA GPUs.
 
 ```bash
-pixi run python -m distill.export.exl2_export \
+pixi run python -m distill.compute.export.exl2_export \
   --model_dir ./distilled-minillm \
   --output_dir ./distilled-exl2 \
   --bpw 4.0   # bits per weight
@@ -948,12 +948,12 @@ pixi run python -m distill.export.exl2_export \
 
 ### Export Matrix
 
-**Module:** `distill.export.export_matrix`
+**Module:** `distill.compute.export.export_matrix`
 
 Generates all export formats in one pass and produces a comparison report.
 
 ```bash
-pixi run python -m distill.export.export_matrix \
+pixi run python -m distill.compute.export.export_matrix \
   --model_dir ./distilled-minillm \
   --formats gguf mlx coreml onnx \
   --report_dir ./export_report
@@ -976,34 +976,34 @@ pixi run python -m distill.export.export_matrix \
 
 ## C++ Bindings
 
-**Module:** `distill.cpp`
+**Module:** `distill.compute.cpp`
 **Build:** `bash scripts/build_cpp.sh`
 
 Optional pybind11 extensions that bypass Python overhead for hot paths:
 
 | Binding | Module | Purpose |
 |---------|--------|---------|
-| `llama_bindings` | `distill.cpp` | Direct llama.cpp model inference (no subprocess) |
-| `lora_bindings` | `distill.cpp` | Native LoRA weight merge and rank conversion |
-| `thermal_bindings` | `distill.cpp` | Low-latency `mactop` / `smc` polling |
-| `export_bindings` | `distill.cpp` | Fast GGUF conversion from Python |
-| `metric_streamer` | `distill.cpp` | Lock-free ring buffer for live metric streaming |
+| `llama_bindings` | `distill.compute.cpp` | Direct llama.cpp model inference (no subprocess) |
+| `lora_bindings` | `distill.compute.cpp` | Native LoRA weight merge and rank conversion |
+| `thermal_bindings` | `distill.compute.cpp` | Low-latency `mactop` / `smc` polling |
+| `export_bindings` | `distill.compute.cpp` | Fast GGUF conversion from Python |
+| `metric_streamer` | `distill.compute.cpp` | Lock-free ring buffer for live metric streaming |
 
 ```python
-from distill.cpp import llama_bindings
+from distill.compute.cpp import llama_bindings
 model = llama_bindings.load("/Users/Shared/llama/models/model.gguf")
 tokens = model.tokenize("Hello world")
 output = model.generate(tokens, max_tokens=128)
 ```
 
 C++ bindings are optional — all Python fallbacks remain active if the build is absent.
-Adapter classes in `distill/backends/` wrap both paths behind a common interface.
+Adapter classes in `compute/src/distill/compute/backends/` wrap both paths behind a common interface.
 
 ---
 
 ## Distributed Training (Ray)
 
-**Module:** `distill.orchestration.ray_distributed`
+**Module:** `distill.compute.orchestration.ray_distributed`
 
 Runs multiple distillation jobs in parallel using [Ray](https://ray.io) remote tasks.
 Useful for large ablation sweeps, A/B model comparisons, and multi-student distillation.
@@ -1012,7 +1012,7 @@ Falls back to sequential execution if Ray is not installed.
 ```bash
 pixi run pip install "ray>=2.9"
 
-pixi run python -m distill.orchestration.ray_distributed \
+pixi run python -m distill.compute.orchestration.ray_distributed \
   --jobs configs/ablation_sweep.json \
   --max_parallel 2
 ```
@@ -1066,13 +1066,13 @@ Enable in the agent with `--notify` or configure in `configs/defaults.json`:
 
 ### Distillation Launcher
 
-**Module:** `distill.launch_ui` (`python -m distill.launch_ui`)
+**Module:** `distill.ui.launch` (`python -m distill.ui.launch`)
 
 Full-featured parameter form for launching, monitoring, and evaluating distillation
 runs from a browser — no terminal required.
 
 ```bash
-pixi run python -m distill.launch_ui
+pixi run python -m distill.ui.launch
 # → http://127.0.0.1:7861
 ```
 
@@ -1404,7 +1404,7 @@ Use `mx.clear_cache()` (MLX ≥ 0.18).
 **`No module named 'trl'` / `gradio`**
 ```bash
 pixi run pip install trl transformers peft datasets gradio
-# Or relaunch: pixi run python -m distill.launch_ui
+# Or relaunch: pixi run python -m distill.ui.launch
 ```
 
 **Thermal pauses too frequent**
@@ -1429,7 +1429,7 @@ pixi run python -m distill.data.magpie --domain coding --n 500 \
 **AWQ / GPTQ export fails on Apple Silicon**
 - These require CUDA calibration; use GGUF or MLX Q4 on Apple Silicon instead.
 
-**C++ bindings not found (`ImportError: No module named 'distill.cpp'`)**
+**C++ bindings not found (`ImportError: No module named 'distill.compute.cpp'`)**
 - Run `bash scripts/build_cpp.sh` — requires cmake and clang. All fallbacks remain active without bindings.
 
 **Webhook notifications not sending**
@@ -1448,30 +1448,30 @@ caffeinate -dims pixi run python -m distill.training_watchdog \
 
 ## Project Structure
 
-Python sources live in the installable **`distill/`** package (`pip install -e .` / Pixi `pypi-dependencies`). Run CLIs with **`python -m distill.<module>`** or the console scripts from `pyproject.toml` (`distill-agent`, `distill-ui`, …). See [docs/INDEX.md](docs/INDEX.md).
+Python sources are split into three **separately installable packages** that share the `distill` import namespace (PEP 420). Dependencies point one way only — **UI → COMPUTE → DATA** — and `tests/test_layering.py` fails if that is broken. Run CLIs with **`python -m distill.<module>`** or the console scripts (`distill-agent`, `distill-ui`, …). Install any layer on its own, e.g. `pip install -e ./data -e ./compute` for headless use. See [docs/INDEX.md](docs/INDEX.md).
 
 ```
-├── distill/                       Python package (training, eval, UIs)
-│   ├── launch_ui/                 Gradio launcher (split subpackage)
-│   ├── ui/                        Enhanced UI component library
-│   │   ├── components/            Hardware gauges, A/B compare, export matrix UI, …
-│   │   ├── tabs/                  Alignment, training live, hardware charts, …
-│   │   └── core/                  Event bus, tab registry, state manager
-│   ├── training/
-│   │   ├── backends/              mlx, minillm, sft, dpo, orpo, forward, unsloth
-│   │   └── oom_recovery.py        Auto-halve batch size on OOM
-│   ├── export/                    AWQ/GPTQ, ONNX, EXL2, export matrix, report
-│   ├── eval/                      quality, mt_bench, benchmarks, standard_benchmarks
-│   ├── orchestration/
-│   │   ├── ray_distributed.py     Parallel job orchestration
-│   │   └── checkpoint_resume.py   Resume from any epoch checkpoint
-│   ├── monitoring/                thermal_structured, fan_control, temp_logger
-│   ├── notifications/             Slack/Discord webhooks
-│   ├── backends/                  C++ adapter wrappers (cpp_metrics_adapter, lora_bridge, …)
-│   ├── cpp/                       pybind11 C++ extensions (build with scripts/build_cpp.sh)
-│   ├── config/                    Pydantic schemas (schemas.py)
-│   ├── infra/                     Unified config loader (infra/config.py)
-│   └── data_pipeline.py           Dataset loading & formatting
+├── data/                          distill-data    (no UI or training imports)
+│   └── src/distill/
+│       ├── data/                  Dataset pipeline, filtering, Magpie/synth, experiments/ (run log)
+│       ├── config/                Pydantic schemas, presets
+│       ├── infra/                 Config loader, paths (project_dir), component registry
+│       └── notifications/         Slack/Discord webhooks
+├── compute/                       distill-compute (depends on distill-data)
+│   └── src/distill/compute/
+│       ├── training/              backends: mlx, minillm, sft, dpo, orpo, forward, unsloth; oom_recovery
+│       ├── backends/              C++ adapter wrappers (cpp_metrics_adapter, lora_bridge, …)
+│       ├── eval/                  quality, mt_bench, benchmarks, standard_benchmarks, regression_tracker
+│       ├── export/                AWQ/GPTQ, ONNX, EXL2, export matrix, report
+│       ├── orchestration/         agent, expert pipeline, ray_distributed, checkpoint_resume
+│       ├── monitoring/            thermal agent, fan_control, temp_logger, log_parser
+│       └── cpp/                   pybind11 C++ extensions (build with scripts/build_cpp.sh)
+├── ui/                            distill-ui      (depends on distill-compute)
+│   └── src/distill/ui/
+│       ├── launch/                Gradio launcher (tabs, runner, wiring)
+│       ├── eval/                  Cofi Model Evaluator (Gradio)
+│       ├── reflex/                Reflex front-end
+│       ├── components/ tabs/ core/   Hardware gauges, A/B compare, export matrix UI, event bus, …
 ├── scripts/
 │   ├── install.sh                 Hardware-aware installer
 │   ├── install/                   Modular install components (components.sh, full.sh)
@@ -1495,8 +1495,9 @@ Python sources live in the installable **`distill/`** package (`pip install -e .
 ├── tests/
 │   ├── test_cpp_bindings.py       C++ binding tests
 │   ├── test_data_pipeline.py      Data pipeline unit tests
-│   └── test_ui_components.py      UI component tests
-├── pyproject.toml                 setuptools / console entry points
-├── pixi.toml                      Conda + editable local package
+│   ├── test_ui_components.py      UI component tests
+│   ├── test_ui_bridges.py         Bridges, metrics charts, export matrix, production pack
+│   └── test_layering.py           UI → COMPUTE → DATA import rule
+├── pixi.toml                      Conda env + the three editable local packages
 └── requirements.txt               Pip dependency list
 ```

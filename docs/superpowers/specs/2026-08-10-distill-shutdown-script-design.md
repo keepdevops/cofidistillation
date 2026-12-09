@@ -39,8 +39,8 @@ does not observe a dying run and attempt a restart.
 | Group | Match patterns |
 |---|---|
 | 1. Training | `distill_minillm`, `distill_forward`, `distill_mlx`, `run_distillation_agent` |
-| 2. Daemons | `training_watchdog`, `monitor_cpu_gpu_temp`, `distill.monitoring`, `chaos_monkey` |
-| 3. Web UIs | `distill.ui.dashboard`, `dashboard.py`, `distill.eval_gradio`, `distill.launch_ui` |
+| 2. Daemons | `training_watchdog`, `monitor_cpu_gpu_temp`, `distill.compute.monitoring`, `chaos_monkey` |
+| 3. Web UIs | `distill.ui.dashboard`, `dashboard.py`, `distill.eval_gradio`, `distill.ui.launch` |
 | 4. Native | `cpp/build/watchdog`, `cpp/build/distill` |
 
 After the four groups:
@@ -104,7 +104,7 @@ One line per process, plus a summary:
 ```
 ==> Stopping distill services...
     [stopped] training_watchdog (pid 4211)
-    [forced]  distill.launch_ui (pid 22288)
+    [forced]  distill.ui.launch (pid 22288)
     [tmux]    killed session: distill
 ==> 2 stopped, 1 forced, 0 still running.
 ```
@@ -145,7 +145,7 @@ drops from 183 to roughly 140 LOC.
 Manual verification, in this order:
 
 1. `./scripts/stop.sh --dry-run` against the current live process set. Confirm it lists
-   the `distill` tmux session and `distill.launch_ui`, and lists **no** `llama-server`
+   the `distill` tmux session and `distill.ui.launch`, and lists **no** `llama-server`
    and **no** unrelated `caffeinate`.
 2. `./scripts/start.sh`, then `./scripts/stop.sh`. Confirm the tmux session is gone and
    the summary counts match.

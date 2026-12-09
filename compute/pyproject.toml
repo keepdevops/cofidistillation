@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "distill-compute"
+version = "0.1.0"
+description = "Distill COMPUTE layer: training, backends, evaluation, export, orchestration, monitoring"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+dependencies = [
+  "distill-data",
+  "accelerate>=0.24",
+  "peft>=0.9",
+  "evaluate>=0.4",
+  "trl>=0.10",
+  "matplotlib>=3.7",
+  "plotly>=5.0",
+  "psutil>=5.0",
+]
+
+[project.optional-dependencies]
+mlx = ["mlx", "mlx-lm"]
+
+[project.scripts]
+distill-agent = "distill.compute.orchestration.agent:main"
+
+# `distill` is a PEP 420 namespace shared with distill-data and distill-ui:
+# never add an __init__.py under src/distill/.
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+namespaces = true

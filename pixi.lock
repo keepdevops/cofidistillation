@@ -115,7 +115,9 @@ environments:
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/xorg-libxdmcp-1.1.5-hc919400_1.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/zlib-ng-2.3.3-hed4e4f5_1.conda
       - conda: https://conda.anaconda.org/conda-forge/osx-arm64/zstd-1.5.7-hbf9d68e_6.conda
-      - pypi: ./
+      - pypi: ./compute
+      - pypi: ./data
+      - pypi: ./ui
       - pypi: https://files.pythonhosted.org/packages/03/b8/e484ef633af3887baeeb4b6ad12743363af7cce68ae51e938e00aaa0529d/transformers-4.57.6-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/04/4b/29cac41a4d98d144bf5f6d33995617b185d14b22401f75ca86f384e87ff1/h11-0.16.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/0a/89/f8827ccff89c1586027a105e5630ff6139a64da2515e24dafe860bd9ae4d/uvicorn-0.42.0-py3-none-any.whl
@@ -1545,24 +1547,44 @@ packages:
   purls: []
   size: 433413
   timestamp: 1764777166076
-- pypi: ./
-  name: distill
+- pypi: ./compute
+  name: distill-compute
   requires_dist:
-  - transformers>=4.38
-  - datasets>=2.14
+  - distill-data
   - accelerate>=0.24
   - peft>=0.9
   - evaluate>=0.4
   - trl>=0.10
+  - matplotlib>=3.7
+  - plotly>=5.0
+  - psutil>=5.0
+  - mlx ; extra == 'mlx'
+  - mlx-lm ; extra == 'mlx'
+  requires_python: '>=3.11'
+- pypi: ./data
+  name: distill-data
+  requires_dist:
+  - transformers>=4.38
+  - datasets>=2.14
+  - huggingface-hub>=0.20
+  - pyyaml>=6.0
+  - pydantic>=2.0
+  - tqdm>=4.0
+  - rich>=13.0
+  - datasketch ; extra == 'dedup'
+  - detoxify ; extra == 'detox'
+  requires_python: '>=3.11'
+- pypi: ./ui
+  name: distill-ui
+  requires_dist:
+  - distill-compute
   - gradio>=6.0
   - matplotlib>=3.7
   - seaborn>=0.12
-  - tqdm>=4.0
-  - rich>=13.0
-  - psutil>=5.0
   - plotly>=5.0
-  - huggingface-hub>=0.20
+  - pandas
   - pyyaml>=6.0
+  - reflex ; extra == 'reflex'
   requires_python: '>=3.11'
 - pypi: https://files.pythonhosted.org/packages/03/b8/e484ef633af3887baeeb4b6ad12743363af7cce68ae51e938e00aaa0529d/transformers-4.57.6-py3-none-any.whl
   name: transformers

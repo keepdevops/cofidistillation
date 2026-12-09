@@ -219,7 +219,7 @@ _stop_batch
 # Group 2: background daemons.
 _collect "training_watchdog"      "training_watchdog"
 _collect "monitor_cpu_gpu_temp"   "monitor_cpu_gpu_temp"
-_collect "distill\.monitoring"    "distill.monitoring"
+_collect "distill\.compute\.monitoring"    "distill.compute.monitoring"
 _collect "chaos_monkey"           "chaos_monkey"
 _stop_batch
 
@@ -227,7 +227,7 @@ _stop_batch
 _collect "distill\.ui\.dashboard" "distill.ui.dashboard"
 _collect "dashboard\.py"          "dashboard.py"
 _collect "distill\.eval_gradio"   "distill.eval_gradio"
-_collect "distill\.launch_ui"     "distill.launch_ui"
+_collect "distill\.ui\.launch"     "distill.ui.launch"
 _stop_batch
 
 # Group 4: native binaries.

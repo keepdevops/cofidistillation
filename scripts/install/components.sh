@@ -72,7 +72,7 @@ install_thermal_agent() {
   <key>Label</key><string>com.distillation.thermal_agent</string>
   <key>ProgramArguments</key><array>
     <string>$PYTHON_PATH</string>
-    <string>-m</string><string>distill.orchestration.agent</string>
+    <string>-m</string><string>distill.compute.orchestration.agent</string>
     <string>--watch</string><string>$REPO_ROOT</string>
     <string>--threshold</string><string>$THRESHOLD</string>
     <string>--interval</string><string>$INTERVAL</string>

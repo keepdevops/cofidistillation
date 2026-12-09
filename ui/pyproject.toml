@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "distill-ui"
+version = "0.1.0"
+description = "Distill UI layer: Gradio launcher, dashboards and evaluation UI"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+dependencies = [
+  "distill-compute",
+  "gradio>=6.0",
+  "matplotlib>=3.7",
+  "seaborn>=0.12",
+  "plotly>=5.0",
+  "pandas",
+  "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+reflex = ["reflex"]
+
+[project.scripts]
+distill-ui = "distill.ui.entry:main"
+distill-dashboard = "distill.ui.dashboard:main"
+distill-eval-ui = "distill.ui.eval.gradio_ui:main"
+
+# `distill` is a PEP 420 namespace shared with distill-data and distill-compute:
+# never add an __init__.py under src/distill/.
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+namespaces = true

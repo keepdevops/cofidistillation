@@ -20,21 +20,21 @@ os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
 # ── LoRA bridge ───────────────────────────────────────────────────────────────
 
 def test_lora_bridge_build_config():
-    from distill.backends.lora_bridge import build_lora_config
+    from distill.compute.backends.lora_bridge import build_lora_config
     cfg = build_lora_config(rank=16, alpha=32)
     assert cfg["rank"] == 16
     assert cfg["scaling"] == 2.0
 
 
 def test_lora_bridge_vram_estimate():
-    from distill.backends.lora_bridge import estimate_vram
+    from distill.compute.backends.lora_bridge import estimate_vram
     result = estimate_vram(rank=32, base_model_gb=3.0, batch_size=4)
     assert result["total_gb"] > 3.0
     assert result["adapter_mb"] > 0
 
 
 def test_lora_bridge_dead_layer_detection():
-    from distill.backends.lora_bridge import push_training_metrics
+    from distill.compute.backends.lora_bridge import push_training_metrics
     metrics = push_training_metrics(
         step=1, adapter_norms=[0.0, 1e-10, 0.15], update_ratios=[], grad_norms=[]
     )
@@ -45,14 +45,14 @@ def test_lora_bridge_dead_layer_detection():
 # ── Export bridge ─────────────────────────────────────────────────────────────
 
 def test_export_bridge_format_spec():
-    from distill.backends.export_bridge import build_format_spec
+    from distill.compute.backends.export_bridge import build_format_spec
     spec = build_format_spec("gguf", quant_method="q4_k_m", merge_lora=True)
     assert spec["format_key"] == "gguf"
     assert spec["merge_lora"] is True
 
 
 def test_export_bridge_result():
-    from distill.backends.export_bridge import build_result
+    from distill.compute.backends.export_bridge import build_result
     ok  = build_result("gguf", "/tmp/x.gguf", success=True)
     err = build_result("awq", "", success=False, error="no CUDA")
     assert ok["status_icon"]  == "✅"
@@ -60,7 +60,7 @@ def test_export_bridge_result():
 
 
 def test_export_bridge_manifest():
-    from distill.backends.export_bridge import build_manifest, build_result
+    from distill.compute.backends.export_bridge import build_manifest, build_result
     results = [
         build_result("gguf", "/tmp/m.gguf", success=True),
         build_result("awq",  "",            success=False, error="err"),
@@ -71,7 +71,7 @@ def test_export_bridge_manifest():
 
 
 def test_export_bridge_labels_to_specs():
-    from distill.backends.export_bridge import labels_to_specs
+    from distill.compute.backends.export_bridge import labels_to_specs
     specs = labels_to_specs(["GGUF (llama.cpp)", "MLX Weights"], "/tmp/out")
     assert len(specs) == 2
     assert any(s["format_key"] == "gguf" for s in specs)

@@ -58,7 +58,7 @@ def test_event_bus_all_topics_defined():
 # ── Registry ──────────────────────────────────────────────────────────────────
 
 def test_registry_tabs():
-    from distill.ui.core.registry import registry
+    from distill.infra.registry import registry
     keys = registry.tab_keys()
     assert len(keys) >= 12
     for required in ("hardware", "swarm_export", "alignment", "training_live"):
@@ -66,7 +66,7 @@ def test_registry_tabs():
 
 
 def test_registry_backends():
-    from distill.ui.core.registry import registry
+    from distill.infra.registry import registry
     assert registry.backend_descriptor("mlx") is not None
     assert registry.backend_descriptor("sft") is not None
     assert registry.backend_descriptor("mlx").lora_support is True
@@ -76,7 +76,7 @@ def test_registry_backends():
 
 
 def test_registry_export_formats():
-    from distill.ui.core.registry import registry
+    from distill.infra.registry import registry
     assert len(registry.export_format_keys()) >= 9
     assert registry.export_descriptor("gguf").lora_merge_required is True
     assert "cuda" in registry.export_descriptor("awq").platforms
@@ -86,7 +86,7 @@ def test_registry_export_formats():
 
 
 def test_registry_plugin_registration():
-    from distill.ui.core.registry import ComponentRegistry
+    from distill.infra.registry import ComponentRegistry
     r = ComponentRegistry()
     r.register_tab("custom_tab", "distill.ui.tabs.hardware", "build_tab",
                    label="Custom")

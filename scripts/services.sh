@@ -33,7 +33,7 @@ cmd_start() {
   tmux_kill "$SESSION"
   # Anchored to the module form we launch, so an unrelated dashboard.py or a
   # vim/tail on one of these files is never matched.
-  pkill -f "python.* -m distill\.(training_watchdog|ui\.dashboard|monitoring\.temp_logger|eval_gradio)" 2>/dev/null || true
+  pkill -f "python.* -m distill\.(training_watchdog|ui\.dashboard|compute\.monitoring\.temp_logger|eval_gradio)" 2>/dev/null || true
   sleep 1
 
   WATCHDOG_DIR="${DISTILL_OUTPUT_DIR:-$ROOT_DIR/distilled-minillm}"
@@ -60,7 +60,7 @@ cmd_start() {
   if [ "$MONITOR" = true ]; then
     tmux new-window -t "$SESSION" -n "thermal"
     tmux send-keys -t "$SESSION:thermal" \
-      "caffeinate -dims pixi run python -m distill.monitoring.temp_logger --interval 3 --log $ROOT_DIR/thermal.log --fan-threshold 75 --fan-max-temp 90" Enter
+      "caffeinate -dims pixi run python -m distill.compute.monitoring.temp_logger --interval 3 --log $ROOT_DIR/thermal.log --fan-threshold 75 --fan-max-temp 90" Enter
     echo "    thermal    -> $SESSION:thermal"
   fi
 

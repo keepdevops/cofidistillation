@@ -20,8 +20,8 @@ os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
 # ── cpp availability ──────────────────────────────────────────────────────────
 
 def test_cpp_module_availability():
-    """distill.cpp.__init__ must be importable regardless of compilation."""
-    from distill.cpp import is_available, get_module
+    """distill.compute.cpp.__init__ must be importable regardless of compilation."""
+    from distill.compute.cpp import is_available, get_module
     available = is_available()
     print(f"  distill_cpp compiled: {available}")
     # Not asserting True — C++ is optional; just must not crash
@@ -30,7 +30,7 @@ def test_cpp_module_availability():
 # ── ThermalReading (Python fallback) ─────────────────────────────────────────
 
 def test_thermal_bridge_dict_shape():
-    from distill.backends.cpp_thermal_bridge import read_thermal_dict
+    from distill.compute.backends.cpp_thermal_bridge import read_thermal_dict
     d = read_thermal_dict()
     required = {"cpu_temp", "gpu_temp", "soc_temp", "total_power", "available", "error"}
     assert required.issubset(d.keys()), f"Missing keys: {required - d.keys()}"
@@ -39,7 +39,7 @@ def test_thermal_bridge_dict_shape():
 
 
 def test_thermal_bridge_hardware_profile():
-    from distill.backends.cpp_thermal_bridge import build_hardware_profile_dict
+    from distill.compute.backends.cpp_thermal_bridge import build_hardware_profile_dict
     hw = build_hardware_profile_dict()
     assert "device" in hw
     assert "backend_hint" in hw
@@ -48,7 +48,7 @@ def test_thermal_bridge_hardware_profile():
 
 
 def test_thermal_bridge_oom_risk():
-    from distill.backends.cpp_thermal_bridge import oom_risk
+    from distill.compute.backends.cpp_thermal_bridge import oom_risk
     risk = oom_risk(threshold=85.0)
     assert risk in ("low", "medium", "high")
 
@@ -56,7 +56,7 @@ def test_thermal_bridge_oom_risk():
 # ── QuantConfig (Python fallback) ────────────────────────────────────────────
 
 def test_quant_config_build():
-    from distill.backends.llama_struct_bridge import build_quant_config, quant_preset_names
+    from distill.compute.backends.llama_struct_bridge import build_quant_config, quant_preset_names
     cfg = build_quant_config("q4_k_m", output_path="/tmp/model.gguf")
     assert cfg["method"] == "q4_k_m"
     assert cfg["bits"] == 4
@@ -68,7 +68,7 @@ def test_quant_config_build():
 
 
 def test_model_metrics_build():
-    from distill.backends.llama_struct_bridge import build_model_metrics
+    from distill.compute.backends.llama_struct_bridge import build_model_metrics
     mm = build_model_metrics({
         "model_id": "test", "backend": "mlx",
         "tokens_per_sec": 125.0, "perplexity": 5.2,
@@ -79,7 +79,7 @@ def test_model_metrics_build():
 
 
 def test_model_metrics_compare():
-    from distill.backends.llama_struct_bridge import compare_metrics
+    from distill.compute.backends.llama_struct_bridge import compare_metrics
     a = {"perplexity": 4.8, "quality_score": 0.90, "tokens_per_sec": 120.0}
     b = {"perplexity": 5.5, "quality_score": 0.82, "tokens_per_sec": 95.0}
     result = compare_metrics(a, b)
@@ -91,7 +91,7 @@ def test_model_metrics_compare():
 # ── MetricsAdapter (Python fallback) ─────────────────────────────────────────
 
 def test_metrics_adapter_push_series():
-    from distill.backends.cpp_metrics_adapter import MetricsAdapter
+    from distill.compute.backends.cpp_metrics_adapter import MetricsAdapter
     ma = MetricsAdapter()
     for i in range(10):
         ma.push(step=i * 10, loss=2.0 - i * 0.15, lr=2e-4, grad_norm=0.9)
@@ -103,7 +103,7 @@ def test_metrics_adapter_push_series():
 
 
 def test_metrics_adapter_smoothed_loss():
-    from distill.backends.cpp_metrics_adapter import MetricsAdapter
+    from distill.compute.backends.cpp_metrics_adapter import MetricsAdapter
     ma = MetricsAdapter()
     for i in range(20):
         ma.push(step=i, loss=float(i))
@@ -112,7 +112,7 @@ def test_metrics_adapter_smoothed_loss():
 
 
 def test_metrics_adapter_clear():
-    from distill.backends.cpp_metrics_adapter import MetricsAdapter
+    from distill.compute.backends.cpp_metrics_adapter import MetricsAdapter
     ma = MetricsAdapter()
     ma.push(1, 1.0)
     ma.push(2, 0.9)
@@ -124,7 +124,7 @@ def test_metrics_adapter_clear():
 # ── LoRA bridge (Python fallback) ────────────────────────────────────────────
 
 def test_lora_config_roundtrip():
-    from distill.backends.lora_bridge import build_lora_config
+    from distill.compute.backends.lora_bridge import build_lora_config
     cfg = build_lora_config(rank=32, alpha=64, use_qlora=True,
                              target_modules=["q_proj", "k_proj", "v_proj"])
     assert cfg["rank"] == 32
@@ -135,7 +135,7 @@ def test_lora_config_roundtrip():
 
 
 def test_lora_vram_positive():
-    from distill.backends.lora_bridge import estimate_vram
+    from distill.compute.backends.lora_bridge import estimate_vram
     v = estimate_vram(rank=16, hidden_size=4096, num_layers=32,
                       base_model_gb=13.5, batch_size=2, seq_len=512)
     assert v["total_gb"] > 13.5
@@ -144,7 +144,7 @@ def test_lora_vram_positive():
 
 
 def test_lora_training_metrics_aggregation():
-    from distill.backends.lora_bridge import push_training_metrics
+    from distill.compute.backends.lora_bridge import push_training_metrics
     m = push_training_metrics(
         step=50,
         adapter_norms=[0.12, 0.15, 0.11, 0.18],
@@ -158,7 +158,7 @@ def test_lora_training_metrics_aggregation():
 
 
 def test_lora_dead_layer_detection():
-    from distill.backends.lora_bridge import push_training_metrics
+    from distill.compute.backends.lora_bridge import push_training_metrics
     m = push_training_metrics(
         step=1,
         adapter_norms=[0.0, 0.0, 1e-10, 0.15],
@@ -170,7 +170,7 @@ def test_lora_dead_layer_detection():
 # ── Export bridge (Python fallback) ──────────────────────────────────────────
 
 def test_export_format_spec_roundtrip():
-    from distill.backends.export_bridge import build_format_spec
+    from distill.compute.backends.export_bridge import build_format_spec
     spec = build_format_spec("awq", bits=4, group_size=128,
                               merge_lora=True, optimize_for="speed")
     assert spec["format_key"] == "awq"
@@ -180,7 +180,7 @@ def test_export_format_spec_roundtrip():
 
 
 def test_export_result_status():
-    from distill.backends.export_bridge import build_result
+    from distill.compute.backends.export_bridge import build_result
     ok  = build_result("gguf", "/tmp/model.gguf", success=True, elapsed_sec=30.0)
     err = build_result("exl2", "", success=False, error="CUDA OOM")
     assert ok["status_icon"]  == "✅"
@@ -189,7 +189,7 @@ def test_export_result_status():
 
 
 def test_export_manifest_aggregation():
-    from distill.backends.export_bridge import build_manifest, build_result
+    from distill.compute.backends.export_bridge import build_manifest, build_result
     results = [
         build_result("gguf",        "/tmp/model.gguf", success=True),
         build_result("safetensors", "/tmp/model.st",   success=True),
@@ -204,7 +204,7 @@ def test_export_manifest_aggregation():
 # ── Struct wrappers ───────────────────────────────────────────────────────────
 
 def test_struct_wrappers_validate_thermal():
-    from distill.backends.struct_wrappers import validate_thermal
+    from distill.compute.backends.struct_wrappers import validate_thermal
     d = validate_thermal({"cpu_temp": "44.5", "gpu_temp": 38.0})
     assert d["cpu_temp"] == 44.5
     assert isinstance(d["cpu_temp"], float)
@@ -212,14 +212,14 @@ def test_struct_wrappers_validate_thermal():
 
 
 def test_struct_wrappers_validate_quant():
-    from distill.backends.struct_wrappers import validate_quant_config
+    from distill.compute.backends.struct_wrappers import validate_quant_config
     d = validate_quant_config({"method": "Q4_K_M", "bits": 4})
     assert d["method"] == "q4_k_m"  # normalised to lowercase in schema
     assert d["group_size"] == 128
 
 
 def test_struct_wrappers_to_dict():
-    from distill.backends.struct_wrappers import to_dict
+    from distill.compute.backends.struct_wrappers import to_dict
     from dataclasses import dataclass
 
     @dataclass

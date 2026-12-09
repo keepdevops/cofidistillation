@@ -65,10 +65,10 @@ scripts/
 ### CLI Entry Points
 
 ```bash
-distill-agent       # python -m distill.orchestration.agent
-distill-ui          # python -m distill.launch_ui.main  (Gradio config UI)
+distill-agent       # python -m distill.compute.orchestration.agent
+distill-ui          # python -m distill.ui.launch.main  (Gradio config UI)
 distill-dashboard   # python -m distill.ui.dashboard    (live run dashboard)
-distill-eval-ui     # python -m distill.eval.gradio_ui  (eval/judge UI)
+distill-eval-ui     # python -m distill.ui.eval.gradio_ui  (eval/judge UI)
 ```
 
 ### Config Override Hierarchy
@@ -89,34 +89,34 @@ Key env vars: `LLAMA_CPP_ROOT`, `DISTILL_PORT`, `DISTILL_OPEN_TEACHER`,
 │  Stage 0: Preparation (optional)                                │
 │  • Cache models/datasets offline    (distill.cache_models)      │
 │  • Generate synthetic data          (distill.data.synth)        │
-│  • SFT warmup / curriculum          (distill.training.backends.sft) │
+│  • SFT warmup / curriculum          (distill.compute.training.backends.sft) │
 └─────────────────────────────────────────────────────────────────┘
                               ↓
 ┌─────────────────────────────────────────────────────────────────┐
 │  Stage 1: Distillation Core                                     │
-│  pytorch  → distill.training.backends.minillm  (MiniLLM/TRL)   │
-│  mlx      → distill.training.backends.mlx      (MLX native)    │
-│  unsloth  → distill.training.backends.unsloth  (LoRA kernels)  │
+│  pytorch  → distill.compute.training.backends.minillm  (MiniLLM/TRL)   │
+│  mlx      → distill.compute.training.backends.mlx      (MLX native)    │
+│  unsloth  → distill.compute.training.backends.unsloth  (LoRA kernels)  │
 │  Output: trained weights + metrics.jsonl + trainer_state.json   │
 └─────────────────────────────────────────────────────────────────┘
                               ↓
 ┌─────────────────────────────────────────────────────────────────┐
 │  Stage 2: Evaluation                                            │
-│  • distill.eval.perplexity  → validation perplexity + gap       │
-│  • distill.eval.quality     → quality gates, diversity, judge   │
-│  • distill.eval.benchmarks  → WikiText-2 perplexity             │
+│  • distill.compute.eval.perplexity  → validation perplexity + gap       │
+│  • distill.compute.eval.quality     → quality gates, diversity, judge   │
+│  • distill.compute.eval.benchmarks  → WikiText-2 perplexity             │
 └─────────────────────────────────────────────────────────────────┘
                               ↓
 ┌─────────────────────────────────────────────────────────────────┐
 │  Stage 3: Export  (--export all)                                │
-│  • GGUF      → distill.export.gguf_pipeline → f16/q8_0/q4_K_M  │
-│  • CoreML    → distill.export.coreml → .mlpackage (ANE)         │
+│  • GGUF      → distill.compute.export.gguf_pipeline → f16/q8_0/q4_K_M  │
+│  • CoreML    → distill.compute.export.coreml → .mlpackage (ANE)         │
 │  • MLX       → mlx_lm.convert → quantized .npz (4-bit/8-bit)   │
 └─────────────────────────────────────────────────────────────────┘
                               ↓
 ┌─────────────────────────────────────────────────────────────────┐
 │  Stage 4: Agentic Feedback Loop                                 │
-│  • distill.ui.experiment_log  → append run record to JSONL      │
+│  • distill.data.experiments.experiment_log  → append run record to JSONL      │
 │  • diagnose()                 → human-readable suggestions       │
 │  • propose_next()             → next hyperparameter set          │
 │  • Winner selection           → lowest perplexity across trials  │
@@ -182,7 +182,7 @@ This is most valuable when the base dataset is small (<1000 samples) or narrow i
 python -m distill.run_distillation_agent --open --curriculum --sft_epochs 1 --epochs 2
 ```
 
-`distill.training.backends.sft` runs a supervised fine-tuning pass on the student before knowledge distillation begins. It trains on ground-truth responses using standard cross-entropy loss (not KL divergence).
+`distill.compute.training.backends.sft` runs a supervised fine-tuning pass on the student before knowledge distillation begins. It trains on ground-truth responses using standard cross-entropy loss (not KL divergence).
 
 **Why it helps:** Cold-starting KD from a randomly-initialized student forces large initial KL divergence and unstable gradients. SFT warmup gives the student a reasonable starting point — it already knows to produce plausible text before being asked to match the teacher's exact logit distribution. This is particularly important for:
 
@@ -228,7 +228,7 @@ Higher T (e.g., 1.5–2.0) flattens the distribution, amplifying the signal from
 
 **Mixed Loss (CE alpha):**
 
-In `distill.training.backends.mlx`, the total loss is a weighted mix:
+In `distill.compute.training.backends.mlx`, the total loss is a weighted mix:
 
 ```
 L_total = (1 - alpha) * L_KD + alpha * L_CE
@@ -295,7 +295,7 @@ Phase 1b: Student training loop (logits already in memory)
 
 This is the most important memory optimization: the teacher and student are never simultaneously on the GPU. Without this, an 8B teacher + 1B student would require ~20 GB VRAM.
 
-**Batching:** Teacher logit computation uses larger batch sizes than training (the teacher is in eval mode, no gradients). `distill.training.backends.mlx` uses `--batch_size 4` for teacher logit batching by default. The logit computation speed depends primarily on the teacher's size and the number of samples.
+**Batching:** Teacher logit computation uses larger batch sizes than training (the teacher is in eval mode, no gradients). `distill.compute.training.backends.mlx` uses `--batch_size 4` for teacher logit batching by default. The logit computation speed depends primarily on the teacher's size and the number of samples.
 
 ### 1.5 Gradient Accumulation
 
@@ -309,7 +309,7 @@ Default in `distill_mlx.py`: `--batch_size 2 --grad_acc 4` → effective batch =
 
 This matters for training stability: KD loss tends to be noisy at small batch sizes because individual samples' logit distributions vary widely. Larger effective batches smooth out this noise, leading to more stable convergence.
 
-In MLX (`distill.training.backends.mlx_train_loop`), each micro-batch requires `mx.eval(loss_val, grads)` to force computation before accumulation (MLX uses lazy evaluation and won't compute until forced). After all micro-batches are accumulated, `mx.eval(accum_grads)` forces the final accumulated gradients, then the optimizer step runs.
+In MLX (`distill.compute.training.backends.mlx_train_loop`), each micro-batch requires `mx.eval(loss_val, grads)` to force computation before accumulation (MLX uses lazy evaluation and won't compute until forced). After all micro-batches are accumulated, `mx.eval(accum_grads)` forces the final accumulated gradients, then the optimizer step runs.
 
 ### 1.6 Training Loop & Monitoring
 
@@ -869,7 +869,7 @@ cmake .. && cmake --build .
 ./watchdog ../../distilled-mlx --interval 60 --config ../../configs/watchdog_rules.json
 ```
 
-### Thermal Agent (`distill.monitoring.thermal`)
+### Thermal Agent (`distill.compute.monitoring.thermal`)
 
 System-wide hardware monitoring that pauses ALL GPU workloads (training, evaluation, export) when thermal limits are exceeded. Uses `mactop` for accurate M3 readings (SMC-based monitoring, which `osx-cpu-temp` cannot do on M3):
 
@@ -1007,7 +1007,7 @@ The `--offline` flag sets `HF_HUB_OFFLINE=1` and `HF_DATASETS_OFFLINE=1`, which 
 
 ```bash
 # Let the agent find best config over 5 trials
-python -m distill.orchestration.agent \
+python -m distill.compute.orchestration.agent \
     --open --offline \
     --n_trials 5 \
     --export all \

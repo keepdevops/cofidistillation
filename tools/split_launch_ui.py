@@ -157,7 +157,7 @@ def main() -> None:
         '        print(f"Re-launching with pixi python: {pixi}")\n'
         "        raise SystemExit(subprocess.call([str(pixi)] + sys.argv))\n"
         "    else:\n"
-        '        sys.exit("gradio not found. Run: pixi run python -m distill.launch_ui")\n\n'
+        '        sys.exit("gradio not found. Run: pixi run python -m distill.ui.launch")\n\n'
         "import gradio as gr\n\n"
         "from .ui import build_ui\n\n"
     )
