@@ -5,15 +5,14 @@ Tab builders swallow exceptions and handlers only run on user action, so a missi
 test and fails at runtime. This is a coarse pyflakes: a name counts as bound if it is
 assigned, imported, defined or a parameter anywhere in the module, so it never reports a
 false positive from scoping but can miss a name bound only in another function.
-Run with: python -m pytest tests/test_undefined_names.py -v
 """
 from __future__ import annotations
 
 import ast
 import builtins
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+from _sources import ROOT, source_files
+
 BUILTINS = set(dir(builtins))
 
 
@@ -49,13 +48,12 @@ def _bound_and_used(tree: ast.AST) -> tuple[set[str], dict[str, int], bool]:
 
 def test_no_undefined_names():
     problems = []
-    for dist in ("data", "compute", "ui"):
-        for path in sorted((ROOT / dist / "src").rglob("*.py")):
-            bound, used, star = _bound_and_used(ast.parse(path.read_text()))
-            if star:
+    for _, path in source_files():
+        bound, used, star = _bound_and_used(ast.parse(path.read_text()))
+        if star:
+            continue
+        for name, lineno in sorted(used.items(), key=lambda kv: kv[1]):
+            if name in bound or name in BUILTINS or (name.startswith("__") and name.endswith("__")):
                 continue
-            for name, lineno in sorted(used.items(), key=lambda kv: kv[1]):
-                if name in bound or name in BUILTINS or (name.startswith("__") and name.endswith("__")):
-                    continue
-                problems.append(f"{path.relative_to(ROOT)}:{lineno} {name}")
+            problems.append(f"{path.relative_to(ROOT)}:{lineno} {name}")
     assert not problems, "names used but never imported or defined:\n  " + "\n  ".join(problems)

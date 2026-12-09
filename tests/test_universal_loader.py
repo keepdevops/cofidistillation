@@ -3,17 +3,14 @@
 Regression tests for two bugs that made the Evaluate tab unable to load any model:
 `detected.value` on a plain string constant, and Hugging Face ids resolved as
 cwd-relative paths. The backend loaders are stubbed, so no weights are read.
-Run with: python -m pytest tests/test_universal_loader.py -v
 """
 from __future__ import annotations
 
 import json
-import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from distill.compute.backends import universal_loader as ul  # noqa: E402
+from distill.compute.backends import universal_loader as ul
 
 
 def _stub_pytorch(monkeypatch):
@@ -81,8 +78,3 @@ def test_unreadable_config_falls_back_to_pytorch(tmp_path):
     model = _hf_dir(tmp_path / "broken")
     (model / "config.json").write_text("{not json")
     assert ul.detect_model_format(str(model)) == ul.ModelFormat.PYTORCH
-
-
-if __name__ == "__main__":
-    import pytest
-    raise SystemExit(pytest.main([__file__, "-v"]))

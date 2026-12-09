@@ -4,18 +4,15 @@ A handler that only passes, returns or continues hides the failure from everyone
 including whoever is debugging it later; a debug or info line is invisible at the
 default log level. Two kinds of handler are not failures and are treated differently:
 a missing optional dependency (`ImportError`, `ModuleNotFoundError`) and Ctrl-C
-(`KeyboardInterrupt`) may log at any level, and `queue.Empty` ends a non-blocking drain and needs no log at all. In polling loops use
-`warn_once` (distill.infra.log_once): a warning the first time, debug afterwards.
-Run with: python -m pytest tests/test_no_silent_failures.py -v
+(`KeyboardInterrupt`) may log at any level, and `queue.Empty` ends a non-blocking drain and needs no log at all.
+In polling loops use `warn_once` (distill.infra.log_once): a warning the first time, debug afterwards.
 """
 from __future__ import annotations
 
 import ast
-import sys
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+from _sources import ROOT, source_files
+
 
 LOUD = {"warning", "warn", "error", "exception", "critical"}
 ANY_LEVEL = LOUD | {"debug", "info"}
@@ -55,18 +52,17 @@ def _suppress_names(tree: ast.AST) -> set[str]:
 
 def _silent_handlers() -> list[str]:
     found = []
-    for pkg in ("data", "compute", "ui"):
-        for path in sorted((ROOT / pkg / "src").rglob("*.py")):
-            tree = ast.parse(path.read_text())
-            suppress = _suppress_names(tree)
-            for node in ast.walk(tree):
-                if isinstance(node, ast.ExceptHandler) and not _handled(node):
-                    found.append(f"{path.relative_to(ROOT)}:{node.lineno}")
-                if isinstance(node, ast.With):
-                    for item in node.items:
-                        call = item.context_expr
-                        if isinstance(call, ast.Call) and ast.unparse(call.func).split(".")[-1] in suppress:
-                            found.append(f"{path.relative_to(ROOT)}:{node.lineno} (suppress)")
+    for _, path in source_files():
+        tree = ast.parse(path.read_text())
+        suppress = _suppress_names(tree)
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ExceptHandler) and not _handled(node):
+                found.append(f"{path.relative_to(ROOT)}:{node.lineno}")
+            if isinstance(node, ast.With):
+                for item in node.items:
+                    call = item.context_expr
+                    if isinstance(call, ast.Call) and ast.unparse(call.func).split(".")[-1] in suppress:
+                        found.append(f"{path.relative_to(ROOT)}:{node.lineno} (suppress)")
     return found
 
 
@@ -89,8 +85,3 @@ def test_guard_rejects_quiet_handlers_and_accepts_loud_ones():
     assert _handled(_handler("try:\n    x()\nexcept queue.Empty:\n    pass"))
     assert not _handled(_handler("try:\n    x()\nexcept Empty:\n    pass"))
     assert _handled(_handler("try:\n    x()\nexcept OSError:\n    warn_once(logger, 'k', 'x')"))
-
-
-if __name__ == "__main__":
-    import pytest
-    raise SystemExit(pytest.main([__file__, "-v"]))

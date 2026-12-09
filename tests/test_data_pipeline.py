@@ -4,14 +4,11 @@
 Tests _detect_schema + _extract_pair with synthetic examples matching the
 field structure of each supported dataset — no network required.
 
-Usage:
-    pixi run python tests/test_data_pipeline.py
-    # or: python -m pytest tests/test_data_pipeline.py
 """
 
 from __future__ import annotations
 
-import sys
+import pytest
 
 from distill.data.pipeline import (
     _detect_schema,
@@ -86,45 +83,18 @@ CASES = [
 ]
 
 
-def main() -> None:
-    pass_ = fail = 0
-    for label, example, exp_schema, prompt_snip, resp_snip in CASES:
-        errors = []
+@pytest.mark.parametrize("label,example,exp_schema,prompt_snip,resp_snip", CASES, ids=[c[0].split()[0] for c in CASES])
+def test_schema_detection_and_prompt_extraction(label, example, exp_schema, prompt_snip, resp_snip):
+    assert _detect_schema(example) == exp_schema
 
-        schema = _detect_schema(example)
-        if schema != exp_schema:
-            errors.append(f"schema: got '{schema}', expected '{exp_schema}'")
+    prompt, response = _extract_pair(example)
+    assert prompt_snip in prompt
+    assert resp_snip in response
 
-        prompt, response = _extract_pair(example)
-        if prompt_snip not in prompt:
-            errors.append(f"prompt missing '{prompt_snip}': {prompt!r}")
-        if resp_snip not in response:
-            errors.append(f"response missing '{resp_snip}': {response!r}")
-
-        full = format_prompt_full(example)
-        only = format_prompt_only(example)
-
-        if "### Response:" not in full:
-            errors.append("format_prompt_full missing '### Response:'")
-        if "### Response:" not in only:
-            errors.append("format_prompt_only missing '### Response:'")
-        if response and response not in full:
-            errors.append("format_prompt_full missing response text")
-        if response and response in only:
-            errors.append("format_prompt_only should NOT contain response")
-
-        if errors:
-            print(f"FAIL  {label}")
-            for e in errors:
-                print(f"        {e}")
-            fail += 1
-        else:
-            print(f"PASS  {label}")
-            pass_ += 1
-
-    print(f"\n{pass_ + fail} cases — {pass_} passed, {fail} failed")
-    sys.exit(0 if fail == 0 else 1)
-
-
-if __name__ == "__main__":
-    main()
+    full = format_prompt_full(example)
+    only = format_prompt_only(example)
+    assert "### Response:" in full
+    assert "### Response:" in only
+    if response:
+        assert response in full
+        assert response not in only

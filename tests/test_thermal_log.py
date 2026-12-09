@@ -1,17 +1,13 @@
 """Thermal log reader (dashboard) and warn_once.
 
-Run with: python -m pytest tests/test_thermal_log.py -v
 """
 from __future__ import annotations
 
 import logging
-import sys
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from distill.infra.log_once import warn_once  # noqa: E402
-from distill.ui import dashboard_thermal_log as tl  # noqa: E402
+from distill.infra.log_once import warn_once
+from distill.ui import dashboard_thermal_log as tl
 
 HEADER = "time                   CPU°C   GPU°C   SOC°C   CPU(W)  GPU(W)  Total(W)"
 
@@ -48,8 +44,3 @@ def test_warn_once_warns_first_then_debugs(caplog):
         for _ in range(3):
             warn_once(log, "test.key.unique", "boom %d", 1)
     assert [r.levelno for r in caplog.records] == [logging.WARNING, logging.DEBUG, logging.DEBUG]
-
-
-if __name__ == "__main__":
-    import pytest
-    raise SystemExit(pytest.main([__file__, "-v"]))

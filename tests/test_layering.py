@@ -2,7 +2,6 @@
 
 The three distributions (data/, compute/, ui/) share the `distill` namespace.
 `config`, `infra` and `notifications` ship inside distill-data as the shared base.
-Run with: python -m pytest tests/test_layering.py -v
 """
 from __future__ import annotations
 
@@ -10,17 +9,12 @@ import ast
 import importlib.util
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+from _sources import ROOT, source_files
+
 LAYERS = {"data": 0, "compute": 1, "ui": 2}
 # distill.<sub> -> owning distribution
 OWNER = {"data": "data", "infra": "data", "config": "data", "notifications": "data",
          "compute": "compute", "ui": "ui"}
-
-
-def _sources():
-    for dist in LAYERS:
-        for path in (ROOT / dist / "src").rglob("*.py"):
-            yield dist, path
 
 
 def _package_of(path: Path) -> list[str]:
@@ -44,7 +38,7 @@ def _distill_imports(path: Path):
 
 def test_imports_only_point_downwards():
     violations = []
-    for dist, path in _sources():
+    for dist, path in source_files():
         for lineno, mod in _distill_imports(path):
             parts = mod.split(".")
             if parts[0] != "distill" or len(parts) < 2:
@@ -57,7 +51,7 @@ def test_imports_only_point_downwards():
 
 def test_every_distill_import_resolves():
     unresolved = []
-    for _, path in _sources():
+    for _, path in source_files():
         for lineno, mod in _distill_imports(path):
             if mod.split(".")[0] not in ("distill", "distil"):
                 continue

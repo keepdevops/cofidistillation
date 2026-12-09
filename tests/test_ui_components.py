@@ -2,19 +2,11 @@
 """Smoke tests for Wow Sausage Maker UI components.
 
 Tests all critical paths without launching a live Gradio server.
-Run with: python -m pytest tests/test_ui_components.py -v
-       or: python tests/test_ui_components.py
 """
 from __future__ import annotations
 
-import os
-import sys
-from pathlib import Path
 
-# Ensure project root is on path
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
-from _mactop_stub import fake_mactop  # noqa: E402
+from _mactop_stub import fake_mactop
 
 
 # ── EventBus ──────────────────────────────────────────────────────────────────
@@ -178,38 +170,3 @@ def test_every_registered_tab_builds():
 
 
 # ── Runner ────────────────────────────────────────────────────────────────────
-
-
-if __name__ == "__main__":
-    tests = [
-        test_event_bus_subscribe_emit,
-        test_event_bus_unsubscribe,
-        test_event_bus_history,
-        test_event_bus_all_topics_defined,
-        test_registry_tabs,
-        test_registry_backends,
-        test_registry_export_formats,
-        test_registry_plugin_registration,
-        test_lora_config_defaults,
-        test_lora_config_alpha_autocorrect,
-        test_training_config_validation,
-        test_export_config_normalise,
-        test_thermal_snapshot_risk,
-        test_from_preset,
-        test_app_builds,
-        test_every_registered_tab_builds,
-    ]
-
-    passed = failed = 0
-    for t in tests:
-        try:
-            t()
-            print(f"  ✅ {t.__name__}")
-            passed += 1
-        except Exception as exc:
-            print(f"  ❌ {t.__name__}: {exc}")
-            failed += 1
-
-    print(f"\n{'='*50}")
-    print(f"  {passed} passed, {failed} failed out of {len(tests)} tests")
-    sys.exit(0 if failed == 0 else 1)

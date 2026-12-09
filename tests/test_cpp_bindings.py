@@ -4,18 +4,12 @@
 Tests both the compiled C++ path (when available) and the pure-Python
 fallback to ensure both produce correct results with identical shapes.
 
-Run with: python -m pytest tests/test_cpp_bindings.py -v
-       or: python tests/test_cpp_bindings.py
 """
 from __future__ import annotations
 
-import os
 import sys
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from _mactop_stub import fake_mactop  # noqa: E402
-os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
+from _mactop_stub import fake_mactop
 
 
 # ── cpp availability ──────────────────────────────────────────────────────────
@@ -173,6 +167,7 @@ def test_lora_dead_layer_detection():
         update_ratios=[], grad_norms=[],
     )
     assert m["dead_layers"] >= 3
+    assert m["health_ok"] is False
 
 
 # ── Export bridge (Python fallback) ──────────────────────────────────────────
@@ -185,6 +180,7 @@ def test_export_format_spec_roundtrip():
     assert spec["bits"] == 4
     assert spec["optimize_for"] == "speed"
     assert spec["merge_lora"] is True
+    assert build_format_spec("gguf", quant_method="q4_k_m", merge_lora=True)["format_key"] == "gguf"
 
 
 def test_export_result_status():
@@ -207,6 +203,13 @@ def test_export_manifest_aggregation():
     assert m["succeeded"] == 2
     assert m["failed"]    == 1
     assert m["total_formats"] == 3
+
+
+def test_export_labels_to_specs():
+    from distill.compute.backends.export_bridge import labels_to_specs
+    specs = labels_to_specs(["GGUF (llama.cpp)", "MLX Weights"], "/tmp/out")
+    assert len(specs) == 2
+    assert any(s["format_key"] == "gguf" for s in specs)
 
 
 # ── Struct wrappers ───────────────────────────────────────────────────────────
