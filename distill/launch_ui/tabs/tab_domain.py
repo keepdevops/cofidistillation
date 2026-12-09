@@ -2,47 +2,10 @@
 from __future__ import annotations
 
 import gradio as gr
-from pathlib import Path
 
 from ...infra.paths import project_dir
 
 PROJECT_DIR = project_dir()
-
-_EP_HF_DATASETS = [
-    # Legal
-    "nguha/legalbench",
-    "nelson-liu/legalbench",
-    # Tax
-    "Atome-LLM/Tax-Policy-Analysis",
-    # Medical
-    "medalpaca/medical_meadow_medical_flashcards",
-    "medalpaca/medical_meadow_wikidoc",
-    "pubmed_qa",
-    # Finance
-    "gbharti/finance-alpaca",
-    "FinGPT/fingpt-sentiment-train",
-    # Coding
-    "iamtarun/python_code_instructions_18k_alpaca",
-    "sahil2801/CodeAlpaca-20k",
-    # General
-    "yahma/alpaca-cleaned",
-    "tatsu-lab/alpaca",
-    "HuggingFaceH4/ultrachat_200k",
-]
-
-_EP_LOCAL_CANDIDATES = [
-    "./domain_data/expert_remapped",
-    "./domain_data/tax",
-    "./domain_data/legal",
-    "./domain_data/medical",
-    "./domain_data/coding",
-]
-
-
-def _ep_dataset_choices():
-    local = [p for p in _EP_LOCAL_CANDIDATES
-             if (PROJECT_DIR / p.lstrip("./")).exists()]
-    return _EP_HF_DATASETS + local
 
 
 def build_tab_domain(teachers):
