@@ -39,15 +39,17 @@ from .gradio_ui_handlers_eval import (
 
 
 def parse_args():
-    from ..infra.model_path_helper import resolve_model_path, get_model_base_path
-
     p = argparse.ArgumentParser(description="Universal model evaluation UI")
 
-    # Default to MODEL_PATH/distilled-minillm if MODEL_PATH is set
-    default_path = str(get_model_base_path() / "distilled-minillm")
+    # Keep this relative: resolve_model_path() (called in main) tries MODEL_PATH
+    # first, then cwd. Pre-joining MODEL_PATH here would make it absolute, which
+    # resolve_model_path returns as-is — skipping the cwd fallback where the
+    # trainers actually write (--output_dir defaults to ./distilled-minillm).
+    default_path = "distilled-minillm"
 
     p.add_argument("--model_path", type=str, default=default_path,
-                   help="Path to model directory or GGUF file (default: $MODEL_PATH/distilled-minillm)")
+                   help="Path to model directory or GGUF file "
+                        "(default: distilled-minillm, searched under $MODEL_PATH then cwd)")
     p.add_argument("--backend", type=str, default=None,
                    choices=["pytorch", "mlx", "gguf", "vllm"],
                    help="Force specific backend (auto-detects if not specified)")
