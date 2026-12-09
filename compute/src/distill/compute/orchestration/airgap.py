@@ -72,8 +72,8 @@ def cmd_run(args):
     dataset_arg = ["--dataset", str(alpaca_disk)] if alpaca_disk.exists() else []
 
     # Build agent command
-    agent = Path(__file__).parent / "run_distillation_agent.py"
-    cmd = [sys.executable, str(agent), "--offline"]
+    # Run the agent as a module: there is no run_distillation_agent.py beside this file.
+    cmd = [sys.executable, "-m", "distill.compute.orchestration.agent", "--offline"]
     if args.open:
         cmd.append("--open")
     cmd += ["--backend", args.backend]
