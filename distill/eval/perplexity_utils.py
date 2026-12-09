@@ -40,6 +40,34 @@ def last_step_in_jsonl(jsonl_path) -> int:
     return last
 
 
+def append_row_if_new(jsonl_path, row: dict) -> bool:
+    """Append *row* to a JSONL file unless an identical row is already in it.
+
+    Re-running an eval on an unchanged model reproduces the same row; appending
+    it again only lengthens the history. Rows with any differing value (new
+    model, new step, new metric) are always appended.
+
+    Returns True if the row was appended, False if it was already present.
+    """
+    path = Path(jsonl_path)
+    if path.exists():
+        try:
+            with open(path) as f:
+                for line in f:
+                    try:
+                        if json.loads(line) == row:
+                            logger.info("Identical row already in %s; not appending", path)
+                            return False
+                    except json.JSONDecodeError:
+                        continue
+        except OSError as e:
+            logger.error("Could not read %s to check for duplicates: %s", path, e)
+            raise
+    with open(path, "a") as f:
+        f.write(json.dumps(row) + "\n")
+    return True
+
+
 @torch.no_grad()
 def eval_loss(model, tokenizer, texts, max_length, batch_size, device) -> Optional[float]:
     """Compute mean token-level cross-entropy loss over texts."""

@@ -27,6 +27,7 @@ import torch
 from datasets import load_dataset
 
 from .perplexity import eval_loss, detect_step, last_step_in_jsonl
+from .perplexity_utils import append_row_if_new
 from ..infra.train_utils import get_device, load_student_model
 from ..backends.mlx_utils import is_mlx_available, load_mlx_model, compute_mlx_perplexity
 from ..backends.cpp_utils import is_cpp_available, find_gguf, compute_gguf_perplexity
@@ -220,9 +221,8 @@ def main():
 
     # Append to metrics.jsonl
     row = {"step": step, "wikitext2_perplexity": round(perplexity, 4)}
-    with open(jsonl_path, "a") as f:
-        f.write(json.dumps(row) + "\n")
-    logger.info("Appended wikitext2_perplexity to %s", jsonl_path)
+    if append_row_if_new(jsonl_path, row):
+        logger.info("Appended wikitext2_perplexity to %s", jsonl_path)
 
     if regression_status == "REGRESSION":
         raise SystemExit(1)

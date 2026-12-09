@@ -27,7 +27,7 @@ from ..backends.cpp_inference import compute_gguf_perplexity
 from ..backends.cpp_utils import is_cpp_available, find_gguf
 from ..infra.config import cfg
 from .perplexity_utils import (  # noqa: F401 — re-exported for callers
-    detect_step, last_step_in_jsonl, eval_loss, eval_model_at_path,
+    detect_step, last_step_in_jsonl, eval_loss, eval_model_at_path, append_row_if_new,
 )
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
@@ -221,9 +221,8 @@ def main():
 
     # Append to metrics.jsonl
     output_dir.mkdir(parents=True, exist_ok=True)
-    with open(jsonl_path, "a") as f:
-        f.write(json.dumps(row) + "\n")
-    logger.info("Appended to %s", jsonl_path)
+    if append_row_if_new(jsonl_path, row):
+        logger.info("Appended to %s", jsonl_path)
 
 
 if __name__ == "__main__":
