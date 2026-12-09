@@ -155,6 +155,7 @@ def _scan_checkpoints(path: str) -> str:
         from distill.compute.orchestration.checkpoint_resume import checkpoint_status_markdown
         return checkpoint_status_markdown(path)
     except Exception as exc:
+        logger.warning("_scan_checkpoints: %s: %s", type(exc).__name__, exc)
         return f"*Scan error: {exc}*"
 
 
@@ -173,6 +174,7 @@ def _flywheel_stats() -> str:
             f"| Path: `{stats['path']}`"
         )
     except Exception as exc:
+        logger.warning("_flywheel_stats: %s: %s", type(exc).__name__, exc)
         return f"*Flywheel unavailable: {exc}*"
 
 
@@ -194,4 +196,5 @@ def _safety_preview(dataset_path: str) -> str:
             f"- Method: {stats['tox_method']}"
         )
     except Exception as exc:
+        logger.warning("_safety_preview: %s: %s", type(exc).__name__, exc)
         return f"*Safety preview error: {exc}*"

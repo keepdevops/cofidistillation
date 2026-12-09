@@ -5,13 +5,17 @@ this state class. Follows Reflex's event-handler pattern.
 """
 from __future__ import annotations
 
+import logging
 import time
 from typing import Any
+
+logger = logging.getLogger(__name__)
 
 try:
     import reflex as rx  # type: ignore[import]
     _HAS_REFLEX = True
-except ImportError:
+except ImportError as exc:
+    logging.getLogger(__name__).info("<module>: optional import unavailable: %s", exc)
     _HAS_REFLEX = False
     class _RxStub:
         class State:
@@ -86,8 +90,8 @@ if _HAS_REFLEX:
                 self.batch_size = int(p.get("batch_size", self.batch_size))
                 self.lora_rank  = int(p.get("lora_rank", self.lora_rank))
                 self.preset_name = preset_name
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.warning("load_preset: %s: %s", type(exc).__name__, exc)
 
         def refresh_hardware(self) -> None:
             """Pull fresh thermal + hardware readings."""
@@ -100,28 +104,28 @@ if _HAS_REFLEX:
                 self.total_power  = td.get("total_power", 0.0)
                 self.backend_hint = hw.get("backend_hint", "mlx")
                 self.hw_device    = hw.get("device", "")
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.warning("refresh_hardware: %s: %s", type(exc).__name__, exc)
             try:
                 import psutil
                 ram = psutil.virtual_memory()
                 self.ram_used_gb = ram.used / (1024 ** 3)
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.warning("refresh_hardware: %s: %s", type(exc).__name__, exc)
 
         def refresh_thermal_risk(self) -> None:
             try:
                 from distill.compute.backends.cpp_thermal_bridge import oom_risk
                 self.thermal_risk = oom_risk()
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.warning("refresh_thermal_risk: %s: %s", type(exc).__name__, exc)
 
         def check_airgap(self) -> None:
             try:
                 from distill.ui.components.airgap_mode import is_airgap
                 self.is_airgap = is_airgap()
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.warning("check_airgap: %s: %s", type(exc).__name__, exc)
 
         def append_log(self, line: str) -> None:
             self.job_log = (self.job_log + [line])[-200:]

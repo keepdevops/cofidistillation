@@ -54,7 +54,8 @@ def find_pipeline_dirs(runs_dir):
             ):
                 found.add(str(d))
                 continue
-        except PermissionError:
+        except PermissionError as exc:
+            logger.warning("find_pipeline_dirs: %s: %s", type(exc).__name__, exc)
             continue
         if (d / "metrics.jsonl").exists():
             found.add(str(d))

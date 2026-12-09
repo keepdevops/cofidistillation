@@ -29,7 +29,8 @@ def _detect_internet(timeout: float = _PROBE_TIMEOUT) -> bool:
         socket.setdefaulttimeout(timeout)
         with socket.create_connection((_PROBE_HOST, _PROBE_PORT)):
             return True
-    except OSError:
+    except OSError as exc:
+        logger.warning("_detect_internet: %s: %s", type(exc).__name__, exc)
         return False
 
 

@@ -18,7 +18,8 @@ logger = logging.getLogger(__name__)
 try:
     import reflex as rx  # type: ignore[import]
     _HAS_REFLEX = True
-except ImportError:
+except ImportError as exc:
+    logger.info("<module>: optional import unavailable: %s", exc)
     _HAS_REFLEX = False
 
 

@@ -94,6 +94,7 @@ def run_export_matrix(
                 cfg = generate_vllm_config(src_path, port=vllm_port)
                 results["vllm_config"] = save_config(cfg, fmt_out)
             except Exception as exc:
+                logger.warning("run_export_matrix: %s: %s", type(exc).__name__, exc)
                 results["vllm_config"] = {"error": str(exc)}
             continue
 

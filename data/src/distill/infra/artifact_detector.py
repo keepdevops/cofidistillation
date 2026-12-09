@@ -77,7 +77,8 @@ def detect_artifacts(output_dir: str) -> Dict[str, Any]:
         for pkg in mlpackages:
             try:
                 size_gb = sum(f.stat().st_size for f in pkg.rglob("*") if f.is_file()) / (1024 ** 3)
-            except OSError:
+            except OSError as exc:
+                LOG.warning("detect_artifacts: %s: %s", type(exc).__name__, exc)
                 size_gb = 0.0
             result["artifacts"].append((pkg.name, "coreml", str(pkg), size_gb))
 
@@ -99,7 +100,8 @@ def detect_artifacts(output_dir: str) -> Dict[str, Any]:
                     try:
                         entry = json.loads(line.strip())
                         result["metric_types"].update(entry.keys())
-                    except json.JSONDecodeError:
+                    except json.JSONDecodeError as exc:
+                        LOG.warning("detect_artifacts: %s: %s", type(exc).__name__, exc)
                         continue
         except OSError as e:
             LOG.warning(f"Could not read metrics.jsonl: {e}")
@@ -126,8 +128,8 @@ def detect_artifacts(output_dir: str) -> Dict[str, Any]:
             try:
                 step = int(item.name.split("-")[1])
                 result["checkpoints"].append({"path": str(item), "step": step})
-            except (IndexError, ValueError):
-                pass
+            except (IndexError, ValueError) as exc:
+                LOG.warning("detect_artifacts: %s: %s", type(exc).__name__, exc)
 
     result["checkpoints"].sort(key=lambda x: x["step"])
 

@@ -51,8 +51,8 @@ def detect_artifacts_summary() -> tuple[str, list[str]]:
             lines.append(f"| `{path}` | {fmt} | {size} |")
             paths.append(path)
         return "\n".join(lines), paths
-    except ImportError:
-        pass
+    except ImportError as exc:
+        logger.info("detect_artifacts_summary: optional import unavailable: %s", exc)
 
     found: list[str] = []
     for root in _SCAN_ROOTS:
@@ -129,5 +129,6 @@ def _dir_size_str(path: str) -> str:
                 return f"{size:.0f} {unit}"
             size /= 1024
         return f"{size:.1f} TB"
-    except Exception:
+    except Exception as exc:
+        logger.warning("_dir_size_str: %s: %s", type(exc).__name__, exc)
         return "?"

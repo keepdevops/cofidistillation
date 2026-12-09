@@ -24,8 +24,8 @@ def to_dict(obj: Any) -> dict[str, Any]:
     try:
         from dataclasses import asdict as _asdict
         return _asdict(obj)
-    except TypeError:
-        pass
+    except TypeError as exc:
+        logger.warning("to_dict: %s: %s", type(exc).__name__, exc)
     if hasattr(obj, "__dict__"):
         return dict(obj.__dict__)
     if isinstance(obj, dict):
@@ -72,7 +72,8 @@ def validate_model_metrics(d: dict[str, Any]) -> dict[str, Any]:
         if k in d:
             try:
                 d[k] = float(d[k])
-            except (TypeError, ValueError):
+            except (TypeError, ValueError) as exc:
+                logger.warning("validate_model_metrics: %s: %s", type(exc).__name__, exc)
                 d[k] = 0.0
     if "param_count" in d:
         d["param_count"] = int(d["param_count"])

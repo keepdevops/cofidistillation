@@ -82,8 +82,8 @@ def compute_gguf_perplexity(
     finally:
         try:
             os.unlink(tmp_path)
-        except OSError:
-            pass
+        except OSError as exc:
+            logger.warning("compute_gguf_perplexity: %s: %s", type(exc).__name__, exc)
 
 
 def generate_gguf_responses(

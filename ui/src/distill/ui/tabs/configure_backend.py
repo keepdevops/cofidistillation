@@ -120,6 +120,7 @@ def build_tab() -> None:
             }, source="configure_backend")
             return "✅ Config saved to active session"
         except Exception as exc:
+            logger.warning("on_apply: %s: %s", type(exc).__name__, exc)
             return f"❌ {exc}"
 
     apply_btn.click(fn=on_apply, inputs=_cli_inputs, outputs=status_md)

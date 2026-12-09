@@ -34,9 +34,12 @@ def load_experiments(log_path):
         return [], None
 
     def _s(v, fmt=".2f"):
+        if v is None:
+            return ""
         try:
             return format(float(v), fmt)
-        except (TypeError, ValueError):
+        except (TypeError, ValueError) as exc:
+            logger.warning("_s: %s: %s", type(exc).__name__, exc)
             return ""
 
     rows = []

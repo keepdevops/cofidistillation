@@ -111,7 +111,8 @@ def _mlx_weights_to_hf_dir(output_dir: Path) -> Path:
             {k: v.astype(np.float16) for k, v in hf_weights.items()},
             str(hf_dir / "model.safetensors"),
         )
-    except ImportError:
+    except ImportError as exc:
+        LOG.info("_mlx_weights_to_hf_dir: optional import unavailable: %s", exc)
         import torch
         torch.save(
             {k: torch.tensor(v) for k, v in hf_weights.items()},

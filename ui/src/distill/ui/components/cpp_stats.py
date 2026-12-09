@@ -5,7 +5,10 @@ and live struct-backed metrics summary.
 """
 from __future__ import annotations
 
+import logging
 import gradio as gr
+
+logger = logging.getLogger(__name__)
 
 
 def _cpp_status_html() -> str:
@@ -33,7 +36,8 @@ def _cpp_status_html() -> str:
             f'  — {rec["rationale"]}'
             f'</div>'
         )
-    except Exception:
+    except Exception as exc:
+        logger.warning("_cpp_status_html: %s: %s", type(exc).__name__, exc)
         backend_html = ""
 
     try:
@@ -47,7 +51,8 @@ def _cpp_status_html() -> str:
             f'  Hardware: <b>{hw.get("device","?")} · {hw.get("ram_gb",0):.0f}GB</b>'
             f'</div>'
         )
-    except Exception:
+    except Exception as exc:
+        logger.warning("_cpp_status_html: %s: %s", type(exc).__name__, exc)
         thermal_html = ""
 
     return (

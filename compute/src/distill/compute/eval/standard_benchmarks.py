@@ -75,6 +75,7 @@ def run_mmlu(
         )
         model.eval()
     except Exception as exc:
+        logger.warning("run_mmlu: %s: %s", type(exc).__name__, exc)
         return {"error": str(exc), "accuracy": 0.0, "results": []}
 
     questions = _MMLU_FAST
@@ -128,6 +129,7 @@ def run_humaneval(
         )
         model.eval()
     except Exception as exc:
+        logger.warning("run_humaneval: %s: %s", type(exc).__name__, exc)
         return {"error": str(exc), "pass_at_1": 0.0, "results": []}
 
     problems = _HUMANEVAL_FAST
@@ -163,7 +165,8 @@ def _run_test(code: str, test: str) -> bool:
     try:
         r = subprocess.run([sys.executable, fname], capture_output=True, timeout=10)
         return r.returncode == 0
-    except Exception:
+    except Exception as exc:
+        logger.warning("_run_test: %s: %s", type(exc).__name__, exc)
         return False
     finally:
         Path(fname).unlink(missing_ok=True)

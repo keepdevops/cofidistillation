@@ -6,8 +6,11 @@ model loading so that all backends behave consistently.
 """
 from __future__ import annotations
 
+import logging
 import json
 from pathlib import Path
+
+logger = logging.getLogger(__name__)
 
 
 def get_device():
@@ -36,7 +39,8 @@ def check_pause_flag(output_dir: Path) -> bool:
         with open(flag_path) as f:
             info = json.load(f)
         reason = info.get("reason", "unknown")
-    except (json.JSONDecodeError, OSError):
+    except (json.JSONDecodeError, OSError) as exc:
+        logger.warning("check_pause_flag: %s: %s", type(exc).__name__, exc)
         reason = "pause.flag"
     import logging
     logging.getLogger(__name__).info("pause.flag detected (reason=%s). Stopping.", reason)

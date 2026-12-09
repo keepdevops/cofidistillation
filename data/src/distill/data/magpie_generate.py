@@ -102,8 +102,8 @@ def jsonl_to_hf_dataset(jsonl_path: Path, hf_dir: Path) -> int:
             if line:
                 try:
                     items.append(json.loads(line))
-                except json.JSONDecodeError:
-                    pass
+                except json.JSONDecodeError as exc:
+                    LOG.warning("jsonl_to_hf_dataset: %s: %s", type(exc).__name__, exc)
     if not items:
         return 0
     ds = Dataset.from_list(items)

@@ -15,7 +15,8 @@ logger = logging.getLogger(__name__)
 try:
     import reflex as rx  # type: ignore[import]
     _HAS_REFLEX = True
-except ImportError:
+except ImportError as exc:
+    logger.info("<module>: optional import unavailable: %s", exc)
     _HAS_REFLEX = False
 
 
@@ -95,7 +96,8 @@ else:
                 smoothed=smooth(series["loss"]),
                 title="Training Loss",
             )
-        except Exception:
+        except Exception as exc:
+            logger.warning("loss_chart_reflex: %s: %s", type(exc).__name__, exc)
             from distill.ui.components.loss_charts import loss_figure
             return loss_figure([], [], title="Training Loss — waiting...")
 
@@ -107,5 +109,6 @@ else:
         try:
             from distill.ui.components.hardware_gauges import build_gauges_html
             return build_gauges_html()
-        except Exception:
+        except Exception as exc:
+            logger.warning("thermal_row_reflex: %s: %s", type(exc).__name__, exc)
             return ""

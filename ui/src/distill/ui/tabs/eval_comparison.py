@@ -57,7 +57,8 @@ def _build_radar(selected_rows: list[list]) -> Any:
             size_score = max(0, 100 - float(row[5]) * 10) if row[5] != "?" else 50
             models.append(name)
             scores.append([ppl, qual * 10, qual, speed, size_score])
-        except (ValueError, IndexError):
+        except (ValueError, IndexError) as exc:
+            logger.warning("_build_radar: %s: %s", type(exc).__name__, exc)
             continue
 
     if not models:
@@ -107,6 +108,7 @@ def build_tab() -> None:
             )
             return radar_fig, detail
         except Exception as exc:
+            logger.warning("on_select: %s: %s", type(exc).__name__, exc)
             return _build_radar([]), f"Error: {exc}"
 
     refresh_btn.click(
@@ -151,4 +153,5 @@ def _regression_summary() -> str:
 
         return "\n".join(lines)
     except Exception as exc:
+        logger.warning("_regression_summary: %s: %s", type(exc).__name__, exc)
         return f"*Regression check unavailable: {exc}*"

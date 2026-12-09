@@ -25,7 +25,8 @@ def _load_preference_dataset(dataset_path: str) -> Any:
             if line:
                 try:
                     rows.append(json.loads(line))
-                except json.JSONDecodeError:
+                except json.JSONDecodeError as exc:
+                    logger.warning("_load_preference_dataset: %s: %s", type(exc).__name__, exc)
                     continue
         return Dataset.from_list(rows)
     if dataset_path == "__flywheel__":
@@ -84,7 +85,8 @@ def run_dpo(
     from peft import LoraConfig, get_peft_model, TaskType
     try:
         from trl import DPOTrainer, DPOConfig  # type: ignore[import]
-    except ImportError:
+    except ImportError as exc:
+        logger.info("run_dpo: optional import unavailable: %s", exc)
         return {"output_path": "", "error": "trl not installed. Run: pip install trl>=0.10"}
 
     out = Path(output_dir)

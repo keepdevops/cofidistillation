@@ -1,7 +1,10 @@
 """Find HuggingFace model snapshots in local caches, shared by both UIs."""
 from __future__ import annotations
 
+import logging
 from pathlib import Path
+
+logger = logging.getLogger(__name__)
 
 
 def is_hf_model_dir(d: Path) -> bool:
@@ -34,8 +37,9 @@ def scan_hf_hub_cache(hub_root: Path) -> list[tuple[str, str]]:
                     if snap.is_dir() and is_hf_model_dir(snap):
                         results.append((label, str(snap)))
                         break
-            except PermissionError:
+            except PermissionError as exc:
+                logger.warning("scan_hf_hub_cache: %s: %s", type(exc).__name__, exc)
                 continue
-    except PermissionError:
-        pass
+    except PermissionError as exc:
+        logger.warning("scan_hf_hub_cache: %s: %s", type(exc).__name__, exc)
     return results

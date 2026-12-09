@@ -40,7 +40,8 @@ def find_model_artifacts(output_dir):
             size_gb = sum(
                 f.stat().st_size for f in p.rglob("*") if f.is_file()
             ) / (1024 ** 3)
-        except OSError:
+        except OSError as exc:
+            logger.warning("find_model_artifacts: %s: %s", type(exc).__name__, exc)
             size_gb = 0.0
         results.append((p.name, size_gb, str(p), "coreml"))
 
@@ -84,7 +85,8 @@ def benchmark_gguf(gguf_path, n_tokens=50):
         if elapsed > 0 and completion_tokens > 0:
             return completion_tokens / elapsed
         return None
-    except ImportError:
+    except ImportError as exc:
+        logger.info("benchmark_gguf: optional import unavailable: %s", exc)
         return None
     except Exception as e:
         logger.warning("Benchmark failed for %s: %s", gguf_path, e)
@@ -175,7 +177,8 @@ def plot_pipeline(output_dir, out_file=None):
     try:
         import llama_cpp  # noqa: F401
         llama_cpp_available = True
-    except ImportError:
+    except ImportError as exc:
+        logger.info("plot_pipeline: optional import unavailable: %s", exc)
         llama_cpp_available = False
 
     if not llama_cpp_available:

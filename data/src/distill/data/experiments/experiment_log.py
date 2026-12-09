@@ -12,11 +12,14 @@ Usage (standalone CLI):
 """
 from __future__ import annotations
 
+import logging
 import argparse
 import json
 from pathlib import Path
 
 from .experiment_collect import make_run_id, build_entry, collect_metrics  # noqa: F401
+
+logger = logging.getLogger(__name__)
 
 DEFAULT_LOG = Path("experiment_log.jsonl")
 
@@ -51,7 +54,8 @@ class ExperimentLog:
                     continue
                 try:
                     records.append(json.loads(line))
-                except json.JSONDecodeError:
+                except json.JSONDecodeError as exc:
+                    logger.warning("load_all: %s: %s", type(exc).__name__, exc)
                     continue
         return records
 
@@ -102,7 +106,8 @@ class ExperimentLog:
             def _fmt(v, fmt):
                 try:
                     return format(float(v), fmt)
-                except (TypeError, ValueError):
+                except (TypeError, ValueError) as exc:
+                    logger.warning("_fmt: %s: %s", type(exc).__name__, exc)
                     import re as _re
                     m = _re.match(r"(\d+)", fmt)
                     w = int(m.group(1)) if m else 4

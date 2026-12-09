@@ -84,7 +84,8 @@ def detect_attn_impl() -> str:
         import flash_attn  # noqa: F401
         print("✓ Flash Attention 2 detected, enabling (2-3x speedup)")
         return "flash_attention_2"
-    except ImportError:
+    except ImportError as exc:
+        logger.info("detect_attn_impl: optional import unavailable: %s", exc)
         print("Flash Attention 2 not available (CUDA only). Install for 2-3x speedup:")
         print("  pip install flash-attn --no-build-isolation")
 

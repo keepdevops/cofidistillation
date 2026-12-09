@@ -25,8 +25,8 @@ def build_tab() -> None:
     try:
         from distill.ui.components.cpp_stats import render_cpp_stats
         render_cpp_stats()
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("build_tab: %s: %s", type(exc).__name__, exc)
 
     gr.Markdown("### 1. Source Model")
     with gr.Row():

@@ -43,8 +43,8 @@ def detect_step(checkpoint_dir) -> Optional[int]:
     if name.startswith("checkpoint-"):
         try:
             return int(name.split("-")[-1])
-        except ValueError:
-            pass
+        except ValueError as exc:
+            logger.warning("detect_step: %s: %s", type(exc).__name__, exc)
     return None
 
 
@@ -58,10 +58,11 @@ def last_step_in_jsonl(jsonl_path) -> int:
                 try:
                     row = json.loads(line)
                     last = max(last, row.get("step", 0))
-                except json.JSONDecodeError:
+                except json.JSONDecodeError as exc:
+                    logger.warning("last_step_in_jsonl: %s: %s", type(exc).__name__, exc)
                     continue
-    except OSError:
-        pass
+    except OSError as exc:
+        logger.warning("last_step_in_jsonl: %s: %s", type(exc).__name__, exc)
     return last
 
 
@@ -83,7 +84,8 @@ def append_row_if_new(jsonl_path, row: dict) -> bool:
                         if json.loads(line) == row:
                             logger.info("Identical row already in %s; not appending", path)
                             return False
-                    except json.JSONDecodeError:
+                    except json.JSONDecodeError as exc:
+                        logger.warning("append_row_if_new: %s: %s", type(exc).__name__, exc)
                         continue
         except OSError as e:
             logger.error("Could not read %s to check for duplicates: %s", path, e)

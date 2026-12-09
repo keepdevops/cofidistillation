@@ -10,7 +10,8 @@ def minhash_dedup(items: list, threshold: float, num_perm: int = 128) -> tuple[l
     """Global near-dedup via MinHash LSH. Returns None if datasketch not installed."""
     try:
         from datasketch import MinHash, MinHashLSH
-    except ImportError:
+    except ImportError as exc:
+        logger.info("minhash_dedup: optional import unavailable: %s", exc)
         return None
     lsh = MinHashLSH(threshold=threshold, num_perm=num_perm)
     kept = []

@@ -73,15 +73,15 @@ def _check_imports():
     try:
         import unsloth  # noqa: F401
         unsloth_ok = True
-    except ImportError:
-        pass
+    except ImportError as exc:
+        LOG.info("_check_imports: optional import unavailable: %s", exc)
 
     try:
         import mlx.core  # noqa: F401
         import mlx_lm  # noqa: F401
         mlx_ok = True
-    except ImportError:
-        pass
+    except ImportError as exc:
+        LOG.info("_check_imports: optional import unavailable: %s", exc)
 
     return unsloth_ok, mlx_ok
 

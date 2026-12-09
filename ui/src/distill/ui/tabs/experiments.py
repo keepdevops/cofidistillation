@@ -88,6 +88,7 @@ def build_tab() -> None:
             row = rows[row_idx]
             return dict(zip(headers, row))
         except Exception as exc:
+            logger.warning("show_detail: %s: %s", type(exc).__name__, exc)
             return {"error": str(exc)}
 
     refresh_btn.click(fn=refresh_table, inputs=[filter_backend, filter_status],

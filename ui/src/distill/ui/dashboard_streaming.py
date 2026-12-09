@@ -1,6 +1,7 @@
 """Subprocess streaming and progress-bar helpers for the distillation dashboard."""
 from __future__ import annotations
 
+import logging
 from distill.infra.paths import project_dir
 import subprocess
 import sys
@@ -8,6 +9,8 @@ from pathlib import Path
 
 from .progress import parse_progress_from_log as _parse_progress_from_log  # noqa: F401
 from .progress import progress_bar_html as _progress_bar_html  # noqa: F401
+
+logger = logging.getLogger(__name__)
 
 _PROJECT_ROOT = str(project_dir())
 
@@ -37,6 +40,7 @@ def _run_streaming(cmd: list[str]):
         suffix = "\n✅ Finished (exit 0)" if proc.returncode == 0 else f"\n⚠ Exit code {proc.returncode}"
         yield output + suffix
     except Exception as e:
+        logger.warning("_run_streaming: %s: %s", type(e).__name__, e)
         yield f"Failed to start script: {e}\n"
 
 

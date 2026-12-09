@@ -70,7 +70,8 @@ def is_cpp_available() -> bool:
         get_binary("llama-perplexity")
         get_binary("llama-server")
         return True
-    except FileNotFoundError:
+    except FileNotFoundError as exc:
+        logger.warning("is_cpp_available: %s: %s", type(exc).__name__, exc)
         return False
 
 
@@ -185,7 +186,8 @@ class LlamaServer:
             self._proc.terminate()
             try:
                 self._proc.wait(timeout=5)
-            except subprocess.TimeoutExpired:
+            except subprocess.TimeoutExpired as exc:
+                logger.warning("_stop: %s: %s", type(exc).__name__, exc)
                 self._proc.kill()
         self._proc = None
         if self._log_file:

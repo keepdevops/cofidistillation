@@ -35,4 +35,5 @@ def save_refs(text: str) -> None:
     try:
         save_pinned_refs(_PROJECT_ROOT, text)
     except OSError as exc:
+        logger.warning("save_refs: %s: %s", type(exc).__name__, exc)
         gr.Warning(f"Could not save references: {exc}")

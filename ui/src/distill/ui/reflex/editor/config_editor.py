@@ -61,12 +61,14 @@ def validate_config_yaml(text: str) -> tuple[DistillConfigModel | None, str]:
         if not isinstance(data, dict):
             return None, f"Expected a mapping, got {type(data).__name__}."
     except yaml.YAMLError as exc:
+        logger.warning("validate_config_yaml: %s: %s", type(exc).__name__, exc)
         return None, f"YAML parse error: {exc}"
 
     try:
         model = DistillConfigModel(**data)
         return model, ""
     except Exception as exc:
+        logger.warning("validate_config_yaml: %s: %s", type(exc).__name__, exc)
         return None, f"Validation error: {exc}"
 
 
@@ -121,8 +123,8 @@ def _load_preset_configs() -> None:
                       if k in DistillConfigModel.model_fields}
             if "teacher" in subset and "student" in subset:
                 PRESET_CONFIGS[name] = yaml.dump(subset, default_flow_style=False)
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("_load_preset_configs: %s: %s", type(exc).__name__, exc)
 
 
 _load_preset_configs()
@@ -174,6 +176,7 @@ def render_editor_gradio() -> None:
             update_config(**model.model_dump())
             return "✅ Config applied to active session"
         except Exception as exc:
+            logger.warning("on_apply: %s: %s", type(exc).__name__, exc)
             return f"⚠ Applied locally (state_manager unavailable: {exc})"
 
     editor.change(fn=on_change, inputs=editor, outputs=validation_md)

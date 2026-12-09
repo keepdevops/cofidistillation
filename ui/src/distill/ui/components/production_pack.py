@@ -155,7 +155,8 @@ class ProductionPack:
                 from distill.ui.tabs.swarm_utils import detect_artifacts_summary
                 _, paths = detect_artifacts_summary()
                 return gr.update(value=paths[0] if paths else "")
-            except Exception:
+            except Exception as exc:
+                logger.warning("do_scan: %s: %s", type(exc).__name__, exc)
                 return gr.update()
 
         def do_build(path, prompt, vp, lp):

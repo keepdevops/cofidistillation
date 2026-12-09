@@ -1,9 +1,12 @@
 """Standalone helpers: build experiment log entries and collect metrics from output dirs."""
 from __future__ import annotations
 
+import logging
 import json
 from datetime import datetime, timezone
 from pathlib import Path
+
+logger = logging.getLogger(__name__)
 
 
 def make_run_id(output_dir: str) -> str:
@@ -55,7 +58,8 @@ def collect_metrics(output_dir: str) -> dict:
             for line in f:
                 try:
                     row = json.loads(line)
-                except json.JSONDecodeError:
+                except json.JSONDecodeError as exc:
+                    logger.warning("collect_metrics: %s: %s", type(exc).__name__, exc)
                     continue
                 for key in ("eval_loss", "eval_perplexity", "teacher_eval_perplexity",
                             "ppl_gap_pct", "quant_ppl_gap_pct"):
@@ -95,8 +99,8 @@ def collect_metrics(output_dir: str) -> dict:
             cat_dist = q.get("category_distribution", {})
             if "percentages" in cat_dist:
                 metrics["category_distribution"] = cat_dist["percentages"]
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("collect_metrics: %s: %s", type(exc).__name__, exc)
 
     bf = d / "benchmark_results.json"
     if bf.exists():
@@ -105,7 +109,7 @@ def collect_metrics(output_dir: str) -> dict:
                 b = json.load(f)
             if "wikitext2_perplexity" in b:
                 metrics["wikitext2_perplexity"] = b["wikitext2_perplexity"]
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("collect_metrics: %s: %s", type(exc).__name__, exc)
 
     return metrics

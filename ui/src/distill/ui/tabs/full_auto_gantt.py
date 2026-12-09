@@ -94,7 +94,8 @@ def build_tab() -> None:
                 gr.update(value=p.get("student", "")),
                 gr.update(value=p.get("backend", "mlx")),
             )
-        except Exception:
+        except Exception as exc:
+            logger.warning("on_preset_load: %s: %s", type(exc).__name__, exc)
             return gr.update(), gr.update(), gr.update()
 
     start_btn.click(
@@ -150,6 +151,7 @@ def _render_ray_panel() -> None:
             n_ok  = sum(1 for r in results if r.success)
             return f"✅ Sweep complete: {n_ok}/{len(results)} succeeded"
         except Exception as exc:
+            logger.warning("do_sweep: %s: %s", type(exc).__name__, exc)
             return f"❌ Sweep failed: {exc}"
 
     sweep_btn.click(
@@ -163,5 +165,6 @@ def _preset_names() -> list[str]:
     try:
         from distill.config.presets import preset_names
         return preset_names()
-    except Exception:
+    except Exception as exc:
+        logger.warning("_preset_names: %s: %s", type(exc).__name__, exc)
         return []

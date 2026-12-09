@@ -100,6 +100,6 @@ def estimate_onnx_size(model_path: str) -> str:
             params = 12 * hidden * hidden * layers + vocab * hidden
             size_gb = params * 4 / (1024 ** 3)
             return f"~{size_gb:.1f} GB (FP32)"
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("estimate_onnx_size: %s: %s", type(exc).__name__, exc)
     return "unknown"

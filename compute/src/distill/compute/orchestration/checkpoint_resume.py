@@ -64,8 +64,8 @@ def _parse_mlx_checkpoint(ckpt_dir: Path) -> CheckpointInfo | None:
             m = json.loads(metrics_file.read_text())
             step = int(m.get("step", 0))
             loss = float(m.get("loss", 0.0))
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("_parse_mlx_checkpoint: %s: %s", type(exc).__name__, exc)
     return CheckpointInfo(
         path=ckpt_dir, step=step, backend="mlx",
         loss=loss, is_resumable=True,

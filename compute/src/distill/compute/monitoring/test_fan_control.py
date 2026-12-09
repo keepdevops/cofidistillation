@@ -3,9 +3,12 @@
 Test and diagnose Macs Fan Control integration.
 """
 
+import logging
 import os
 import subprocess
 import sys
+
+logger = logging.getLogger(__name__)
 
 MFC_CLI = "/Applications/Macs Fan Control.app/Contents/MacOS/Macs Fan Control"
 
@@ -35,6 +38,7 @@ def check_mfc_running():
             print("  Launch it from Applications folder first!")
             return False
     except Exception as e:
+        logger.warning("check_mfc_running: %s: %s", type(e).__name__, e)
         print(f"✗ Could not check if app is running: {e}")
         return False
 
@@ -55,6 +59,7 @@ def test_cli_commands():
             print("✗ CLI --help failed:", result.stderr)
             return False
     except Exception as e:
+        logger.warning("test_cli_commands: %s: %s", type(e).__name__, e)
         print(f"✗ CLI command failed: {e}")
         return False
 
@@ -85,6 +90,7 @@ def test_cli_commands():
             print("✗ Failed to set RPM:", result.stderr)
             return False
     except Exception as e:
+        logger.warning("test_cli_commands: %s: %s", type(e).__name__, e)
         print(f"✗ RPM command failed: {e}")
         return False
 
@@ -120,6 +126,7 @@ def show_current_temps():
         else:
             print("  ✗ Could not read temps from mactop")
     except Exception as e:
+        logger.warning("show_current_temps: %s: %s", type(e).__name__, e)
         print(f"  ✗ Failed to get temps: {e}")
 
 def main():

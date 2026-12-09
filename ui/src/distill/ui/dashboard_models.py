@@ -9,6 +9,8 @@ from distill.compute.backends.universal_loader import UniversalModelLoader
 
 from .hf_cache import is_hf_model_dir, scan_hf_hub_cache
 
+logger = logging.getLogger(__name__)
+
 def select_and_load_model(path, model_state):
     """Load model into model_state using universal loader; return status string.
 
@@ -86,15 +88,16 @@ def _discover_all_models(runs_dir: str) -> list[tuple[str, str]]:
             d for d in root.rglob("*")
             if d.is_dir() and len(d.relative_to(root).parts) <= 3
         ]
-    except PermissionError:
-        pass
+    except PermissionError as exc:
+        logger.warning("_discover_all_models: %s: %s", type(exc).__name__, exc)
     candidates.sort(key=lambda p: p.stat().st_mtime if p.exists() else 0, reverse=True)
     for d in candidates:
         if is_hf_model_dir(d):
             try:
                 rel = d.relative_to(root)
                 label = str(rel) if str(rel) != "." else d.name
-            except ValueError:
+            except ValueError as exc:
+                logger.warning("_discover_all_models: %s: %s", type(exc).__name__, exc)
                 label = d.name
             _add(label, str(d))
 

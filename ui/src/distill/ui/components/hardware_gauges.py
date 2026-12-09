@@ -53,7 +53,8 @@ def build_gauges_html() -> str:
         cpu_pct = psutil.cpu_percent(interval=0.1)
         color = _color_for(cpu_pct, 70, 90)
         cards.append(_gauge_card("CPU", f"{cpu_pct:.0f}%", "utilisation", color, cpu_pct))
-    except Exception:
+    except Exception as exc:
+        logger.warning("build_gauges_html: %s: %s", type(exc).__name__, exc)
         cards.append(_gauge_card("CPU", "N/A", "", "#94a3b8"))
 
     try:
@@ -63,7 +64,8 @@ def build_gauges_html() -> str:
         pct = ram.percent
         color = _color_for(pct, 70, 90)
         cards.append(_gauge_card("RAM", f"{used_gb:.1f}GB", f"/ {total_gb:.0f}GB", color, pct))
-    except Exception:
+    except Exception as exc:
+        logger.warning("build_gauges_html: %s: %s", type(exc).__name__, exc)
         cards.append(_gauge_card("RAM", "N/A", "", "#94a3b8"))
 
     try:
@@ -72,7 +74,8 @@ def build_gauges_html() -> str:
         free_gb = disk.free / (1024 ** 3)
         color = _color_for(pct, 80, 95)
         cards.append(_gauge_card("Disk", f"{free_gb:.0f}GB", "free", color, pct))
-    except Exception:
+    except Exception as exc:
+        logger.warning("build_gauges_html: %s: %s", type(exc).__name__, exc)
         cards.append(_gauge_card("Disk", "N/A", "", "#94a3b8"))
 
     try:
@@ -90,8 +93,8 @@ def build_gauges_html() -> str:
                 "Power", f"{snap.total_power:.0f}W", "total draw",
                 "#6366f1",
             ))
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("build_gauges_html: %s: %s", type(exc).__name__, exc)
 
     row = (
         '<div style="display:flex;flex-wrap:wrap;gap:0.6rem;margin-bottom:0.75rem">'

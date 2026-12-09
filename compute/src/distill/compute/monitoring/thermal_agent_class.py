@@ -117,7 +117,8 @@ class ThermalAgent:
             content = json.loads(pause_path.read_text())
             if content.get("agent") != "thermal_agent":
                 return
-        except (json.JSONDecodeError, OSError):
+        except (json.JSONDecodeError, OSError) as exc:
+            logger.warning("clear_pause_flag: %s: %s", type(exc).__name__, exc)
             return
         try:
             pause_path.unlink()
@@ -224,8 +225,8 @@ class ThermalAgent:
                 if content.get("agent") == "thermal_agent":
                     pause_path.unlink()
                     logger.info("Cleared thermal pause flag: %s", job_dir.name)
-            except (json.JSONDecodeError, OSError, FileNotFoundError):
-                pass
+            except (json.JSONDecodeError, OSError, FileNotFoundError) as exc:
+                logger.warning("shutdown: %s: %s", type(exc).__name__, exc)
         if self.log_file:
             self._log_event("agent_stopped", {})
         logger.info("Thermal agent stopped")

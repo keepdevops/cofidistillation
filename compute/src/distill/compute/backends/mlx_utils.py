@@ -23,7 +23,8 @@ def is_mlx_available() -> bool:
         import mlx.core  # noqa: F401
         from mlx_lm import load  # noqa: F401
         return True
-    except ImportError:
+    except ImportError as exc:
+        logger.info("is_mlx_available: optional import unavailable: %s", exc)
         return False
 
 

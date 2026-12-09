@@ -40,7 +40,8 @@ def run_orpo(
     from peft import LoraConfig, get_peft_model, TaskType
     try:
         from trl import ORPOTrainer, ORPOConfig  # type: ignore[import]
-    except ImportError:
+    except ImportError as exc:
+        logger.info("run_orpo: optional import unavailable: %s", exc)
         return {"output_path": "", "error": "trl>=0.15 required for ORPOTrainer"}
 
     out = Path(output_dir)
@@ -131,7 +132,8 @@ def run_simpo(
     from peft import LoraConfig, get_peft_model, TaskType
     try:
         from trl import CPOTrainer, CPOConfig
-    except ImportError:
+    except ImportError as exc:
+        logger.info("run_simpo: optional import unavailable: %s", exc)
         return {"output_path": "", "error": "trl>=0.10 required for SimPO (via CPOTrainer)"}
 
     out = Path(output_dir)

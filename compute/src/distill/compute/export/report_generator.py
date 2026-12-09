@@ -90,8 +90,8 @@ def _load_trainer_state(output_dir: str) -> list[dict]:
         if p.exists():
             try:
                 return json.loads(p.read_text()).get("log_history", [])
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.warning("_load_trainer_state: %s: %s", type(exc).__name__, exc)
     return []
 
 
@@ -179,7 +179,8 @@ def _regression_section(metrics: dict[str, Any]) -> str:
             return ""
         md = format_regression_markdown(results)
         return f"<h2>Regression vs Previous Best</h2><pre>{md}</pre>"
-    except Exception:
+    except Exception as exc:
+        logger.warning("_regression_section: %s: %s", type(exc).__name__, exc)
         return ""
 
 

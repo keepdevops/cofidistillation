@@ -18,7 +18,8 @@ def _try_cpp_lora():
     try:
         import distill_cpp  # type: ignore[import]
         return distill_cpp.LoRAConfig, distill_cpp.LoRATrainingMetrics
-    except (ImportError, AttributeError):
+    except (ImportError, AttributeError) as exc:
+        logger.info("_try_cpp_lora: optional import unavailable: %s", exc)
         return None, None
 
 

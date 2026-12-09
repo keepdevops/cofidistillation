@@ -87,7 +87,8 @@ def main():
             import mlx.core  # noqa: F401
             from mlx_lm import load as _mlx_load_check  # noqa: F401
             backend = "mlx"
-        except ImportError:
+        except ImportError as exc:
+            LOG.info("main: optional import unavailable: %s", exc)
             if torch.backends.mps.is_available():
                 backend = "mps"
             elif torch.cuda.is_available():

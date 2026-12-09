@@ -1,6 +1,7 @@
 """Regex parsing, metrics extraction, progress bar HTML for the launch UI runner."""
 from __future__ import annotations
 
+import logging
 import re
 
 import pandas as pd
@@ -8,6 +9,8 @@ import pandas as pd
 from distill.compute.orchestration.subprocess_runner import parse_log_line
 
 from distill.ui.progress import parse_progress_from_log, progress_bar_html  # noqa: F401  (re-exported for launch.runner)
+
+logger = logging.getLogger(__name__)
 
 
 
@@ -25,7 +28,8 @@ def extract_metrics_from_lines(lines: list[str], loss_step_counter: int) -> tupl
             continue
         try:
             loss = float(loss_m.group(1))
-        except ValueError:
+        except ValueError as exc:
+            logger.warning("extract_metrics_from_lines: %s: %s", type(exc).__name__, exc)
             continue
 
         loss_step_counter += 1
@@ -42,8 +46,8 @@ def extract_metrics_from_lines(lines: list[str], loss_step_counter: int) -> tupl
         if grad_m:
             try:
                 entry["grad_norm"] = float(grad_m.group(1))
-            except ValueError:
-                pass
+            except ValueError as exc:
+                logger.warning("extract_metrics_from_lines: %s: %s", type(exc).__name__, exc)
         results.append(entry)
     return results, loss_step_counter
 

@@ -29,8 +29,8 @@ def _cuda_info() -> dict[str, Any]:
                 "vram_gb": props.total_memory / (1024 ** 3),
                 "count": torch.cuda.device_count(),
             }
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("_cuda_info: %s: %s", type(exc).__name__, exc)
     return {"available": False, "name": "", "vram_gb": 0.0, "count": 0}
 
 
@@ -41,8 +41,8 @@ def _mps_info() -> dict[str, Any]:
             import psutil
             ram_gb = psutil.virtual_memory().total / (1024 ** 3)
             return {"available": True, "ram_gb": ram_gb}
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("_mps_info: %s: %s", type(exc).__name__, exc)
     return {"available": False, "ram_gb": 0.0}
 
 

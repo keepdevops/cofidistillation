@@ -4,6 +4,9 @@ Importing this package succeeds even when the C++ module has not been compiled.
 Use ``distill.compute.cpp.is_available()`` to check at runtime.
 """
 from __future__ import annotations
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 def is_available() -> bool:
@@ -12,7 +15,8 @@ def is_available() -> bool:
         import importlib
         importlib.import_module("distill_cpp")
         return True
-    except ImportError:
+    except ImportError as exc:
+        logger.info("is_available: optional import unavailable: %s", exc)
         return False
 
 
@@ -21,5 +25,6 @@ def get_module():
     try:
         import importlib
         return importlib.import_module("distill_cpp")
-    except ImportError:
+    except ImportError as exc:
+        logger.info("get_module: optional import unavailable: %s", exc)
         return None

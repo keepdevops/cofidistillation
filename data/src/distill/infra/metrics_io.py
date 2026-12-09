@@ -66,7 +66,8 @@ def load_metrics(output_dir: str | Path):
                         continue
                     try:
                         entry = json.loads(line)
-                    except json.JSONDecodeError:
+                    except json.JSONDecodeError as exc:
+                        logger.warning("load_metrics: %s: %s", type(exc).__name__, exc)
                         continue
                     step = entry.get("step")
                     if step is None:

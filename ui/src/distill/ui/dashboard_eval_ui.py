@@ -1,6 +1,7 @@
 """Gradio eval accordion UI for the distillation dashboard."""
 from __future__ import annotations
 
+import logging
 import os
 from pathlib import Path
 
@@ -11,6 +12,8 @@ from distill.compute.backends.mlx_utils import is_mlx_available, load_mlx_model,
 from distill.compute.backends.universal_loader import UniversalModelLoader
 from distill.compute.eval.quality_metrics import diversity_metrics
 from .dashboard_models import select_and_load_model, _discover_all_models
+
+logger = logging.getLogger(__name__)
 
 def build_eval_ui(runs_dir, model_state):
     _discovered = _discover_all_models(runs_dir)
@@ -45,6 +48,7 @@ def build_eval_ui(runs_dir, model_state):
             )
             return text, metrics_str
         except Exception as e:
+            logger.warning("generate: %s: %s", type(e).__name__, e)
             return f"Generation error: {str(e)}", ""
 
     def load_judge(judge_path):

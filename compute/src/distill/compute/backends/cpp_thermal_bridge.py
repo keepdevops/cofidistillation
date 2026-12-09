@@ -17,7 +17,8 @@ def _try_cpp():
     try:
         import distill_cpp  # type: ignore[import]
         return distill_cpp.ThermalReading, distill_cpp.HardwareProfile
-    except ImportError:
+    except ImportError as exc:
+        logger.info("_try_cpp: optional import unavailable: %s", exc)
         return None, None
 
 

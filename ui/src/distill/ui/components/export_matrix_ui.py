@@ -26,7 +26,8 @@ def _detect_platform() -> str:
         import torch
         if torch.backends.mps.is_available():  return "mps"
         if torch.cuda.is_available():           return "cuda"
-    except ImportError:
+    except ImportError as exc:
+        logger.info("_detect_platform: optional import unavailable: %s", exc)
         import platform
         if platform.machine() == "arm64":
             return "mps"

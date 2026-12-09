@@ -159,6 +159,7 @@ def main():
             student = torch.compile(student, mode="reduce-overhead")
             teacher = torch.compile(teacher, mode="reduce-overhead")
         except Exception as e:
+            LOG.warning("main: %s: %s", type(e).__name__, e)
             print(f"⚠ torch.compile() failed: {e}")
             print("  Continuing without compilation (still works, just slower)")
     elif device.type == "mps":

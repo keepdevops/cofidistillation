@@ -64,8 +64,8 @@ def score_toxicity(text: str) -> tuple[float, str]:
         results = Detoxify("original").predict(text)
         score = float(results.get("toxicity", 0.0))
         return score, "detoxify"
-    except ImportError:
-        pass
+    except ImportError as exc:
+        logger.info("score_toxicity: optional import unavailable: %s", exc)
 
     lower = text.lower()
     toxic_words = [

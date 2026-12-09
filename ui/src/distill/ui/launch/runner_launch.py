@@ -1,11 +1,14 @@
 """High-level launch helpers for the Gradio launch UI."""
 from __future__ import annotations
 
+import logging
 import json
 import sys
 from pathlib import Path
 
 from distill.infra.paths import project_dir
+
+logger = logging.getLogger(__name__)
 
 PROJECT_DIR = project_dir()
 PYTHON = sys.executable
@@ -121,6 +124,7 @@ def save_custom_domain(domain_id, label, description, system_prompts_text,
 
         return f"Saved domain '{domain_id}' to configs/domain_prompts.json  ({len(prompts)} system prompts)."
     except Exception as e:
+        logger.warning("save_custom_domain: %s: %s", type(e).__name__, e)
         return f"Error saving domain: {e}"
 
 

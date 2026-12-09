@@ -34,7 +34,8 @@ def _is_gradio_running() -> bool:
     try:
         import gradio as gr
         return gr.utils.get_space() is not None or True
-    except Exception:
+    except Exception as exc:
+        logger.warning("_is_gradio_running: %s: %s", type(exc).__name__, exc)
         return False
 
 

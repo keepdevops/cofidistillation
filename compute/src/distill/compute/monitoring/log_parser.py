@@ -44,8 +44,8 @@ def parse_line(line: str) -> dict[str, Any] | None:
                 "epoch":         float(d.get("epoch", 0.0)),
                 "source":        "hf_trainer",
             }
-        except (json.JSONDecodeError, ValueError):
-            pass
+        except (json.JSONDecodeError, ValueError) as exc:
+            logger.warning("parse_line: %s: %s", type(exc).__name__, exc)
 
     m = _MLX_LINE_RE.search(line)
     if m:

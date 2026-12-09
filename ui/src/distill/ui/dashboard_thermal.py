@@ -39,14 +39,16 @@ def _parse_mactop(stdout: str) -> dict:
 def _fmt_t(v):
     try:
         return f"{float(v):.1f}°C"
-    except (TypeError, ValueError):
+    except (TypeError, ValueError) as exc:
+        logger.warning("_fmt_t: %s: %s", type(exc).__name__, exc)
         return str(v)
 
 
 def _fmt_w(v):
     try:
         return f"{float(v):.1f} W"
-    except (TypeError, ValueError):
+    except (TypeError, ValueError) as exc:
+        logger.warning("_fmt_w: %s: %s", type(exc).__name__, exc)
         return str(v)
 
 

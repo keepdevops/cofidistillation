@@ -1,12 +1,15 @@
 """Discover teachers, students, and datasets from local caches."""
 from __future__ import annotations
 
+import logging
 import os
 from pathlib import Path
 
 from distill.config.presets import KNOWN_DATASETS, KNOWN_STUDENTS, KNOWN_TEACHERS
 from distill.infra.paths import project_dir, scripts_dir
 from distill.ui.hf_cache import is_hf_model_dir, scan_hf_hub_cache
+
+logger = logging.getLogger(__name__)
 
 PROJECT_DIR = project_dir()
 SCRIPTS_DIR = scripts_dir()
@@ -22,8 +25,8 @@ def _scan_datasets_cache(cache_root: Path) -> list[str]:
                 continue
             label = entry.name[len("datasets--"):].replace("--", "/", 1)
             results.append(label)
-    except PermissionError:
-        pass
+    except PermissionError as exc:
+        logger.warning("_scan_datasets_cache: %s: %s", type(exc).__name__, exc)
     return results
 
 
@@ -49,8 +52,8 @@ def _scan_local_checkpoints(search_root: Path, _max_depth: int = 5) -> list[str]
             parent = d.parent
             if is_hf_model_dir(parent):
                 results.append(str(parent))
-    except (PermissionError, OSError):
-        pass
+    except (PermissionError, OSError) as exc:
+        logger.warning("_scan_local_checkpoints: %s: %s", type(exc).__name__, exc)
     return results
 
 
@@ -121,8 +124,8 @@ def discover_output_dirs() -> list[str]:
         for d in sorted(PROJECT_DIR.iterdir(), key=lambda p: p.stat().st_mtime, reverse=True):
             if d.is_dir() and not d.name.startswith(".") and d.name != "scripts":
                 result.append(str(d))
-    except OSError:
-        pass
+    except OSError as exc:
+        logger.warning("discover_output_dirs: %s: %s", type(exc).__name__, exc)
     default = str(PROJECT_DIR / "distilled-minillm")
     if default not in result:
         result.insert(0, default)

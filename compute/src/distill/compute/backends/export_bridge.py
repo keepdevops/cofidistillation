@@ -22,7 +22,8 @@ def _try_cpp_export():
             distill_cpp.ExportResult,
             distill_cpp.ExportManifest,
         )
-    except (ImportError, AttributeError):
+    except (ImportError, AttributeError) as exc:
+        logger.info("_try_cpp_export: optional import unavailable: %s", exc)
         return None, None, None
 
 

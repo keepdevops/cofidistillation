@@ -106,8 +106,8 @@ def _read_output_metrics(output_dir: str) -> dict[str, Any]:
         if p.exists():
             try:
                 return json.loads(p.read_text())
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.warning("_read_output_metrics: %s: %s", type(exc).__name__, exc)
     return {}
 
 

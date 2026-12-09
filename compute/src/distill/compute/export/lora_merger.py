@@ -71,8 +71,8 @@ def merge_lora_into_base(
             torch.mps.empty_cache()
         elif torch.cuda.is_available():
             torch.cuda.empty_cache()
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("merge_lora_into_base: %s: %s", type(exc).__name__, exc)
 
     logger.info("Merge complete: %s", out)
     return out

@@ -85,7 +85,8 @@ def build_tab() -> None:
     try:
         from distill.ui.tabs.hardware_charts import render_thermal_chart
         render_thermal_chart()
-    except ImportError:
+    except ImportError as exc:
+        logger.info("build_tab: optional import unavailable: %s", exc)
         gr.Markdown("*Install plotly for thermal time-series charts.*")
 
     with gr.Row():
@@ -121,4 +122,5 @@ def _render_recommended_config() -> None:
             )
         gr.Markdown(rec)
     except Exception as exc:
+        logger.warning("_render_recommended_config: %s: %s", type(exc).__name__, exc)
         gr.Markdown(f"*Could not generate recommendation: {exc}*")

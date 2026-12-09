@@ -17,6 +17,7 @@ Run: python distill/ui/examples/demo_flow.py
 """
 from __future__ import annotations
 
+import logging
 from distill.infra.paths import project_dir
 import json
 import os
@@ -24,6 +25,8 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+
+logger = logging.getLogger(__name__)
 
 os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
 sys.path.insert(0, str(project_dir()))
@@ -39,6 +42,7 @@ def step(name: str, fn) -> None:
         _results.append((name, True, str(detail)))
         print(f"  {_PASS} {name}{': ' + str(detail)[:80] if detail else ''}")
     except Exception as exc:
+        logger.warning("step: %s: %s", type(exc).__name__, exc)
         _results.append((name, False, str(exc)))
         print(f"  {_FAIL} {name}: {exc}")
 

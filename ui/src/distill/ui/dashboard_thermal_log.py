@@ -6,6 +6,7 @@ import logging
 from datetime import datetime
 from pathlib import Path
 
+import gradio as gr
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -13,14 +14,31 @@ import matplotlib.pyplot as plt
 logger = logging.getLogger(__name__)
 
 
+_TABLE_KEYS = ("cpu_temp_c", "gpu_temp_c", "soc_temp_c", "cpu_power_w", "gpu_power_w", "total_power_w")
+
+
+def _parse_table_line(line: str):
+    """Parse one row of the fixed-width table `services.sh monitor` writes."""
+    parts = line.split()
+    if len(parts) < 8 or not parts[0][:1].isdigit():
+        return None
+    row = {"time": f"{parts[0]} {parts[1]}"}
+    row.update(zip(_TABLE_KEYS, parts[2:8]))
+    return row
+
+
 def _parse_csv_rows(p: Path):
-    """Read CSV rows from thermal log, return (rows, has_temp)."""
+    """Read rows from a thermal log (CSV from temp_logger, or the table from services.sh), return (rows, has_temp)."""
     rows = []
     try:
         with open(p, newline="") as f:
-            reader = csv.DictReader(f)
-            for row in reader:
-                rows.append(row)
+            text = f.read()
+        if text.lstrip().startswith("time,"):
+            rows = list(csv.DictReader(text.splitlines()))
+        else:
+            rows = [r for r in map(_parse_table_line, text.splitlines()) if r]
+            if not rows and text.strip():
+                logger.error("load_thermal: %s is neither CSV nor the services.sh table format", p)
     except OSError as exc:
         logger.error("load_thermal OSError reading %s: %s", p, exc)
         return [], False
@@ -35,14 +53,18 @@ def _parse_series(rows, has_temp):
     def _f(v):
         try:
             return float(v)
-        except (TypeError, ValueError):
+        except (TypeError, ValueError) as exc:
+            logger.warning("_f: %s: %s", type(exc).__name__, exc)
             return float("nan")
 
     times, cpu_t, gpu_t, soc_t, cpu_w, gpu_w, tot_w = [], [], [], [], [], [], []
+    skipped = 0
     for row in rows:
         try:
             t = datetime.strptime(row["time"].strip(), "%Y-%m-%d %H:%M:%S")
-        except (ValueError, KeyError):
+        except (ValueError, KeyError) as exc:
+            logger.debug("_parse_series: bad row %r: %s: %s", row, type(exc).__name__, exc)
+            skipped += 1
             continue
         times.append(t)
         if has_temp:
@@ -52,6 +74,8 @@ def _parse_series(rows, has_temp):
             cpu_w.append(_f(row.get("cpu_power_w", "")))
             gpu_w.append(_f(row.get("gpu_power_w", "")))
             tot_w.append(_f(row.get("total_power_w", "")))
+    if skipped:
+        logger.warning("_parse_series: skipped %d of %d rows with a missing or malformed 'time'", skipped, len(rows))
     return times, cpu_t, gpu_t, soc_t, cpu_w, gpu_w, tot_w
 
 
@@ -81,15 +105,21 @@ def _render_figure(p: Path, has_temp, times, cpu_t, gpu_t, soc_t, cpu_w, gpu_w, 
     return fig
 
 
+def _no_plot(message: str):
+    logger.warning("load_thermal: %s", message)
+    gr.Warning(message)
+    return None
+
+
 def load_thermal(log_path):
-    """Parse a thermal CSV log and return a matplotlib figure, or None."""
+    """Parse a thermal log and return a matplotlib figure, or None (with a warning shown to the user)."""
     p = Path(log_path)
     if not p.exists():
-        return None
+        return _no_plot(f"Thermal log not found: {p}")
     rows, has_temp = _parse_csv_rows(p)
     if not rows:
-        return None
+        return _no_plot(f"No thermal readings in {p.name}")
     times, cpu_t, gpu_t, soc_t, cpu_w, gpu_w, tot_w = _parse_series(rows, has_temp)
     if not times:
-        return None
+        return _no_plot(f"No rows in {p.name} had a valid time")
     return _render_figure(p, has_temp, times, cpu_t, gpu_t, soc_t, cpu_w, gpu_w, tot_w)

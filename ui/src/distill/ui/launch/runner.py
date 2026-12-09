@@ -1,6 +1,7 @@
 """Subprocess launches, log streaming, and training progress."""
 from __future__ import annotations
 
+import logging
 import json
 import os
 import queue
@@ -37,6 +38,8 @@ from .runner_launch import (
     build_eval_benchmark_cmd,
 )
 
+logger = logging.getLogger(__name__)
+
 PROJECT_DIR = project_dir()
 SCRIPTS_DIR = scripts_dir()
 PYTHON = sys.executable
@@ -56,16 +59,16 @@ def _stream_output(proc: subprocess.Popen) -> None:
             try:
                 _run_log_fh.write(line)
                 _run_log_fh.flush()
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.warning("_stream_output: %s: %s", type(exc).__name__, exc)
         if _run_json_fh:
             entry = _parse_line_to_json(line.rstrip())
             if entry:
                 try:
                     _run_json_fh.write(json.dumps(entry) + "\n")
                     _run_json_fh.flush()
-                except Exception:
-                    pass
+                except Exception as exc:
+                    logger.warning("_stream_output: %s: %s", type(exc).__name__, exc)
     proc.wait()
     exit_line = f"\n[Process exited with code {proc.returncode}]\n"
     _log_queue.put(exit_line)
@@ -74,13 +77,13 @@ def _stream_output(proc: subprocess.Popen) -> None:
             _run_log_fh.write(exit_line)
             _run_log_fh.flush()
             _run_log_fh.close()
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("_stream_output: %s: %s", type(exc).__name__, exc)
     if _run_json_fh:
         try:
             _run_json_fh.close()
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("_stream_output: %s: %s", type(exc).__name__, exc)
 
 
 def _seed_loss_history_from_dir(output_dir: str | Path) -> list[dict]:
@@ -88,7 +91,8 @@ def _seed_loss_history_from_dir(output_dir: str | Path) -> list[dict]:
     from distill.infra.metrics_io import load_metrics
     try:
         rows = load_metrics(output_dir)
-    except Exception:
+    except Exception as exc:
+        logger.warning("_seed_loss_history_from_dir: %s: %s", type(exc).__name__, exc)
         return []
     result = []
     for row in rows:
@@ -120,8 +124,8 @@ def _start_proc(cmd: list[str]) -> tuple[str, str]:
         if _fh:
             try:
                 _fh.close()
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.warning("_start_proc: %s: %s", type(exc).__name__, exc)
     _run_log_fh = _run_json_fh = None
     env = os.environ.copy()
     env["KMP_DUPLICATE_LIB_OK"] = "TRUE"
@@ -146,6 +150,7 @@ def _ep_start_proc(cmd: list[str], label: str = "expert") -> tuple[str, str]:
         _run_log_fh  = open(log_path,  "w", buffering=1)
         _run_json_fh = open(json_path, "w", buffering=1)
     except OSError as e:
+        logger.warning("_ep_start_proc: %s: %s", type(e).__name__, e)
         _run_log_fh = _run_json_fh = None
         return f"Could not open log files: {e}", _run_status()
     msg, status = _start_proc(cmd)
@@ -193,8 +198,8 @@ def poll_logs(current_log: str):
     try:
         while True:
             lines.append(_log_queue.get_nowait())
-    except queue.Empty:
-        pass
+    except queue.Empty as exc:
+        logger.debug("poll_logs: queue empty")
     new_metrics, _loss_step_counter = _extract_metrics_from_lines_fn(lines, _loss_step_counter)
     if new_metrics:
         _loss_history.extend(new_metrics)

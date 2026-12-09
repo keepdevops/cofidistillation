@@ -121,8 +121,8 @@ def detect_hardware() -> dict:
                 vram_gb = torch.cuda.get_device_properties(0).total_memory / (1024 ** 3)
                 device_label = f"{gpu_name} ({vram_gb:.0f}GB VRAM)"
                 backend_hint = "unsloth" if vram_gb >= 16 else "sft"
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("detect_hardware: %s: %s", type(exc).__name__, exc)
 
     return {
         "device": device_label,

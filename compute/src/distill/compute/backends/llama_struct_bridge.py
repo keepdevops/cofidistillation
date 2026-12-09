@@ -32,7 +32,8 @@ def _try_cpp():
     try:
         import distill_cpp  # type: ignore[import]
         return distill_cpp.QuantConfig, distill_cpp.ModelMetrics
-    except ImportError:
+    except ImportError as exc:
+        logger.info("_try_cpp: optional import unavailable: %s", exc)
         return None, None
 
 
@@ -100,8 +101,8 @@ def compare_metrics(a: dict[str, Any], b: dict[str, Any]) -> dict[str, str]:
                 m.quality_score = float(d.get("quality_score", 0.0))
             winner = "a" if ma.is_better_than(mb) else "b"
             return {"overall": winner}
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("compare_metrics: %s: %s", type(exc).__name__, exc)
 
     result: dict[str, str] = {}
     for key, lower_better in [("perplexity", True), ("quality_score", False),

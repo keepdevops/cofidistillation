@@ -39,13 +39,13 @@ def _free_memory() -> None:
             torch.cuda.synchronize()
         if torch.backends.mps.is_available():
             torch.mps.empty_cache()
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("_free_memory: %s: %s", type(exc).__name__, exc)
     try:
         import mlx.core as mx
         mx.clear_cache()
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("_free_memory: %s: %s", type(exc).__name__, exc)
 
 
 def with_oom_recovery(

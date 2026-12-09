@@ -187,7 +187,8 @@ def main():
             else:
                 print(f"{ts:<20}  [failed to read metrics]")
             time.sleep(args.interval)
-    except KeyboardInterrupt:
+    except KeyboardInterrupt as exc:
+        logger.warning("main: %s: %s", type(exc).__name__, exc)
         if fan_control and _last_rpm is not None:
             subprocess.run([MFC_CLI, "--set-auto"], capture_output=True, timeout=5)
         print("\nStopped.")

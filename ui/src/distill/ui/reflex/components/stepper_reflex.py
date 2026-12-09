@@ -5,12 +5,16 @@ Falls back to a static HTML version when Reflex is not installed.
 """
 from __future__ import annotations
 
+import logging
 from typing import Any
+
+logger = logging.getLogger(__name__)
 
 try:
     import reflex as rx  # type: ignore[import]
     _HAS_REFLEX = True
-except ImportError:
+except ImportError as exc:
+    logging.getLogger(__name__).info("<module>: optional import unavailable: %s", exc)
     _HAS_REFLEX = False
 
 PIPELINE_STEPS = [
@@ -41,8 +45,8 @@ def _step_status(step_id: str, active_phase: str) -> str:
             return "done"
         if step_idx == active_idx:
             return "active"
-    except ValueError:
-        pass
+    except ValueError as exc:
+        logger.warning("_step_status: %s: %s", type(exc).__name__, exc)
     return "pending"
 
 

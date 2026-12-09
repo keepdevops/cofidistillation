@@ -17,7 +17,8 @@ def _try_cpp():
     try:
         import distill_cpp  # type: ignore[import]
         return distill_cpp.TrainingStepMetrics, distill_cpp.MetricsHistory
-    except ImportError:
+    except ImportError as exc:
+        logger.info("_try_cpp: optional import unavailable: %s", exc)
         return None, None
 
 
@@ -102,8 +103,8 @@ class MetricsAdapter:
         if self._cpp_history is not None:
             try:
                 return self._cpp_history.smoothed_loss(window)
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.warning("smoothed_loss: %s: %s", type(exc).__name__, exc)
         loss = self._py_loss
         if not loss:
             return 0.0
@@ -114,8 +115,8 @@ class MetricsAdapter:
         if self._cpp_history is not None:
             try:
                 self._cpp_history.clear()
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.warning("clear: %s: %s", type(exc).__name__, exc)
         self._py_steps.clear(); self._py_loss.clear()
         self._py_lr.clear();    self._py_grad.clear()
 
@@ -123,8 +124,8 @@ class MetricsAdapter:
         if self._cpp_history is not None:
             try:
                 return len(self._cpp_history)
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.warning("__len__: %s: %s", type(exc).__name__, exc)
         return len(self._py_steps)
 
     @property
