@@ -29,7 +29,6 @@ def build_tab_eval(teachers, students, datasets, out_dirs,
             "Leave Checkpoint blank to eval the final merged model."
         )
 
-        # Shared eval inputs
         with gr.Row():
             eval_output_dir = gr.Dropdown(
                 choices=out_dirs,
@@ -67,7 +66,6 @@ def build_tab_eval(teachers, students, datasets, out_dirs,
 
         gr.Markdown("---")
 
-        # Perplexity eval
         gr.Markdown("### Perplexity Eval  (`run_eval.py`)")
         gr.Markdown(
             "Computes cross-entropy loss and perplexity on the validation split. "
@@ -95,7 +93,6 @@ def build_tab_eval(teachers, students, datasets, out_dirs,
 
         gr.Markdown("---")
 
-        # Quality eval
         gr.Markdown("### Quality Eval  (`eval_quality.py`)")
         gr.Markdown(
             "Samples prompts, generates student responses, computes distinct-1/2 diversity "
@@ -120,7 +117,6 @@ def build_tab_eval(teachers, students, datasets, out_dirs,
 
         gr.Markdown("---")
 
-        # WikiText-2 benchmark
         gr.Markdown("### WikiText-2 Benchmark  (`run_benchmarks.py`)")
         gr.Markdown(
             "Evaluates perplexity on WikiText-2-raw-v1 test split. "

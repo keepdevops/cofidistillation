@@ -8,7 +8,6 @@ from __future__ import annotations
 import gradio as gr
 
 
-# ── Spinner ────────────────────────────────────────────────────────────────────
 
 _SPINNER_CSS = """
 <style>
@@ -118,7 +117,6 @@ def stage_badge_html(stage: str, status: str) -> str:
     return f'<span class="pill {css}">{icon} {stage}</span>'
 
 
-# ── Gradio component helpers ───────────────────────────────────────────────────
 
 def render_loading_state(message: str = "Processing...") -> gr.HTML:
     """Render a loading spinner HTML component."""

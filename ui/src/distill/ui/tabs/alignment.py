@@ -29,7 +29,6 @@ def build_tab() -> None:
         "to improve instruction-following, reduce hallucination, and match tone."
     )
 
-    # ── Method selector ───────────────────────────────────────────────────
     gr.Markdown("### 1. Alignment Method")
     with gr.Row():
         method_dd = gr.Dropdown(
@@ -44,7 +43,6 @@ def build_tab() -> None:
         inputs=method_dd, outputs=method_info,
     )
 
-    # ── Model selection ───────────────────────────────────────────────────
     gr.Markdown("### 2. Source Model")
     with gr.Row():
         model_path = gr.Textbox(
@@ -57,7 +55,6 @@ def build_tab() -> None:
     checkpoint_md = gr.Markdown("*Click Scan to detect available checkpoints.*")
     scan_btn.click(fn=_scan_checkpoints, inputs=model_path, outputs=checkpoint_md)
 
-    # ── Preference dataset ────────────────────────────────────────────────
     gr.Markdown("### 3. Preference Dataset")
     with gr.Row():
         dataset_src = gr.Radio(
@@ -83,14 +80,12 @@ def build_tab() -> None:
     dataset_src.change(fn=on_source_change, inputs=dataset_src,
                        outputs=[dataset_path, dataset_path])
 
-    # ── Safety preview ────────────────────────────────────────────────────
     with gr.Accordion("🛡 Safety Filter Preview", open=False):
         safety_btn = gr.Button("Run Safety Check", variant="secondary")
         safety_md  = gr.Markdown("*Click to preview safety filter results.*")
         safety_btn.click(fn=lambda dp: _safety_preview(dp),
                          inputs=dataset_path, outputs=safety_md)
 
-    # ── Hyperparameters ───────────────────────────────────────────────────
     gr.Markdown("### 4. Hyperparameters")
     with gr.Row():
         beta    = gr.Slider(0.01, 0.5, value=0.1, step=0.01, label="β (KL coeff / lambda)")
@@ -105,7 +100,6 @@ def build_tab() -> None:
         label="Output Directory", value="outputs/aligned",
     )
 
-    # ── Launch controls ───────────────────────────────────────────────────
     gr.Markdown("### 5. Train")
     with gr.Row():
         start_btn  = gr.Button("▶ Start Alignment", variant="primary")
@@ -114,12 +108,10 @@ def build_tab() -> None:
     progress_md = gr.Markdown("")
     result_json = gr.JSON(label="Results", visible=False)
 
-    # ── CLI mirror ────────────────────────────────────────────────────────
     from distill.ui.components.cli_mirror import CliMirror
     mirror = CliMirror("Equivalent CLI")
     cli_box = mirror.render()
 
-    # ── Events ────────────────────────────────────────────────────────────
     def do_train(method, model, dataset, out_dir, b, l, e, bs, ga, lr_val):
         cmd = (
             f"python -m distill.compute.training.backends.{'dpo' if method == 'DPO' else 'orpo'} \\\n"

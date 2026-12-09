@@ -23,7 +23,6 @@ EXPORT_FORMATS = [
     "ONNX",
 ]
 
-# Well-known output locations to scan for trained artifacts
 _SCAN_ROOTS = [
     Path("/Users/Shared/llama/models"),
     Path.home() / "distilled",
@@ -55,7 +54,6 @@ def detect_artifacts_summary() -> tuple[str, list[str]]:
     except ImportError:
         pass
 
-    # Fallback: simple filesystem scan
     found: list[str] = []
     for root in _SCAN_ROOTS:
         if not root.exists():

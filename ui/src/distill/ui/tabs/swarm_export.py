@@ -28,12 +28,10 @@ def build_tab() -> None:
         "for any supported inference backend or swarm runtime."
     )
 
-    # ── Artifact detection ────────────────────────────────────────────────
     gr.Markdown("### 1. Detected Artifacts")
     artifacts_md = gr.Markdown("*Click Scan to detect trained models.*")
     scan_btn = gr.Button("🔍 Scan for Artifacts", variant="primary")
 
-    # ── Export format matrix ──────────────────────────────────────────────
     gr.Markdown("### 2. Export Format Matrix")
     with gr.Row():
         format_cb = gr.CheckboxGroup(
@@ -42,7 +40,6 @@ def build_tab() -> None:
             label="Target Formats",
         )
 
-    # ── Swarm config options ──────────────────────────────────────────────
     gr.Markdown("### 3. Swarm Config Options")
     with gr.Row():
         model_path_dd = gr.Dropdown(
@@ -64,7 +61,6 @@ def build_tab() -> None:
             value="/Users/Shared/llama/models",
         )
 
-    # ── Generate ──────────────────────────────────────────────────────────
     gr.Markdown("### 4. Generate & Download")
     with gr.Row():
         generate_btn = gr.Button("⚡ Generate Configs", variant="primary")
@@ -74,12 +70,10 @@ def build_tab() -> None:
     download_file = gr.File(label="Download Config ZIP", visible=False)
     status_md = gr.Markdown("")
 
-    # ── CLI mirror ────────────────────────────────────────────────────────
     from distill.ui.components.cli_mirror import CliMirror
     mirror = CliMirror("Equivalent Export CLI")
     mirror.render()
 
-    # ── Event wiring ──────────────────────────────────────────────────────
     def do_scan():
         summary, paths = detect_artifacts_summary()
         return gr.update(value=summary), gr.update(choices=paths, value=paths[0] if paths else "")

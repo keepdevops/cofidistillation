@@ -30,7 +30,6 @@ def build_export_tab(path: str) -> dict:
         placeholder="/path/to/distilled-model",
     )
 
-    # ── GGUF Export ───────────────────────────────────────────────────────────
     with gr.Accordion("\U0001f916 GGUF Export (llama.cpp)", open=True):
         gr.Markdown(
             "Runs `scripts/export_student_gguf.sh <model_dir> [llama_cpp_dir]`. "
@@ -49,7 +48,6 @@ def build_export_tab(path: str) -> dict:
             elem_classes="output-box"
         )
 
-    # ── CoreML Export ─────────────────────────────────────────────────────────
     with gr.Accordion("\U0001f34f CoreML Export (Apple Neural Engine)", open=False):
         gr.Markdown(
             "Runs `python -m distill.compute.export.coreml --model_dir <path>`. "

@@ -1,0 +1,41 @@
+"""Find HuggingFace model snapshots in local caches, shared by both UIs."""
+from __future__ import annotations
+
+from pathlib import Path
+
+
+def is_hf_model_dir(d: Path) -> bool:
+    """Return True if d looks like a complete HuggingFace model directory."""
+    if not (d / "config.json").exists():
+        return False
+    return bool(
+        list(d.glob("*.safetensors"))
+        or list(d.glob("model*.bin"))
+        or (d / "pytorch_model.bin").exists()
+    )
+
+
+def scan_hf_hub_cache(hub_root: Path) -> list[tuple[str, str]]:
+    """Return (model id, snapshot path) for every model in an HF hub cache dir."""
+    results: list[tuple[str, str]] = []
+    if not hub_root.exists():
+        return results
+    try:
+        for entry in sorted(hub_root.iterdir()):
+            if not entry.is_dir() or not entry.name.startswith("models--"):
+                continue
+            label = entry.name[len("models--"):].replace("--", "/", 1)
+            snaps = entry / "snapshots"
+            if not snaps.exists():
+                continue
+            try:
+                for snap in sorted(snaps.iterdir(),
+                                   key=lambda p: p.stat().st_mtime, reverse=True):
+                    if snap.is_dir() and is_hf_model_dir(snap):
+                        results.append((label, str(snap)))
+                        break
+            except PermissionError:
+                continue
+    except PermissionError:
+        pass
+    return results

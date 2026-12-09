@@ -37,7 +37,6 @@ def build_batch_eval_tab(path: str) -> dict:
 
     cmp_widgets = build_compare_panel(path)
 
-    # ── Quality Eval ──────────────────────────────────────────────────────────
     with gr.Accordion("\U0001f4ca Quality Eval (diversity + judge)", open=True):
         gr.Markdown(
             "Samples prompts from validation split, generates responses, "
@@ -72,7 +71,6 @@ def build_batch_eval_tab(path: str) -> dict:
         umap_load_btn = gr.Button("🗺 Load UMAP (embedding_viz.json)", size="sm")
         umap_plot = gr.Plot(label="Embedding UMAP")
 
-    # ── Perplexity Eval ───────────────────────────────────────────────────────
     with gr.Accordion("\U0001f4c9 Perplexity Eval (validation loss)", open=False):
         gr.Markdown(
             "Computes cross-entropy loss and perplexity on the validation split."
@@ -94,7 +92,6 @@ def build_batch_eval_tab(path: str) -> dict:
         ppl_load_btn = gr.Button("📂 Load metrics.jsonl", size="sm")
         ppl_results = gr.JSON(label="Perplexity history (metrics.jsonl)")
 
-    # ── Benchmarks ────────────────────────────────────────────────────────────
     with gr.Accordion("\U0001f3c6 WikiText-2 Benchmarks", open=False):
         gr.Markdown(
             "Evaluates on WikiText-2-raw-v1 test split and optionally compares "

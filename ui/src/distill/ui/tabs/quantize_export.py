@@ -22,14 +22,12 @@ def build_tab() -> None:
         "Hardware-incompatible formats (e.g., AWQ on Apple Silicon) are flagged automatically."
     )
 
-    # ── C++ acceleration status ───────────────────────────────────────────
     try:
         from distill.ui.components.cpp_stats import render_cpp_stats
         render_cpp_stats()
     except Exception:
         pass
 
-    # ── Source model selection ────────────────────────────────────────────
     gr.Markdown("### 1. Source Model")
     with gr.Row():
         scan_btn = gr.Button("🔍 Scan Artifacts", variant="secondary", scale=0)
@@ -44,7 +42,6 @@ def build_tab() -> None:
     )
     merge_cb.change(fn=lambda v: gr.update(visible=v), inputs=merge_cb, outputs=base_model_box)
 
-    # ── Format selection matrix ───────────────────────────────────────────
     gr.Markdown("### 2. Export Formats")
     format_cb = gr.CheckboxGroup(
         choices=EXPORT_FORMATS,
@@ -53,7 +50,6 @@ def build_tab() -> None:
     )
     _render_format_compatibility_table()
 
-    # ── Quantization settings ─────────────────────────────────────────────
     gr.Markdown("### 3. Quantization Settings")
     with gr.Row():
         quant_dd = gr.Dropdown(
@@ -63,13 +59,11 @@ def build_tab() -> None:
         output_dir = gr.Textbox(label="Output Directory",
                                 value="/Users/Shared/llama/models/exports")
 
-    # ── HF Hub options ────────────────────────────────────────────────────
     with gr.Accordion("HF Hub Push (Safetensors only)", open=False):
         hub_repo = gr.Textbox(label="Repo ID", placeholder="keepdevops/my-distilled-model")
         hub_token = gr.Textbox(label="HF Token (or set HF_TOKEN env var)",
                                type="password", placeholder="hf_...")
 
-    # ── Export controls ───────────────────────────────────────────────────
     gr.Markdown("### 4. Export")
     with gr.Row():
         export_btn    = gr.Button("⚡ Export Selected Formats", variant="primary")
@@ -80,12 +74,10 @@ def build_tab() -> None:
     results_json = gr.JSON(label="Export Results", visible=False)
     download     = gr.File(label="Download Production Pack", visible=False)
 
-    # ── CLI mirror ────────────────────────────────────────────────────────
     from distill.ui.components.cli_mirror import CliMirror
     mirror = CliMirror("Equivalent Export CLI")
     cli_box = mirror.render()
 
-    # ── Events ────────────────────────────────────────────────────────────
     def do_scan():
         _, paths = detect_artifacts_summary()
         return gr.update(choices=paths, value=paths[0] if paths else "")

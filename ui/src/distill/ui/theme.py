@@ -3,17 +3,16 @@ from __future__ import annotations
 
 import gradio as gr
 
-# ── Design tokens ────────────────────────────────────────────────────────────
-COLOR_PRIMARY = "#6366f1"       # indigo-500
-COLOR_PRIMARY_DARK = "#4f46e5"  # indigo-600
-COLOR_SUCCESS = "#22c55e"       # green-500
-COLOR_WARNING = "#f59e0b"       # amber-500
-COLOR_ERROR = "#ef4444"         # red-500
-COLOR_SURFACE = "#1e1e2e"       # dark surface
-COLOR_SURFACE_ALT = "#2a2a3e"   # slightly lighter surface
-COLOR_TEXT = "#e2e8f0"          # slate-200
-COLOR_TEXT_MUTED = "#94a3b8"    # slate-400
-COLOR_BORDER = "#374151"        # gray-700
+COLOR_PRIMARY = "#6366f1"
+COLOR_PRIMARY_DARK = "#4f46e5"
+COLOR_SUCCESS = "#22c55e"
+COLOR_WARNING = "#f59e0b"
+COLOR_ERROR = "#ef4444"
+COLOR_SURFACE = "#1e1e2e"
+COLOR_SURFACE_ALT = "#2a2a3e"
+COLOR_TEXT = "#e2e8f0"
+COLOR_TEXT_MUTED = "#94a3b8"
+COLOR_BORDER = "#374151"
 
 SPACING_SM = "0.5rem"
 SPACING_MD = "1rem"
@@ -21,7 +20,6 @@ SPACING_LG = "1.5rem"
 RADIUS = "0.5rem"
 FONT_MONO = "'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace"
 
-# ── Gradio Theme ─────────────────────────────────────────────────────────────
 
 def build_theme() -> gr.Theme:
     """Return a dark, professional Gradio theme."""
@@ -65,7 +63,6 @@ def build_theme() -> gr.Theme:
     )
 
 
-# ── Custom CSS ────────────────────────────────────────────────────────────────
 
 CUSTOM_CSS = f"""
 /* ── Global resets ──────────────────────────────────────────── */

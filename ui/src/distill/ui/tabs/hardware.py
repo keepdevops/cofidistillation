@@ -76,28 +76,23 @@ def build_tab() -> None:
         "The backend recommendation is auto-selected based on available compute."
     )
 
-    # ── Device profile ────────────────────────────────────────────────────
     gr.Markdown("### Device Profile")
     hw_card = gr.HTML(value=_hw_info_html)
 
-    # ── Live thermal gauges ───────────────────────────────────────────────
     gr.Markdown("### Live Thermal Status")
     thermal_card = gr.HTML(value=_thermal_html, every=10)
 
-    # ── Thermal time-series chart ─────────────────────────────────────────
     try:
         from distill.ui.tabs.hardware_charts import render_thermal_chart
         render_thermal_chart()
     except ImportError:
         gr.Markdown("*Install plotly for thermal time-series charts.*")
 
-    # ── Controls ──────────────────────────────────────────────────────────
     with gr.Row():
         refresh_btn = gr.Button("↻ Refresh Now", variant="secondary", scale=0)
         refresh_btn.click(fn=_hw_info_html,   outputs=hw_card)
         refresh_btn.click(fn=_thermal_html,   outputs=thermal_card)
 
-    # ── Recommended config preview ────────────────────────────────────────
     gr.Markdown("### Recommended Configuration")
     _render_recommended_config()
 

@@ -104,7 +104,6 @@ if _HAS_REFLEX:
         )
 
 else:
-    # Static fallback used in Gradio mode / when Reflex not installed
 
     def stepper_html(active_phase: str = "") -> str:
         """Return static HTML stepper for current pipeline phase."""
@@ -125,6 +124,5 @@ else:
             )
         return '<div style="min-width:180px">' + "".join(items) + "</div>"
 
-    # Stub so callers can always import stepper_reflex
     def stepper_reflex() -> Any:  # type: ignore[misc]
         return None

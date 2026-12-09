@@ -47,7 +47,6 @@ def main() -> int:
     print("\n🌭 Wow Sausage Maker — End-to-End Demo Flow")
     print("=" * 60)
 
-    # ── 1. Config schemas ─────────────────────────────────────────────
     print("\n[1/10] Config Schemas")
 
     def _lora_schema():
@@ -72,7 +71,6 @@ def main() -> int:
     step("TrainingConfig", _training_schema)
     step("from_preset",    _preset_schema)
 
-    # ── 2. Registry ───────────────────────────────────────────────────
     print("\n[2/10] Plugin Registry")
 
     def _registry_summary():
@@ -91,7 +89,6 @@ def main() -> int:
     step("Registry summary",         _registry_summary)
     step("Platform-filtered backends", _registry_platform_filter)
 
-    # ── 3. Event bus ──────────────────────────────────────────────────
     print("\n[3/10] Event Bus")
 
     def _event_bus():
@@ -107,7 +104,6 @@ def main() -> int:
 
     step("EventBus pub/sub", _event_bus)
 
-    # ── 4. LoRA bridge ────────────────────────────────────────────────
     print("\n[4/10] LoRA Bridge")
 
     def _lora_vram():
@@ -125,7 +121,6 @@ def main() -> int:
     step("VRAM estimation", _lora_vram)
     step("Dead layer detection", _lora_dead)
 
-    # ── 5. Export bridge ──────────────────────────────────────────────
     print("\n[5/10] Export Bridge")
 
     def _export_manifest():
@@ -140,7 +135,6 @@ def main() -> int:
 
     step("Export manifest", _export_manifest)
 
-    # ── 6. Production pack ────────────────────────────────────────────
     print("\n[6/10] Production Pack")
 
     def _prod_pack():
@@ -158,7 +152,6 @@ def main() -> int:
 
     step("Build ZIP pack", _prod_pack)
 
-    # ── 7. Data pipeline ──────────────────────────────────────────────
     print("\n[7/10] Data Pipeline")
 
     def _safety_filter():
@@ -179,7 +172,6 @@ def main() -> int:
     step("Safety filter", _safety_filter)
     step("Deduplication", _dedup)
 
-    # ── 8. Checkpoint resume ──────────────────────────────────────────
     print("\n[8/10] Checkpoint Resume")
 
     def _checkpoint_scan():
@@ -196,7 +188,6 @@ def main() -> int:
 
     step("Checkpoint detection", _checkpoint_scan)
 
-    # ── 9. Webhook dry-run ────────────────────────────────────────────
     print("\n[9/10] Webhook (dry-run)")
 
     def _webhook():
@@ -206,7 +197,6 @@ def main() -> int:
 
     step("Webhook notification", _webhook)
 
-    # ── 10. App build ─────────────────────────────────────────────────
     print("\n[10/10] Full App Build")
 
     def _app_build():
@@ -217,7 +207,6 @@ def main() -> int:
 
     step("build_app()", _app_build)
 
-    # ── Summary ───────────────────────────────────────────────────────
     passed = sum(1 for _, ok, _ in _results if ok)
     failed = sum(1 for _, ok, _ in _results if not ok)
     total  = len(_results)

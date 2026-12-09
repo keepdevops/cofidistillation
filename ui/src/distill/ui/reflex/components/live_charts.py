@@ -81,7 +81,6 @@ if _HAS_REFLEX:
         )
 
 else:
-    # Plotly fallback (used in Gradio mode and CI)
 
     def loss_chart_reflex() -> Any:  # type: ignore[misc]
         """Return a Plotly figure of the current loss series (Gradio mode)."""

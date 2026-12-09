@@ -11,10 +11,9 @@ from .dashboard_models import select_and_load_model, _diversity_metrics, _discov
 
 def build_eval_ui(runs_dir, model_state):
     _discovered = _discover_all_models(runs_dir)
-    # gr.Dropdown accepts (label, value) tuples
     model_choices = [(label, path) for label, path in _discovered] if _discovered else [("(no models found)", "")]
 
-    judge_state = [None, None, None]  # [judge_model, judge_tokenizer, backend]
+    judge_state = [None, None, None]
 
     def generate(prompt, max_tokens, temperature):
         loader = model_state[0]
@@ -52,7 +51,6 @@ def build_eval_ui(runs_dir, model_state):
             return "Enter a teacher model path or HF id"
         path = judge_path.strip()
         try:
-            # Prefer GGUF if path is a .gguf file or directory containing one
             gguf_path = find_gguf(path)
             if gguf_path:
                 from llama_cpp import Llama
@@ -127,7 +125,6 @@ def build_eval_ui(runs_dir, model_state):
         """Re-scan all model sources and prepend any manually entered path."""
         new_discovered = _discover_all_models(runs_dir)
         new_choices = [(label, path) for label, path in new_discovered]
-        # Prepend custom path if it's a valid dir or HF id
         if custom_path and custom_path.strip():
             cp = custom_path.strip()
             existing_paths = {path for _, path in new_choices}

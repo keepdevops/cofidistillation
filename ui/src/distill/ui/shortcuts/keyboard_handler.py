@@ -16,8 +16,6 @@ from __future__ import annotations
 
 import gradio as gr
 
-# ── Default shortcut map ──────────────────────────────────────────────────────
-# key combo → CSS selector of the button/element to click
 
 DEFAULT_SHORTCUTS: dict[str, str] = {
     "ctrl+enter":   "[data-testid='start-btn']",

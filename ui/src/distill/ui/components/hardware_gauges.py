@@ -49,7 +49,6 @@ def build_gauges_html() -> str:
 
     cards: list[str] = []
 
-    # CPU usage
     try:
         cpu_pct = psutil.cpu_percent(interval=0.1)
         color = _color_for(cpu_pct, 70, 90)
@@ -57,7 +56,6 @@ def build_gauges_html() -> str:
     except Exception:
         cards.append(_gauge_card("CPU", "N/A", "", "#94a3b8"))
 
-    # RAM
     try:
         ram = psutil.virtual_memory()
         used_gb = ram.used / (1024 ** 3)
@@ -68,7 +66,6 @@ def build_gauges_html() -> str:
     except Exception:
         cards.append(_gauge_card("RAM", "N/A", "", "#94a3b8"))
 
-    # Disk
     try:
         disk = psutil.disk_usage("/")
         pct = disk.percent
@@ -78,7 +75,6 @@ def build_gauges_html() -> str:
     except Exception:
         cards.append(_gauge_card("Disk", "N/A", "", "#94a3b8"))
 
-    # Thermal (from mactop)
     try:
         from distill.compute.monitoring.thermal_structured import read_thermals
         snap = read_thermals()

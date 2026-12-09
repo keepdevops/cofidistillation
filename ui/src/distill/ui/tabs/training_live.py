@@ -96,17 +96,14 @@ def build_tab() -> None:
         "charts update automatically every few seconds."
     )
 
-    # ── Status bar + hardware gauges ──────────────────────────────────────
     status_html = gr.HTML(value=_status_html, every=3)
 
-    # ── Loss / LR / grad charts ───────────────────────────────────────────
     with gr.Row():
         loss_plot = gr.Plot(value=_empty_loss_fig, every=4, label="Loss")
     with gr.Row():
         lr_plot   = gr.Plot(value=_empty_lr_fig,   every=4, label="LR")
         grad_plot = gr.Plot(value=_empty_lr_fig,   every=4, label="Grad Norm")
 
-    # ── Log stream ────────────────────────────────────────────────────────
     gr.Markdown("### Training Log")
     log_box = gr.Textbox(
         value=_refresh_log,
@@ -118,7 +115,6 @@ def build_tab() -> None:
         elem_classes=["cli-mirror"],
     )
 
-    # ── Controls ──────────────────────────────────────────────────────────
     with gr.Row(elem_classes=["no-stack"]):
         refresh_btn = gr.Button("↻ Force Refresh", variant="secondary", scale=0)
         clear_btn   = gr.Button("🗑 Clear Charts", variant="secondary", scale=0)
@@ -140,5 +136,4 @@ def build_tab() -> None:
     )
     clear_btn.click(fn=clear_charts, outputs=[loss_plot, lr_plot, grad_plot])
 
-    # Wire periodic auto-refresh for charts
     loss_plot.change(fn=lambda: _refresh_charts()[0], outputs=loss_plot)

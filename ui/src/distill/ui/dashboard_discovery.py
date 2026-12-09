@@ -17,7 +17,6 @@ def find_run_dirs(runs_dir):
         for d in root.iterdir():
             if d.is_dir() and (d / "trainer_state.json").exists():
                 found.append(str(d))
-        # Also check runs_dir itself
         if (root / "trainer_state.json").exists():
             found.insert(0, str(root))
     except PermissionError as exc:
@@ -47,7 +46,6 @@ def find_pipeline_dirs(runs_dir):
         if (d / "trainer_state.json").exists():
             found.add(str(d))
             continue
-        # trainer_state.json inside a checkpoint subdir
         try:
             if any(
                 (sub / "trainer_state.json").exists()
@@ -58,11 +56,9 @@ def find_pipeline_dirs(runs_dir):
                 continue
         except PermissionError:
             continue
-        # Live run: metrics.jsonl exists (trainer_state.json not yet written)
         if (d / "metrics.jsonl").exists():
             found.add(str(d))
             continue
-        # GGUF files alongside a config.json or training_args.bin
         if list(d.glob("*.gguf")) and (
             (d / "config.json").exists() or (d / "training_args.bin").exists()
         ):

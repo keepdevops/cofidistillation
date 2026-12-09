@@ -37,7 +37,6 @@ from .production_pack_templates import (
 logger = logging.getLogger(__name__)
 
 
-# ── Pack builder ───────────────────────────────────────────────────────────────
 
 def build_pack(
     model_path: str,
@@ -66,32 +65,25 @@ def build_pack(
 
     files: dict[str, str] = {}
 
-    # ── vLLM launch script ─────────────────────────────────────────────────
     gguf_path = _find_artifact(export_results, "safetensors", model_path)
     files["deploy/launch_vllm.sh"] = _vllm_script(gguf_path, vllm_port, system_prompt)
     files["deploy/vllm_config.json"] = json.dumps(_vllm_config(gguf_path, vllm_port), indent=2)
 
-    # ── llama.cpp server script ────────────────────────────────────────────
     gguf_artifact = _find_artifact(export_results, "gguf", model_path)
     files["deploy/launch_llamacpp.sh"] = _llamacpp_script(gguf_artifact, llama_port, system_prompt)
 
-    # ── Docker Compose ────────────────────────────────────────────────────
     files["deploy/docker-compose.yml"] = _docker_compose(
         model_name, gguf_path, vllm_port, llama_port
     )
 
-    # ── Inference example ──────────────────────────────────────────────────
     files["examples/inference_example.py"] = _inference_example(vllm_port, system_prompt)
     files["examples/curl_example.sh"]      = _curl_example(vllm_port, system_prompt)
 
-    # ── Export manifest ────────────────────────────────────────────────────
     manifest = _build_manifest_json(model_path, export_results, system_prompt)
     files["manifest.json"] = json.dumps(manifest, indent=2)
 
-    # ── README ────────────────────────────────────────────────────────────
     files["README.md"] = _readme(model_name, manifest, vllm_port, llama_port)
 
-    # ── ZIP it ────────────────────────────────────────────────────────────
     zip_path = out / f"{model_name}_production_pack.zip"
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
         for fname, content in files.items():
@@ -101,7 +93,6 @@ def build_pack(
     return str(zip_path)
 
 
-# ── File content generators ────────────────────────────────────────────────────
 
 
 def _build_manifest_json(model_path: str, results: dict, system_prompt: str) -> dict:
@@ -127,7 +118,6 @@ def _find_artifact(results: dict, format_key: str, fallback: str) -> str:
     return fallback
 
 
-# ── Gradio component ───────────────────────────────────────────────────────────
 
 class ProductionPack:
     """Gradio panel for generating and downloading a production deployment pack."""

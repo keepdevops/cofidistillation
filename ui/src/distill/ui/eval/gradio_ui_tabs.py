@@ -17,7 +17,6 @@ from .gradio_ui_help_text import HELP_MD_PART1, HELP_MD_PART2
 logger = logging.getLogger(__name__)
 
 
-# ── Tab builders ──────────────────────────────────────────────────────────────
 
 def build_model_info_tab(artifact_markdown: str, backend: str, path: str) -> dict:
     """Render the 'Model Info' tab and return widget references.

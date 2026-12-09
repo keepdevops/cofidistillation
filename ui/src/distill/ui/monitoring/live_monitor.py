@@ -17,7 +17,7 @@ from distill.compute.monitoring.log_parser import parse_line, extract_series, sm
 
 logger = logging.getLogger(__name__)
 
-_POLL_INTERVAL = 2.0  # seconds
+_POLL_INTERVAL = 2.0
 
 
 class LiveMonitor:
@@ -30,13 +30,10 @@ class LiveMonitor:
         self._metrics_path: Path | None = None
         self._callbacks: list[Callable[[JobState], None]] = []
         self._lock = threading.Lock()
-        # Parsed metrics series
         self._steps: list[int] = []
         self._loss: list[float] = []
         self._lr: list[float] = []
         self._grad: list[float] = []
-
-    # ── Public API ─────────────────────────────────────────────────────────
 
     def start(self, log_path: str | None = None, metrics_path: str | None = None) -> None:
         """Start background polling."""
@@ -70,8 +67,6 @@ class LiveMonitor:
 
     def is_running(self) -> bool:
         return self._thread is not None and self._thread.is_alive()
-
-    # ── Background loop ────────────────────────────────────────────────────
 
     def _loop(self) -> None:
         log_pos = 0
@@ -143,7 +138,6 @@ class LiveMonitor:
             logger.debug("metrics poll error: %s", exc)
 
 
-# ── Module-level singleton ─────────────────────────────────────────────────────
 
 _monitor = LiveMonitor()
 

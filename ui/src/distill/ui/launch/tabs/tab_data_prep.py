@@ -24,7 +24,6 @@ def build_tab_data_prep(teachers, datasets):
     with gr.Tab("Data Prep"):
         data_prep_progress = gr.HTML(value="")
 
-        # ── Magpie synthesis ─────────────────────────────────────────────
         gr.Markdown("### Magpie Synthesis")
         gr.Markdown(
             "Generate instruction-response pairs from the teacher by conditioning "
@@ -69,7 +68,6 @@ def build_tab_data_prep(teachers, datasets):
 
         gr.Markdown("---")
 
-        # ── Self-Instruct synthesis ───────────────────────────────────────
         gr.Markdown("### Self-Instruct Synthesis")
         gr.Markdown(
             "Generate synthetic instruction-response pairs via self-instruct: "
@@ -111,7 +109,6 @@ def build_tab_data_prep(teachers, datasets):
 
         gr.Markdown("---")
 
-        # ── Dataset filter ────────────────────────────────────────────────
         gr.Markdown("### Dataset Filter")
         gr.Markdown(
             "Filter any alpaca-format dataset by quality: length bounds, "

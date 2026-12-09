@@ -25,7 +25,6 @@ PROJECT_DIR = project_dir()
 
 
 def build_ui():
-    # Discover once — reused by all tabs to avoid repeated filesystem scans.
     teachers = discover_teachers()
     students = discover_students()
     datasets = discover_datasets()
@@ -59,7 +58,6 @@ def build_ui():
             logs_widgets   = build_tab_logs()
             _              = build_tab_help()
 
-        # Merge all widget dicts into one flat namespace for wiring.
         all_widgets = {
             **cfg_widgets,
             **prep_widgets,

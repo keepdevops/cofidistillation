@@ -23,7 +23,6 @@ _PROBE_TIMEOUT = 2.0
 @lru_cache(maxsize=1)
 def _detect_internet(timeout: float = _PROBE_TIMEOUT) -> bool:
     """Return True if internet is reachable (cached for session lifetime)."""
-    # Honour explicit env override
     if os.environ.get("DISTILL_AIRGAP", "").lower() in ("1", "true", "yes"):
         return False
     try:

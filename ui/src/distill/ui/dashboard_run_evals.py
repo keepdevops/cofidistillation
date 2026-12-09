@@ -19,7 +19,6 @@ def build_run_evals_ui(runs_dir: str, pipeline_dirs: list[str]):
         "Output streams live. All results are also written to the model directory."
     )
 
-    # ── Shared controls at top ────────────────────────────────────────────────
     with gr.Row():
         shared_model_dd = gr.Dropdown(
             choices=model_choices,
@@ -43,7 +42,6 @@ def build_run_evals_ui(runs_dir: str, pipeline_dirs: list[str]):
     def _model_path(dd_val, custom_val):
         return (custom_val or "").strip() or (dd_val or "")
 
-    # ── Perplexity eval ───────────────────────────────────────────────────────
     with gr.Accordion("📊  Perplexity Eval  —  run_eval.py", open=True):
         gr.Markdown(
             "Computes cross-entropy loss and perplexity on a validation split. "
@@ -97,7 +95,6 @@ def build_run_evals_ui(runs_dir: str, pipeline_dirs: list[str]):
             outputs=[ppl_out, ppl_progress],
         )
 
-    # ── WikiText-2 benchmark ──────────────────────────────────────────────────
     with gr.Accordion("📈  WikiText-2 Benchmark  —  run_benchmarks.py", open=False):
         gr.Markdown(
             "Evaluates on WikiText-2-raw-v1. Detects regression vs a baseline. "
@@ -146,7 +143,6 @@ def build_run_evals_ui(runs_dir: str, pipeline_dirs: list[str]):
             outputs=[wt2_out, wt2_progress],
         )
 
-    # ── Quality metrics ───────────────────────────────────────────────────────
     with gr.Accordion("🧪  Quality Metrics  —  eval_quality.py", open=False):
         gr.Markdown(
             "Generates responses, measures diversity (distinct-1/2, entropy), applies quality gates, "

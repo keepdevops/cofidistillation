@@ -17,7 +17,6 @@ logger = logging.getLogger(__name__)
 _MFC_CLI = "/Applications/Macs Fan Control.app/Contents/MacOS/Macs Fan Control"
 
 
-# ── Parsing helpers ────────────────────────────────────────────────────────
 
 def _parse_mactop(stdout: str) -> dict:
     """Parse mactop JSON output. Handles both list+soc_metrics and flat formats."""
@@ -51,7 +50,6 @@ def _fmt_w(v):
         return str(v)
 
 
-# ── Live mactop reading ────────────────────────────────────────────────────
 
 def read_mactop():
     _mactop_bin = cfg.paths.mactop_bin
@@ -89,7 +87,6 @@ def read_mactop():
         return f"Error: {exc}"
 
 
-# ── Fan control helpers ────────────────────────────────────────────────────
 
 def _mfc_status():
     if not os.path.exists(_MFC_CLI):
@@ -119,7 +116,6 @@ def _mfc_cmd(*args):
     return r.stdout.strip() or r.stderr.strip() or "Done"
 
 
-# ── Preset helpers ─────────────────────────────────────────────────────────
 
 def _decode_fan(seg):
     """Human-readable string for one fan config segment."""
@@ -173,7 +169,6 @@ def _write_preset(name, fan0, fan1):
          "ActivePreset", f"Unsaved:{b64}"],
         timeout=5,
     )
-    # Activate app so it re-reads preferences
     subprocess.run(
         ["osascript", "-e", 'tell application "Macs Fan Control" to activate'],
         capture_output=True, timeout=3,
@@ -190,7 +185,6 @@ def set_custom(v):
     return _write_preset(f"Custom {rpm} RPM", (1, "", rpm, 0), (1, "", rpm, 0))
 
 
-# ── Tab builder ────────────────────────────────────────────────────────────
 
 def build_thermal_tab(runs_dir):
     """Build and wire the Thermal tab. Must be called inside a gr.Tab context."""

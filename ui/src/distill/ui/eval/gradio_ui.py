@@ -42,10 +42,6 @@ from .gradio_ui_handlers_eval import (
 def parse_args():
     p = argparse.ArgumentParser(description="Cofi model evaluation UI")
 
-    # Keep this relative: resolve_model_path() (called in main) tries MODEL_PATH
-    # first, then cwd. Pre-joining MODEL_PATH here would make it absolute, which
-    # resolve_model_path returns as-is — skipping the cwd fallback where the
-    # trainers actually write (--output_dir defaults to ./distilled-minillm).
     default_path = "distilled-minillm"
 
     p.add_argument("--model_path", type=str, default=default_path,
@@ -65,7 +61,6 @@ def main():
     from distill.infra.model_path_helper import resolve_model_path
     path = resolve_model_path(args.model_path)
 
-    # Check path exists
     if not os.path.exists(path):
         print(f"Error: Path not found: {path}")
         print("Provide an existing model directory or GGUF file with --model_path")
@@ -73,7 +68,6 @@ def main():
 
     print(f"Analyzing path: {path}")
 
-    # Detect artifacts if it's a directory
     artifacts_info = None
     if os.path.isdir(path):
         artifacts_info = detect_artifacts(path)
@@ -82,18 +76,15 @@ def main():
         if artifacts_info["artifacts"]:
             print(f"\n{format_artifact_summary(artifacts_info['artifacts'])}")
 
-    # Detect model format
     detected_format = detect_model_format(path)
     backend = args.backend if args.backend else detected_format
 
     print(f"\nBackend: {backend}")
     print(f"Starting Gradio UI on http://127.0.0.1:{args.port}")
 
-    # Create universal loader and mutable state dict
     loader = UniversalModelLoader()
     model_loaded = {"loaded": False, "message": "No model loaded"}
 
-    # Build handler closures
     load_model_fn = make_load_model_fn(loader, model_loaded, path, backend)
     generate_fn = make_generate_fn(loader, model_loaded)
     magpie_fn = make_magpie_fn()
@@ -108,10 +99,8 @@ def main():
     load_bench_results_fn = make_load_bench_results_fn()
     load_umap_fn = make_load_umap_fn()
 
-    # Pre-compute artifact summary for the model info tab
     artifact_markdown = get_artifact_info(artifacts_info, path)
 
-    # Build Gradio interface
     with gr.Blocks(
         title="Cofi Model Evaluator",
     ) as iface:
@@ -148,7 +137,6 @@ def main():
             with gr.Tab("\U0001f4d6 Help"):
                 build_help_tab(path)
 
-        # Wire events
         info_widgets["load_btn"].click(
             fn=load_model_fn,
             inputs=[info_widgets["backend_selector"]],
@@ -190,8 +178,6 @@ def main():
         )
 
         ew = eval_widgets
-        # Re-render the comparison after every eval finishes so a stale panel
-        # can never pass as current.
         refresh = dict(
             fn=make_compare_fn(),
             inputs=[ew["model_dir"], ew["cmp_refs"]],
@@ -257,7 +243,6 @@ def main():
             outputs=[xw["coreml_log"]],
         )
 
-        # Auto-load on startup if backend is specified
         if args.backend or detected_format != ModelFormat.UNKNOWN:
             iface.load(
                 fn=lambda: load_model_fn(backend),

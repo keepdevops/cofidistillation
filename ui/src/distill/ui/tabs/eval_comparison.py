@@ -24,7 +24,7 @@ def _load_comparison_rows() -> list[list[Any]]:
         log = ExperimentLog()
         runs = log.load_all()
         rows = []
-        for r in runs[-20:]:  # last 20 runs
+        for r in runs[-20:]:
             cfg  = r.get("config", {})
             metrics = r.get("metrics", {})
             rows.append([
@@ -51,7 +51,7 @@ def _build_radar(selected_rows: list[list]) -> Any:
     for row in selected_rows[:4]:
         name = str(row[0])
         try:
-            ppl   = 100 - min(100, float(row[2]))   # invert: lower ppl = better
+            ppl   = 100 - min(100, float(row[2]))
             qual  = float(row[3]) * 100
             speed = min(100, float(row[4]))
             size_score = max(0, 100 - float(row[5]) * 10) if row[5] != "?" else 50
@@ -76,7 +76,6 @@ def build_tab() -> None:
     with gr.Row():
         refresh_btn = gr.Button("↻ Refresh", variant="secondary", scale=0)
 
-    # ── Comparison table ──────────────────────────────────────────────────
     rows = _load_comparison_rows()
     table = gr.Dataframe(
         value=rows if rows else None,
@@ -87,19 +86,15 @@ def build_tab() -> None:
         datatype=["str"] * len(_HEADERS),
     )
 
-    # ── Radar chart ───────────────────────────────────────────────────────
     gr.Markdown("### Quality Radar")
     radar = gr.Plot(value=lambda: _build_radar([]), label="Radar")
 
-    # ── Detailed metrics for selected row ─────────────────────────────────
     gr.Markdown("### Selected Model Detail")
     detail_md = gr.Markdown("*Click a row in the table.*")
 
-    # ── Regression status ─────────────────────────────────────────────────
     gr.Markdown("### Regression Check")
     regression_md = gr.Markdown(_regression_summary())
 
-    # ── Events ────────────────────────────────────────────────────────────
     def on_select(evt: gr.SelectData, data):
         if data is None or evt.index is None:
             return _build_radar([]), "*No selection.*"

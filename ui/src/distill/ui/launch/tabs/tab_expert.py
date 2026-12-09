@@ -11,22 +11,16 @@ from distill.config.presets import KNOWN_STUDENTS
 PROJECT_DIR = project_dir()
 
 _EP_HF_DATASETS = [
-    # Legal
     "nguha/legalbench",
     "nelson-liu/legalbench",
-    # Tax
     "Atome-LLM/Tax-Policy-Analysis",
-    # Medical
     "medalpaca/medical_meadow_medical_flashcards",
     "medalpaca/medical_meadow_wikidoc",
     "pubmed_qa",
-    # Finance
     "gbharti/finance-alpaca",
     "FinGPT/fingpt-sentiment-train",
-    # Coding
     "iamtarun/python_code_instructions_18k_alpaca",
     "sahil2801/CodeAlpaca-20k",
-    # General
     "yahma/alpaca-cleaned",
     "tatsu-lab/alpaca",
     "HuggingFaceH4/ultrachat_200k",
@@ -69,7 +63,6 @@ def build_tab_expert(students):
         )
         ep_progress = gr.HTML(value="")
 
-        # ── Step 1: Dataset & Column Mapping ─────────────────────────────
         with gr.Accordion("Step 1 — Dataset & Column Mapping", open=True):
             with gr.Row():
                 ep_dataset = gr.Dropdown(
@@ -108,7 +101,6 @@ def build_tab_expert(students):
                 )
             ep_remap_btn = gr.Button("Remap & Save Dataset", variant="primary")
 
-        # ── Step 2: GGUF Teacher ──────────────────────────────────────────
         with gr.Accordion("Step 2 — GGUF Teacher", open=False):
             _gguf_choices = sorted(
                 [str(p) for p in Path("/Users/Shared/llama/models").glob("*.gguf")]
@@ -132,7 +124,6 @@ def build_tab_expert(students):
                 ep_max_tokens = gr.Slider(256, 4096, value=1024, step=128,
                                           label="Max tokens per response")
 
-        # ── Step 3: CoT Rationale Generation ─────────────────────────────
         with gr.Accordion("Step 3 — CoT Rationale Generation", open=False):
             with gr.Row():
                 ep_domain = gr.Dropdown(
@@ -159,7 +150,6 @@ def build_tab_expert(students):
                 ep_cot_btn  = gr.Button("Generate CoT Rationales", variant="primary", scale=3)
                 ep_cot_stop = gr.Button("Stop", variant="stop", scale=1)
 
-        # ── Step 4: Distillation ──────────────────────────────────────────
         with gr.Accordion("Step 4 — Distillation", open=False):
             with gr.Row():
                 ep_student = gr.Dropdown(
@@ -199,7 +189,6 @@ def build_tab_expert(students):
 
         ep_status = gr.Textbox(value="idle", label="Status", interactive=False)
 
-        # ── Embedded live output ──────────────────────────────────────────
         with gr.Row():
             ep_loss_plot = gr.LinePlot(
                 value=pd.DataFrame({"step": [0], "loss": [0.0]}),
@@ -264,6 +253,5 @@ def build_tab_expert(students):
         "ep_loss_plot": ep_loss_plot,
         "ep_grad_plot": ep_grad_plot,
         "ep_log_box": ep_log_box,
-        # expose helper so wiring can use it for the refresh button
         "_ep_dataset_choices": _ep_dataset_choices,
     }

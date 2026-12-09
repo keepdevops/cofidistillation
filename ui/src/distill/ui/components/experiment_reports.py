@@ -68,7 +68,6 @@ def build_run_report(run: dict[str, Any]) -> str:
     ts = run.get("timestamp", "")
     run_id = run.get("run_id", "run")
 
-    # Key metric badges
     badge_keys = ["perplexity", "quality_score", "tokens_per_sec", "param_count"]
     badges = ""
     for k in badge_keys:

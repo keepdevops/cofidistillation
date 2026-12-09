@@ -13,7 +13,6 @@ import gradio as gr
 
 logger = logging.getLogger(__name__)
 
-# Platform badge colours
 _PLATFORM_COLORS = {
     "cpu":  ("#94a3b8", "CPU"),
     "mps":  ("#a78bfa", "Apple Silicon"),

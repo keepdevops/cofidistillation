@@ -28,7 +28,6 @@ def build_tab_domain(teachers):
             "math/tax require numbers). Output is an HF dataset ready for distillation."
         )
 
-        # ── Shared domain controls ────────────────────────────────────────
         with gr.Row():
             dom_teacher = gr.Dropdown(
                 choices=teachers,
@@ -55,7 +54,6 @@ def build_tab_domain(teachers):
 
         gr.Markdown("---")
 
-        # ── Medical ───────────────────────────────────────────────────────
         with gr.Accordion("🏥  Medical", open=False):
             gr.Markdown(
                 "Generates clinical education Q&A: symptoms, diagnosis reasoning, pharmacology, "
@@ -74,7 +72,6 @@ def build_tab_domain(teachers):
                 )
             med_btn = gr.Button("Generate Medical Dataset", variant="primary")
 
-        # ── Math ──────────────────────────────────────────────────────────
         with gr.Accordion("📐  Mathematics", open=False):
             gr.Markdown(
                 "Generates math problem-solution pairs: calculus, linear algebra, statistics, "
@@ -92,7 +89,6 @@ def build_tab_domain(teachers):
                 )
             math_btn = gr.Button("Generate Math Dataset", variant="primary")
 
-        # ── Legal ─────────────────────────────────────────────────────────
         with gr.Accordion("⚖️  Legal / Law", open=False):
             gr.Markdown(
                 "Generates legal education Q&A: contracts, torts, constitutional law, criminal law, "
@@ -111,7 +107,6 @@ def build_tab_domain(teachers):
                 )
             legal_btn = gr.Button("Generate Legal Dataset", variant="primary")
 
-        # ── Tax ───────────────────────────────────────────────────────────
         with gr.Accordion("🧾  Tax / IRS", open=False):
             gr.Markdown(
                 "Generates U.S. tax education Q&A: individual filing, business taxes, capital gains, "
@@ -130,7 +125,6 @@ def build_tab_domain(teachers):
                 )
             tax_btn = gr.Button("Generate Tax Dataset", variant="primary")
 
-        # ── Coding ────────────────────────────────────────────────────────
         with gr.Accordion("💻  Coding / Programming", open=False):
             gr.Markdown(
                 "Generates programming Q&A with working code: Python, JavaScript, C/C++, Rust, Go, "
@@ -150,7 +144,6 @@ def build_tab_domain(teachers):
                 )
             code_btn = gr.Button("Generate Coding Dataset", variant="primary")
 
-        # ── Finance ───────────────────────────────────────────────────────
         with gr.Accordion("💰  Finance / Investing", open=False):
             gr.Markdown(
                 "Generates finance education Q&A: personal finance, investing, corporate finance, "
@@ -169,7 +162,6 @@ def build_tab_domain(teachers):
                 )
             fin_btn = gr.Button("Generate Finance Dataset", variant="primary")
 
-        # ── Custom Domain Builder ─────────────────────────────────────────
         with gr.Accordion("✏️  Custom Domain Builder", open=False):
             gr.Markdown(
                 "Define a new domain with custom system prompts and quality filters. "

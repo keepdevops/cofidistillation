@@ -25,16 +25,13 @@ from .wiring_expert import wire_expert
 logger = logging.getLogger(__name__)
 
 
-# ---------------------------------------------------------------------------
-# Stage / backend toggle callbacks
-# ---------------------------------------------------------------------------
 
 def on_stage_change(s):
     is_sft = s == "SFT"
     return (
         gr.update(visible=is_sft),
         gr.update(visible=not is_sft),
-        gr.update(visible=False),  # mlx_group always hidden when stage flips
+        gr.update(visible=False),
     )
 
 
@@ -42,11 +39,11 @@ def on_backend_change(b):
     is_mlx = b == "MLX"
     if is_mlx:
         return (
-            gr.update(visible=False),  # minillm_group
-            gr.update(visible=True),   # mlx_group
-            gr.update(value=2),        # batch_size
-            gr.update(value=8),        # grad_acc
-            gr.update(value=16),       # lora_r
+            gr.update(visible=False),
+            gr.update(visible=True),
+            gr.update(value=2),
+            gr.update(value=8),
+            gr.update(value=16),
         )
     return (
         gr.update(visible=True),
@@ -76,9 +73,6 @@ def _save_and_launch(domain_id, label, desc, prompts_text,
     return log_msg, status
 
 
-# ---------------------------------------------------------------------------
-# Main wiring entry point
-# ---------------------------------------------------------------------------
 
 def wire_events(demo, widgets):
     """Attach all .click() / .change() / gr.Timer callbacks to widgets.
@@ -88,9 +82,8 @@ def wire_events(demo, widgets):
     demo:    the gr.Blocks instance (used for gr.Timer)
     widgets: flat dict merging all dicts returned by build_tab_* functions
     """
-    w = widgets  # shorthand
+    w = widgets
 
-    # ── Stage / backend toggles ──────────────────────────────────────────
     w["stage"].change(
         on_stage_change, w["stage"],
         [w["sft_group"], w["minillm_group"], w["mlx_group"]],
@@ -101,7 +94,6 @@ def wire_events(demo, widgets):
          w["batch_size"], w["grad_acc"], w["lora_r"]],
     )
 
-    # ── Configure & Launch refresh dropdowns ────────────────────────────
     w["refresh_teacher_btn"].click(
         fn=lambda: gr.update(choices=discover_teachers()),
         outputs=w["teacher"],
@@ -119,7 +111,6 @@ def wire_events(demo, widgets):
         outputs=w["output_dir"],
     )
 
-    # ── Launch / Stop ────────────────────────────────────────────────────
     all_inputs = [
         w["stage"], w["backend"], w["use_open"],
         w["teacher"], w["student"],
@@ -141,7 +132,6 @@ def wire_events(demo, widgets):
                  w["ep_log_box"], w["ep_loss_plot"], w["ep_grad_plot"]],
     )
 
-    # ── Domain synthesis wiring ──────────────────────────────────────────
     w["dom_refresh_btn"].click(
         fn=lambda: gr.update(choices=discover_teachers()), outputs=w["dom_teacher"],
     )
@@ -166,7 +156,6 @@ def wire_events(demo, widgets):
             outputs=[w["log_box"], w["dom_status"]],
         )
 
-    # ── Custom domain wiring ─────────────────────────────────────────────
     _custom_filter_inputs = [
         w["custom_id"], w["custom_label"], w["custom_desc"], w["custom_prompts"],
         w["custom_min_words"], w["custom_max_words"], w["custom_min_d2"],
@@ -190,22 +179,21 @@ def wire_events(demo, widgets):
     wire_data_eval(w)
     wire_expert(w)
 
-    # ── Poll logs every 2 s ──────────────────────────────────────────────
     gr.Timer(value=2).tick(
         fn=poll_logs,
         inputs=w["log_box"],
         outputs=[
-            w["log_box"], w["log_status"], w["training_progress"],  # Live Logs tab
-            w["launch_progress"],    # Configure & Launch tab
-            w["data_prep_progress"], # Data Prep tab
-            w["domain_progress"],    # Domain Synthesis tab
-            w["eval_progress"],      # Eval tab
-            w["dom_status"],         # Domain Synthesis status
-            w["loss_plot"],          # Training loss chart
-            w["grad_plot"],          # Gradient norm chart
-            w["ep_progress"],        # Expert Pipeline tab progress
-            w["ep_log_box"],         # Expert Pipeline embedded log
-            w["ep_loss_plot"],       # Expert Pipeline loss chart
-            w["ep_grad_plot"],       # Expert Pipeline grad norm chart
+            w["log_box"], w["log_status"], w["training_progress"],
+            w["launch_progress"],
+            w["data_prep_progress"],
+            w["domain_progress"],
+            w["eval_progress"],
+            w["dom_status"],
+            w["loss_plot"],
+            w["grad_plot"],
+            w["ep_progress"],
+            w["ep_log_box"],
+            w["ep_loss_plot"],
+            w["ep_grad_plot"],
         ],
     )

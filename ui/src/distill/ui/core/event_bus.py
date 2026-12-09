@@ -21,54 +21,45 @@ from typing import Any, Callable
 
 logger = logging.getLogger(__name__)
 
-# ── Topic registry ─────────────────────────────────────────────────────────────
 
 class Topic(Enum):
-    # Training lifecycle
     TRAINING_START    = auto()
-    TRAINING_STEP     = auto()   # {"step", "loss", "lr", "grad_norm", "phase"}
-    TRAINING_COMPLETE = auto()   # {"output_dir", "metrics"}
-    TRAINING_FAILED   = auto()   # {"error"}
+    TRAINING_STEP     = auto()
+    TRAINING_COMPLETE = auto()
+    TRAINING_FAILED   = auto()
     TRAINING_PAUSED   = auto()
     TRAINING_RESUMED  = auto()
 
-    # Job management
-    JOB_QUEUED     = auto()   # {"job_id", "config"}
-    JOB_STARTED    = auto()   # {"job_id", "pid"}
-    JOB_LOG_LINE   = auto()   # {"job_id", "line"}
-    JOB_CANCELLED  = auto()   # {"job_id"}
+    JOB_QUEUED     = auto()
+    JOB_STARTED    = auto()
+    JOB_LOG_LINE   = auto()
+    JOB_CANCELLED  = auto()
 
-    # Hardware / thermal
-    THERMAL_UPDATE    = auto()  # {"cpu_temp", "gpu_temp", "total_power"}
-    THERMAL_ALERT     = auto()  # {"metric", "value", "threshold"}
-    HARDWARE_DETECTED = auto()  # {"device", "backend_hint", "ram_gb"}
+    THERMAL_UPDATE    = auto()
+    THERMAL_ALERT     = auto()
+    HARDWARE_DETECTED = auto()
 
-    # LoRA / training metrics
-    LORA_METRICS    = auto()   # {"step", "adapter_norm", "update_ratio"}
-    OOM_DETECTED    = auto()   # {"batch_size", "retry_batch_size"}
-    CHECKPOINT_SAVED = auto()  # {"path", "step"}
+    LORA_METRICS    = auto()
+    OOM_DETECTED    = auto()
+    CHECKPOINT_SAVED = auto()
 
-    # Export
-    EXPORT_STARTED   = auto()  # {"format", "model_path"}
-    EXPORT_COMPLETE  = auto()  # {"format", "output_path"}
-    EXPORT_FAILED    = auto()  # {"format", "error"}
+    EXPORT_STARTED   = auto()
+    EXPORT_COMPLETE  = auto()
+    EXPORT_FAILED    = auto()
 
-    # Evaluation
     EVAL_STARTED  = auto()
-    EVAL_COMPLETE = auto()    # {"perplexity", "quality_score", "mt_bench"}
+    EVAL_COMPLETE = auto()
 
-    # UI events
-    TAB_CHANGED   = auto()    # {"tab": tab_key}
-    CONFIG_LOADED = auto()    # {"preset_name", "config"}
+    TAB_CHANGED   = auto()
+    CONFIG_LOADED = auto()
 
 
-# ── Event payload ──────────────────────────────────────────────────────────────
 
 @dataclass
 class Event:
     topic: Topic
     data: dict[str, Any] = field(default_factory=dict)
-    source: str = ""          # who emitted (e.g. "live_monitor", "dpo_trainer")
+    source: str = ""
 
     def get(self, key: str, default: Any = None) -> Any:
         return self.data.get(key, default)
@@ -77,7 +68,6 @@ class Event:
 Handler = Callable[[Event], None]
 
 
-# ── Event bus ──────────────────────────────────────────────────────────────────
 
 class EventBus:
     """Thread-safe typed publish/subscribe event bus."""
@@ -143,7 +133,6 @@ class EventBus:
             self._history.clear()
 
 
-# ── Module-level singleton ─────────────────────────────────────────────────────
 
 bus = EventBus()
 

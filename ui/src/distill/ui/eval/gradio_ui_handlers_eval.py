@@ -46,7 +46,6 @@ def _stream_subprocess(cmd: list[str], cwd: str = _PROJECT_ROOT):
         yield accumulated + f"\n\u274c Error: {exc}"
 
 
-# ── Quality Eval ──────────────────────────────────────────────────────────────
 
 def make_quality_fn():
     """Return a streaming generator for ``distill.compute.eval.quality``."""
@@ -73,7 +72,6 @@ def make_quality_fn():
     return quality_fn
 
 
-# ── Perplexity Eval ───────────────────────────────────────────────────────────
 
 def make_perplexity_fn():
     """Return a streaming generator for ``distill.compute.eval.perplexity``."""
@@ -89,7 +87,6 @@ def make_perplexity_fn():
     return perplexity_fn
 
 
-# ── WikiText-2 Benchmarks ─────────────────────────────────────────────────────
 
 def make_benchmarks_fn():
     """Return a streaming generator for ``distill.compute.eval.benchmarks``."""
@@ -113,7 +110,6 @@ def make_benchmarks_fn():
     return benchmarks_fn
 
 
-# ── Quality Results Loader ────────────────────────────────────────────────────
 
 def make_load_quality_results_fn():
     """Return a function that reads quality_metrics.json from model_dir."""
@@ -121,9 +117,6 @@ def make_load_quality_results_fn():
 
     def load_quality_results(model_dir: str):
         p = Path(model_dir.strip()) / "quality_metrics.json"
-        # Plain values only: the JSON component is always visible. Starting it
-        # hidden and toggling visible=True from here left its "processing"
-        # spinner stuck forever (gradio 6.11, inside the accordion).
         if not p.exists():
             return {"error": f"Not found: {p}"}
         try:
@@ -135,17 +128,12 @@ def make_load_quality_results_fn():
     return load_quality_results
 
 
-# ── UMAP Visualization Loader ─────────────────────────────────────────────────
 
 def make_load_umap_fn():
     """Return a function that reads embedding_viz.json and returns a scatter plot."""
     import json as _json
 
     def load_umap(model_dir: str):
-        # Plain values only: the Plot component is always visible. Starting it
-        # hidden and toggling visible=True from here left its "processing"
-        # spinner stuck (gradio 6.11, inside the accordion). Warn instead of
-        # hiding so a missing file is not silent.
         p = Path(model_dir.strip()) / "embedding_viz.json"
         if not p.exists():
             gr.Warning(f"Not found: {p}")
@@ -184,15 +172,12 @@ def make_load_umap_fn():
     return load_umap
 
 
-# ── Perplexity Results Loader ─────────────────────────────────────────────────
 
 def make_load_ppl_results_fn():
     """Return a function that reads metrics.jsonl from model_dir."""
     import json as _json
 
     def load_ppl_results(model_dir: str):
-        # Plain values only; the JSON component is always visible (see
-        # make_load_quality_results_fn for why toggling visibility hangs).
         p = Path(model_dir.strip()) / "metrics.jsonl"
         if not p.exists():
             return {"error": f"Not found: {p}"}
@@ -205,15 +190,12 @@ def make_load_ppl_results_fn():
     return load_ppl_results
 
 
-# ── Benchmark Results Loader ──────────────────────────────────────────────────
 
 def make_load_bench_results_fn():
     """Return a function that reads benchmark_results.json from model_dir."""
     import json as _json
 
     def load_bench_results(model_dir: str):
-        # Plain values only; the JSON component is always visible (see
-        # make_load_quality_results_fn for why toggling visibility hangs).
         p = Path(model_dir.strip()) / "benchmark_results.json"
         if not p.exists():
             return {"error": f"Not found: {p}"}
@@ -226,7 +208,6 @@ def make_load_bench_results_fn():
     return load_bench_results
 
 
-# ── GGUF Export ───────────────────────────────────────────────────────────────
 
 def make_gguf_export_fn():
     """Return a streaming generator for ``scripts/export_student_gguf.sh``."""
@@ -242,7 +223,6 @@ def make_gguf_export_fn():
     return gguf_export_fn
 
 
-# ── CoreML Export ─────────────────────────────────────────────────────────────
 
 def make_coreml_export_fn():
     """Return a streaming generator for ``distill.compute.export.coreml``."""

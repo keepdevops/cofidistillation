@@ -17,7 +17,6 @@ from ..runner import (
 
 def wire_data_eval(w):
     """Attach Data Prep and Eval tab events. `w` is the flat widget dict."""
-    # ── Data Prep wiring ─────────────────────────────────────────────────
     w["mag_refresh_btn"].click(
         fn=lambda: gr.update(choices=discover_teachers()), outputs=w["mag_teacher"],
     )
@@ -50,7 +49,6 @@ def wire_data_eval(w):
     )
     w["filt_stop_btn"].click(fn=stop_run, outputs=[w["log_box"], w["filt_status"]])
 
-    # ── Eval tab wiring ──────────────────────────────────────────────────
     w["eval_refresh_btn"].click(
         fn=lambda: gr.update(choices=discover_output_dirs()), outputs=w["eval_output_dir"],
     )

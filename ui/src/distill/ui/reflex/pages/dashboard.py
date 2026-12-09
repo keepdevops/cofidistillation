@@ -21,8 +21,6 @@ if _HAS_REFLEX:
     from distill.ui.reflex.components.stepper_reflex import stepper_reflex, progress_bar_reflex
     from distill.ui.reflex.components.live_charts import loss_chart_reflex, thermal_row_reflex
 
-    # ── Sidebar ────────────────────────────────────────────────────────────
-
     def sidebar() -> rx.Component:
         return rx.box(
             rx.vstack(
@@ -50,8 +48,6 @@ if _HAS_REFLEX:
             top="0",
         )
 
-    # ── Header ─────────────────────────────────────────────────────────────
-
     def top_bar() -> rx.Component:
         return rx.box(
             rx.hstack(
@@ -73,8 +69,6 @@ if _HAS_REFLEX:
             top="0",
             z_index="10",
         )
-
-    # ── Main content ────────────────────────────────────────────────────────
 
     def training_panel() -> rx.Component:
         return rx.vstack(
@@ -128,8 +122,6 @@ if _HAS_REFLEX:
             align="start",
         )
 
-    # ── Full dashboard page ─────────────────────────────────────────────────
-
     def dashboard_page() -> rx.Component:
         return rx.box(
             sidebar(),
@@ -158,7 +150,6 @@ if _HAS_REFLEX:
         return [AppState.refresh_hardware, AppState.check_airgap]
 
 else:
-    # Stubs for import without Reflex
 
     def dashboard_page() -> str:  # type: ignore[misc]
         return "Reflex not installed. Run: pip install reflex"

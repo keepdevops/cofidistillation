@@ -36,7 +36,6 @@ def build_tab() -> None:
         "Click a row to see full config and metrics."
     )
 
-    # ── Filter controls ───────────────────────────────────────────────────
     with gr.Row():
         filter_backend = gr.Dropdown(
             choices=["All", "mlx", "sft", "minillm", "unsloth"],
@@ -52,7 +51,6 @@ def build_tab() -> None:
         )
         refresh_btn = gr.Button("↻ Refresh", variant="secondary", scale=0)
 
-    # ── Run table ─────────────────────────────────────────────────────────
     rows, headers = _load_runs()
     run_table = gr.Dataframe(
         value=rows if rows else None,
@@ -63,13 +61,11 @@ def build_tab() -> None:
         datatype=["str"] * len(headers),
     )
 
-    # ── Selected run detail ───────────────────────────────────────────────
     gr.Markdown("### Selected Run Details")
     run_detail = gr.JSON(label="Full Config & Metrics", value={})
     export_btn = gr.Button("📄 Export as HTML Report", variant="secondary", scale=0)
     export_file = gr.File(label="Download Report", visible=False)
 
-    # ── Event wiring ──────────────────────────────────────────────────────
     def refresh_table(backend, status):
         all_rows, hdrs = _load_runs()
         filtered = all_rows

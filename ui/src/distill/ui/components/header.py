@@ -65,9 +65,8 @@ def _snapshot_html() -> str:
 
 def render_header() -> None:
     """Render the header HTML block inside the current gr.Blocks context."""
-    header_html = gr.HTML(value=_snapshot_html, every=30)  # refresh every 30s
+    header_html = gr.HTML(value=_snapshot_html, every=30)
 
-    # Provide a manual refresh button for the hardware status
     with gr.Row():
         refresh_btn = gr.Button("↻ Refresh Status", size="sm", variant="secondary",
                                 scale=0)

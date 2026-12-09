@@ -8,10 +8,9 @@ Usage:
 from __future__ import annotations
 
 from distill.infra.paths import project_dir
+from distill.ui.ports import free_port
 import argparse
 import logging
-import os
-import signal
 import subprocess
 import sys
 from pathlib import Path
@@ -33,33 +32,9 @@ def _ensure_gradio() -> None:
         sys.exit("gradio not found — run: pip install gradio  or  pixi install")
 
 
-def _free_port(port: int) -> None:
-    """SIGTERM any process occupying the given port."""
-    import socket
-    try:
-        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-            if s.connect_ex(("127.0.0.1", port)) != 0:
-                return
-    except OSError:
-        return
-
-    result = subprocess.run(
-        ["lsof", "-ti", f":{port}"], capture_output=True, text=True
-    )
-    for pid_str in result.stdout.split():
-        try:
-            os.kill(int(pid_str), signal.SIGTERM)
-        except (ProcessLookupError, ValueError):
-            pass
-
-    import time
-    time.sleep(1)
-
-
 def main() -> None:
     _ensure_gradio()
 
-    # Import here so the gradio guard above runs first
     from distill.ui.app import build_app  # noqa: PLC0415
     from distill.infra.config import cfg  # noqa: PLC0415
 
@@ -70,7 +45,7 @@ def main() -> None:
     parser.add_argument("--share", action="store_true", help="Create a public Gradio share link")
     args = parser.parse_args()
 
-    _free_port(args.port)
+    free_port(args.port)
     logger.info("Starting Wow Sausage Maker on http://%s:%d", args.host, args.port)
 
     demo = build_app()

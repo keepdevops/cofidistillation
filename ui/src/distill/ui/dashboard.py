@@ -42,7 +42,7 @@ def parse_args():
 
 def main():
     args = parse_args()
-    model_state = [None, None]  # [UniversalModelLoader, backend]
+    model_state = [None, None]
     run_dirs = find_run_dirs(args.runs_dir)
     pipeline_dirs = find_pipeline_dirs(args.runs_dir)
 
@@ -103,7 +103,7 @@ def main():
             with gr.Tab("Experiments"):
                 build_experiments_tab(args.runs_dir, pipeline_dirs)
 
-    app.queue()  # required for generator-based streaming in Run Evals tab
+    app.queue()
     app.launch(server_name="127.0.0.1", server_port=args.port)
 
 

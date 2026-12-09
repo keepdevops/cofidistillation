@@ -19,7 +19,7 @@ def make_compare_fn():
     def compare_fn(model_dir: str, refs_text: str):
         try:
             c = build_comparison(model_dir, refs_text)
-        except Exception as exc:  # surfaced to the user, never silent
+        except Exception as exc:
             logger.error("Comparison failed: %s", exc, exc_info=True)
             gr.Warning(f"Comparison failed: {exc}")
             return pd.DataFrame(), pd.DataFrame(), f"❌ Comparison failed: `{exc}` (see server log)"

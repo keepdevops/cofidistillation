@@ -22,7 +22,6 @@ def _cpp_status_html() -> str:
             "Run <code>bash scripts/build_cpp.sh</code> to enable native acceleration."
         )
 
-    # Hybrid backend status
     try:
         from distill.compute.training.backends.hybrid_selector import select_backend, all_available_backends
         rec = select_backend()
@@ -37,7 +36,6 @@ def _cpp_status_html() -> str:
     except Exception:
         backend_html = ""
 
-    # Thermal struct status
     try:
         from distill.compute.backends.cpp_thermal_bridge import read_thermal_dict, build_hardware_profile_dict
         td = read_thermal_dict()

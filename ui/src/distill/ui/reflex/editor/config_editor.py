@@ -17,7 +17,6 @@ from pydantic import BaseModel, Field, field_validator
 logger = logging.getLogger(__name__)
 
 
-# ── Config model ───────────────────────────────────────────────────────────────
 
 class DistillConfigModel(BaseModel):
     """Pydantic model for a distillation run configuration."""
@@ -49,7 +48,6 @@ class DistillConfigModel(BaseModel):
     model_config = {"extra": "allow"}
 
 
-# ── Validation ─────────────────────────────────────────────────────────────────
 
 def validate_config_yaml(text: str) -> tuple[DistillConfigModel | None, str]:
     """Parse and validate a YAML or JSON config string.
@@ -59,7 +57,6 @@ def validate_config_yaml(text: str) -> tuple[DistillConfigModel | None, str]:
     if not text or not text.strip():
         return None, "Config is empty."
     try:
-        # Try YAML first (superset of JSON)
         data = yaml.safe_load(text)
         if not isinstance(data, dict):
             return None, f"Expected a mapping, got {type(data).__name__}."
@@ -91,7 +88,6 @@ def model_to_cli_args(model: DistillConfigModel) -> list[str]:
     return args
 
 
-# ── Default templates ──────────────────────────────────────────────────────────
 
 DEFAULT_CONFIG_YAML = """\
 # Wow Sausage Maker — distillation config
@@ -132,7 +128,6 @@ def _load_preset_configs() -> None:
 _load_preset_configs()
 
 
-# ── Gradio-compatible editor (used in fallback / dual-UI mode) ─────────────────
 
 def render_editor_gradio() -> None:
     """Render a YAML config editor inside the current gr.Blocks context."""

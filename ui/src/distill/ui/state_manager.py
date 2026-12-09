@@ -17,7 +17,6 @@ logger = logging.getLogger(__name__)
 _SESSION_DIR = Path.home() / ".distill" / "sessions"
 
 
-# ── Session config ─────────────────────────────────────────────────────────────
 
 @dataclass
 class SessionConfig:
@@ -59,14 +58,13 @@ class SessionConfig:
         return sorted(p.stem for p in _SESSION_DIR.glob("session_*.json"))
 
 
-# ── Live job state ─────────────────────────────────────────────────────────────
 
 @dataclass
 class JobState:
     """Tracks a running training job."""
     job_id: str = ""
-    status: str = "idle"          # idle / running / paused / completed / failed
-    phase: str = ""               # warmup / sft / minillm / eval / export
+    status: str = "idle"
+    phase: str = ""
     step: int = 0
     total_steps: int = 0
     loss: float = 0.0
@@ -99,7 +97,6 @@ class JobState:
         return f"{h:02d}:{m:02d}:{s:02d}" if h else f"{m:02d}:{s:02d}"
 
 
-# ── Global singleton (accessed by all tabs in the same process) ────────────────
 
 _global_job = JobState()
 _global_config = SessionConfig()

@@ -10,7 +10,6 @@ print("  pad_token:", tokenizer.pad_token)
 print("  eos_token:", tokenizer.eos_token)
 print("  pad_token_id:", tokenizer.pad_token_id)
 
-# Force it
 tokenizer.padding_side = "left"
 if tokenizer.pad_token is None:
     tokenizer.pad_token = tokenizer.eos_token

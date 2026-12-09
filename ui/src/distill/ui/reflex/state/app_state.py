@@ -13,7 +13,6 @@ try:
     _HAS_REFLEX = True
 except ImportError:
     _HAS_REFLEX = False
-    # Provide a stub so the module is importable without Reflex installed
     class _RxStub:
         class State:
             pass
@@ -26,7 +25,6 @@ if _HAS_REFLEX:
     class AppState(rx.State):
         """Root application state shared across all pages."""
 
-        # ── Session config ─────────────────────────────────────────────────
         backend: str   = "mlx"
         teacher: str   = "Qwen/Qwen2-1.5B-Instruct"
         student: str   = "Qwen/Qwen2-0.5B-Instruct"
@@ -38,8 +36,7 @@ if _HAS_REFLEX:
         lora_rank: int  = 16
         preset_name: str = ""
 
-        # ── Job tracking ───────────────────────────────────────────────────
-        job_status: str    = "idle"     # idle/running/paused/completed/failed
+        job_status: str    = "idle"
         job_phase: str     = ""
         job_step: int      = 0
         job_total: int     = 0
@@ -49,7 +46,6 @@ if _HAS_REFLEX:
         job_id: str        = ""
         job_log: list[str] = []
 
-        # ── Hardware snapshot ──────────────────────────────────────────────
         cpu_temp: float  = 0.0
         gpu_temp: float  = 0.0
         total_power: float = 0.0
@@ -58,16 +54,12 @@ if _HAS_REFLEX:
         hw_device: str    = ""
         thermal_risk: str = "low"
 
-        # ── Training metrics series ────────────────────────────────────────
         loss_steps: list[int]   = []
         loss_values: list[float] = []
 
-        # ── UI chrome ─────────────────────────────────────────────────────
         active_tab: str    = "hardware"
         show_cli_mirror: bool = True
         is_airgap: bool    = False
-
-        # ── Event handlers ─────────────────────────────────────────────────
 
         def set_backend(self, value: str) -> None:
             self.backend = value
@@ -166,7 +158,6 @@ if _HAS_REFLEX:
             )
 
 else:
-    # Stub for import without Reflex
     class AppState:  # type: ignore[no-redef]
         """Stub AppState when Reflex is not installed."""
         backend: str = "mlx"

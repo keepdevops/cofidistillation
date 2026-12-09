@@ -30,7 +30,7 @@ class QueuedJob:
 @dataclass
 class JobUpdate:
     job_id: str
-    event: str          # "started" / "log" / "metrics" / "completed" / "failed"
+    event: str
     data: Any = None
 
 
@@ -121,11 +121,8 @@ class JobQueueManager:
     def queue_size(self) -> int:
         return self._queue.qsize()
 
-    # ── Worker loop ────────────────────────────────────────────────────────
-
     def _worker_loop(self) -> None:
         while not self._stop_event.is_set():
-            # Start new jobs up to max_concurrent
             while len(self.active_jobs()) < self._max_concurrent:
                 try:
                     job = self._queue.get_nowait()
@@ -181,7 +178,6 @@ class JobQueueManager:
                 self._active.pop(job_id, None)
 
 
-# ── Module-level singleton ─────────────────────────────────────────────────────
 
 _manager: JobQueueManager | None = None
 

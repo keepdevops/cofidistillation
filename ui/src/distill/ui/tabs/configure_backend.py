@@ -12,6 +12,7 @@ from __future__ import annotations
 import logging
 
 import gradio as gr
+from ._choices import student_choices, teacher_choices
 
 logger = logging.getLogger(__name__)
 
@@ -24,10 +25,8 @@ def build_tab() -> None:
         "and export targets. All settings update the CLI mirror in real-time."
     )
 
-    # ── Hardware recommendation ───────────────────────────────────────────
     _render_hw_recommendation()
 
-    # ── Backend + model selection ─────────────────────────────────────────
     gr.Markdown("### 1. Backend & Models")
     with gr.Row():
         backend_dd = gr.Dropdown(
@@ -36,19 +35,17 @@ def build_tab() -> None:
             label="Training Backend",
         )
         teacher_dd = gr.Dropdown(
-            choices=_teacher_choices(), label="Teacher Model",
+            choices=teacher_choices(), label="Teacher Model",
             allow_custom_value=True, value="Qwen/Qwen2-1.5B-Instruct",
         )
         student_dd = gr.Dropdown(
-            choices=_student_choices(), label="Student Model",
+            choices=student_choices(), label="Student Model",
             allow_custom_value=True, value="Qwen/Qwen2-0.5B-Instruct",
         )
 
-    # Backend info card
     backend_info = gr.HTML(value=lambda: _backend_info_html("mlx"))
     backend_dd.change(fn=_backend_info_html, inputs=backend_dd, outputs=backend_info)
 
-    # ── Training hyperparams ──────────────────────────────────────────────
     gr.Markdown("### 2. Training Hyperparameters")
     with gr.Row():
         epochs     = gr.Slider(1, 20,    value=3,    step=1,    label="Epochs")
@@ -57,31 +54,26 @@ def build_tab() -> None:
         grad_accum = gr.Slider(1, 32,    value=4,    step=1,    label="Grad Accum")
         seq_len    = gr.Slider(64, 4096, value=512,  step=64,   label="Max Length")
 
-    # ── LoRA panel ────────────────────────────────────────────────────────
     gr.Markdown("### 3. LoRA / QLoRA")
     from distill.ui.components.lora_config import LoRAPanel
     lora_panel = LoRAPanel()
     lora_widgets = lora_panel.render(backend="mlx")
 
-    # Update VRAM estimate when backend or student changes
     backend_dd.change(
         fn=lambda b, s: lora_panel.set_context(backend=b, student=s) or
                         lora_panel._widgets and gr.update(),
         inputs=[backend_dd, student_dd], outputs=[],
     )
 
-    # ── Export matrix ─────────────────────────────────────────────────────
     gr.Markdown("### 4. Export Formats")
     from distill.ui.components.export_matrix_ui import ExportMatrixUI
     export_matrix = ExportMatrixUI()
     fmt_checkbox, compat_html = export_matrix.render(compact=False)
 
-    # ── Output ────────────────────────────────────────────────────────────
     output_dir = gr.Textbox(
         label="Output Directory", value="outputs/distilled",
     )
 
-    # ── CLI mirror ────────────────────────────────────────────────────────
     gr.Markdown("### 5. Generated CLI Command")
     cli_box = gr.Code(label="", language="shell", interactive=False,
                       elem_classes=["cli-mirror"])
@@ -89,7 +81,6 @@ def build_tab() -> None:
     apply_btn = gr.Button("✅ Apply & Save Config", variant="primary")
     status_md = gr.Markdown("")
 
-    # ── Event wiring ──────────────────────────────────────────────────────
     _cli_inputs = [backend_dd, teacher_dd, student_dd, epochs, lr, batch_size,
                    grad_accum, seq_len, lora_widgets.rank, lora_widgets.alpha,
                    lora_widgets.use_qlora, output_dir]
@@ -179,17 +170,3 @@ def _backend_choices() -> list[str]:
     return registry.backend_choices()
 
 
-def _teacher_choices() -> list[str]:
-    try:
-        from distill.config.presets import KNOWN_TEACHERS
-        return KNOWN_TEACHERS
-    except Exception:
-        return []
-
-
-def _student_choices() -> list[str]:
-    try:
-        from distill.config.presets import KNOWN_STUDENTS
-        return KNOWN_STUDENTS
-    except Exception:
-        return []

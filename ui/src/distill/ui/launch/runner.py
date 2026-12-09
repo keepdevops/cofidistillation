@@ -26,7 +26,7 @@ from .runner_metrics import (
     progress_bar_html as _progress_bar_html,
 )
 from .runner_launch import (
-    _build_cmd_launch as _build_cmd,  # re-exported for ui.py
+    _build_cmd_launch as _build_cmd,
     build_launch_run_cmd,
     save_custom_domain,
     build_magpie_cmd,
@@ -41,9 +41,6 @@ PROJECT_DIR = project_dir()
 SCRIPTS_DIR = scripts_dir()
 PYTHON = sys.executable
 
-# ---------------------------------------------------------------------------
-# Process state
-# ---------------------------------------------------------------------------
 _proc: subprocess.Popen | None = None
 _log_queue: queue.Queue = queue.Queue()
 _loss_history: list[dict] = []
@@ -113,7 +110,6 @@ def _start_proc(cmd: list[str]) -> tuple[str, str]:
     if _proc is not None and _proc.poll() is None:
         return "A run is already in progress. Stop it first.", _run_status()
     _log_queue = queue.Queue()
-    # Seed from existing metrics if output_dir already has training data
     _loss_history = []
     if "--output_dir" in cmd:
         idx = cmd.index("--output_dir")

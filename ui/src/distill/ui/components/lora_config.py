@@ -18,7 +18,6 @@ import gradio as gr
 
 logger = logging.getLogger(__name__)
 
-# ── Model size lookup (hidden_size, num_layers) for common students ───────────
 _MODEL_DIMS: dict[str, tuple[int, int]] = {
     "0.5b": (896,  24),
     "1b":   (2048, 24),

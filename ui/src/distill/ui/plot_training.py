@@ -13,7 +13,7 @@ import os
 from pathlib import Path
 
 import matplotlib
-matplotlib.use("Agg")  # headless
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 from ..infra.metrics_io import load_metrics
@@ -51,7 +51,6 @@ def extract_series(rows):
     lr_steps = sorted(lr_by_step)
     lr_vals = [lr_by_step[s] for s in lr_steps]
 
-    # Perplexity derived from eval_loss
     perp_steps = eval_steps[:]
     perp_vals = [math.exp(min(v, 20)) for v in eval_loss]
 
@@ -80,21 +79,16 @@ def plot_training(output_dir, out_file=None, title=None):
     output_dir = Path(output_dir)
     run_name = output_dir.name or "training"
 
-    # Build panel list dynamically
     panels = []
 
-    # Panel A: Train loss + eval loss (always included)
     panels.append(("loss", "Loss"))
 
-    # Panel B: Perplexity (only if eval_loss data exists)
     if series["perplexity"][0]:
         panels.append(("perplexity", "Perplexity"))
 
-    # Panel C: Gradient norm (only if data exists)
     if series["grad_norm"][0]:
         panels.append(("grad_norm", "Grad Norm"))
 
-    # Panel D: Learning rate (always included)
     panels.append(("lr", "Learning Rate"))
 
     n = len(panels)

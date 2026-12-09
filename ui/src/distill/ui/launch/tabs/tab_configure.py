@@ -28,7 +28,6 @@ def build_tab_configure(teachers, students, datasets, out_dirs, defaults):
 
     with gr.Tab("Configure & Launch"):
 
-        # Stage + Backend
         with gr.Row():
             stage = gr.Radio(
                 ["SFT", "MiniLLM"], value="MiniLLM",
@@ -45,7 +44,6 @@ def build_tab_configure(teachers, students, datasets, out_dirs, defaults):
                 label="Use open Qwen2 models (1.5B→0.5B, no HF login required)",
             )
 
-        # Models
         gr.Markdown("### Models")
         with gr.Row():
             teacher = gr.Dropdown(
@@ -69,7 +67,6 @@ def build_tab_configure(teachers, students, datasets, out_dirs, defaults):
             )
             refresh_student_btn = gr.Button("Refresh", scale=1, size="sm")
 
-        # Dataset & Output
         gr.Markdown("### Dataset & Output")
         with gr.Row():
             dataset = gr.Dropdown(
@@ -92,7 +89,6 @@ def build_tab_configure(teachers, students, datasets, out_dirs, defaults):
             )
             refresh_outdir_btn = gr.Button("Refresh", scale=1, size="sm")
 
-        # Common training params
         gr.Markdown("### Training")
         with gr.Row():
             epochs      = gr.Slider(1, 10, value=2, step=1, label="Epochs")
@@ -102,7 +98,6 @@ def build_tab_configure(teachers, students, datasets, out_dirs, defaults):
             grad_acc    = gr.Slider(1, 32, value=8,  step=1, label="Gradient accumulation")
             lora_r      = gr.Slider(4, 128, value=16, step=4, label="LoRA rank")
 
-        # SFT-specific
         with gr.Group(visible=False) as sft_group:
             gr.Markdown("### SFT options")
             with gr.Row():
@@ -112,7 +107,6 @@ def build_tab_configure(teachers, students, datasets, out_dirs, defaults):
                 max_length         = gr.Slider(128, 1024, value=384, step=64,
                                                label="Max sequence length")
 
-        # MiniLLM/PyTorch-specific
         with gr.Group(visible=False) as minillm_group:
             gr.Markdown("### MiniLLM options  (PyTorch / MPS)")
             with gr.Row():
@@ -129,7 +123,6 @@ def build_tab_configure(teachers, students, datasets, out_dirs, defaults):
                 eval_steps            = gr.Slider(1, 50, value=20, step=1,
                                                   label="Eval every N steps")
 
-        # MLX-specific
         with gr.Group(visible=True) as mlx_group:
             gr.Markdown("### MLX options  (Apple-native, 2-5× faster on M3)")
             gr.Markdown(

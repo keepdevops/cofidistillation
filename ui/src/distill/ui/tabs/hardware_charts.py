@@ -15,7 +15,6 @@ import gradio as gr
 
 logger = logging.getLogger(__name__)
 
-# ── Rolling thermal history (shared across refresh calls) ─────────────────────
 _MAX_POINTS = 120
 _lock = Lock()
 _history: dict[str, deque] = {
@@ -66,7 +65,6 @@ def _build_temp_figure() -> Any:
         )
         return fig
 
-    # Convert epoch to relative seconds
     t0 = ts[0]
     xs = [t - t0 for t in ts]
 
@@ -75,7 +73,6 @@ def _build_temp_figure() -> Any:
     fig.add_trace(go.Scatter(x=xs, y=gpu, name="GPU", line=dict(color="#6366f1", width=2)))
     fig.add_trace(go.Scatter(x=xs, y=soc, name="SoC", line=dict(color="#22c55e", width=2)))
 
-    # Warning / critical threshold lines
     fig.add_hline(y=85, line_dash="dash", line_color="#ef4444",
                   annotation_text="Critical 85°C", annotation_position="top right")
     fig.add_hline(y=72, line_dash="dot", line_color="#f59e0b",

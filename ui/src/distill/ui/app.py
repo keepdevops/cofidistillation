@@ -15,9 +15,6 @@ from distill.infra.registry import registry  # noqa: F401 — triggers default r
 
 logger = logging.getLogger(__name__)
 
-# ── Tab manifest ──────────────────────────────────────────────────────────────
-# Each entry: (tab_label, module_key)
-# module_key is resolved by tab_registry.build_tab()
 TAB_MANIFEST = [
     ("⚙ Hardware",          "hardware"),
     ("📦 Data",              "data_prep"),
@@ -42,11 +39,9 @@ def build_app() -> gr.Blocks:
     theme = build_theme()
 
     with gr.Blocks(title="Wow Sausage Maker — LLM Distillation") as demo:
-        # ── Header ────────────────────────────────────────────────────────
         _render_header()
         _render_global_overlays()
 
-        # ── Tabs ──────────────────────────────────────────────────────────
         with gr.Tabs():
             for label, key in TAB_MANIFEST:
                 with gr.TabItem(label):
@@ -59,7 +54,6 @@ def build_app() -> gr.Blocks:
                             "Check logs for details."
                         )
 
-        # ── Footer ────────────────────────────────────────────────────────
         gr.HTML(
             "<div style='text-align:center;color:#475569;font-size:0.75rem;"
             "padding:1rem 0;border-top:1px solid #1e293b;margin-top:1rem'>"
@@ -68,7 +62,6 @@ def build_app() -> gr.Blocks:
         )
 
     demo.queue(max_size=20)
-    # Gradio 6: theme/css passed to launch(), not Blocks
     demo._theme = theme
     demo._custom_css = CUSTOM_CSS
     return demo
@@ -99,7 +92,6 @@ def _render_header() -> None:
         gr.Markdown("## 🌭 Wow Sausage Maker")
 
 
-# ── Direct launch ─────────────────────────────────────────────────────────────
 
 def main() -> None:
     """Entry point used by distill-ui script and python -m distill.ui.app."""

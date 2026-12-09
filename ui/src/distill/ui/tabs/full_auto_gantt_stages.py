@@ -5,7 +5,6 @@ import time
 from typing import Any
 
 
-# ── Pipeline stage definitions ─────────────────────────────────────────────────
 
 STAGES = [
     {"id": "filter",   "label": "Data Filter",        "color": "#6366f1"},

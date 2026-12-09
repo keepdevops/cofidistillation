@@ -18,7 +18,6 @@ logger = logging.getLogger(__name__)
 _MAX_HISTORY = 200
 _lock = Lock()
 
-# Rolling LoRA metrics history
 _history: dict[str, deque] = {
     "steps":       deque(maxlen=_MAX_HISTORY),
     "norm":        deque(maxlen=_MAX_HISTORY),
@@ -68,7 +67,6 @@ def adapter_norm_figure() -> Any:
             line=dict(color="#a78bfa", width=2),
             fill="tozeroy", fillcolor="rgba(167,139,250,0.1)",
         ))
-        # Warn threshold
         fig.add_hline(y=1e-6, line_dash="dot", line_color="#ef4444",
                       annotation_text="dead threshold", annotation_position="top right",
                       annotation_font_size=9)
@@ -96,7 +94,6 @@ def update_ratio_figure() -> Any:
             x=steps, y=ratios, name="Update Ratio",
             line=dict(color="#22c55e", width=2),
         ))
-        # Healthy range bands
         fig.add_hrect(y0=1e-4, y1=1e-2, fillcolor="rgba(34,197,94,0.07)",
                       line_width=0, annotation_text="healthy range",
                       annotation_font_size=9)

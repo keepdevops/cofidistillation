@@ -16,7 +16,6 @@ from typing import Any, Callable
 logger = logging.getLogger(__name__)
 
 
-# ── UI detection ───────────────────────────────────────────────────────────────
 
 def get_active_ui() -> str:
     """Return 'gradio', 'reflex', or 'both'."""
@@ -32,7 +31,7 @@ def get_active_ui() -> str:
 def _is_gradio_running() -> bool:
     try:
         import gradio as gr
-        return gr.utils.get_space() is not None or True  # best-effort
+        return gr.utils.get_space() is not None or True
     except Exception:
         return False
 
@@ -45,7 +44,6 @@ def _is_reflex_running() -> bool:
         return False
 
 
-# ── Shared event bus ───────────────────────────────────────────────────────────
 
 class SharedEventBus:
     """Publish/subscribe event bus shared between Gradio and Reflex components.
@@ -88,7 +86,6 @@ class SharedEventBus:
             return list(self._subscribers.keys())
 
 
-# ── Module-level singleton ─────────────────────────────────────────────────────
 
 _bus = SharedEventBus()
 
@@ -97,7 +94,6 @@ def get_event_bus() -> SharedEventBus:
     return _bus
 
 
-# ── State bridge ───────────────────────────────────────────────────────────────
 
 def state_bridge_emit_metrics(step: int, loss: float, phase: str = "") -> None:
     """Emit training metrics to all UIs via the event bus."""

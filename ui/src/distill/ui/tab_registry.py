@@ -100,14 +100,11 @@ def _wrap_export():
     build_export_tab(paths[0] if paths else ".")
 
 
-# ── Registry: key → zero-arg callable ────────────────────────────────────────
 _BUILTIN: dict[str, Callable] = {
-    # New tabs (Sprint 1+)
-    "hardware":     None,   # resolved below
+    "hardware":     None,
     "swarm_export": None,
     "alignment":    None,
     "experiments":  None,
-    # Wrapped existing tabs
     "data_prep":    _wrap_data_prep,
     "sft":          _wrap_sft,
     "distillation": _wrap_distillation,
@@ -119,7 +116,6 @@ _BUILTIN: dict[str, Callable] = {
     "help":         None,
 }
 
-# Dynamic import registry for new tabs (module_path, fn_name)
 _DYNAMIC: dict[str, tuple[str, str]] = {
     "hardware":       ("distill.ui.tabs.hardware",          "build_tab"),
     "swarm_export":   ("distill.ui.tabs.swarm_export",      "build_tab"),
@@ -136,7 +132,6 @@ _DYNAMIC: dict[str, tuple[str, str]] = {
 
 _CACHE: dict[str, Callable] = {}
 
-# Cache resolved callables to avoid repeated importlib calls
 _CACHE: dict[str, Callable] = {}
 
 
@@ -161,12 +156,10 @@ def _resolve(key: str) -> Callable | None:
     if key in _CACHE:
         return _CACHE[key]
 
-    # Check builtin wrappers first
     if key in _BUILTIN and _BUILTIN[key] is not None:
         _CACHE[key] = _BUILTIN[key]
         return _BUILTIN[key]
 
-    # Fall back to dynamic import
     if key not in _DYNAMIC:
         logger.warning("Unknown tab key: '%s'", key)
         return None

@@ -13,6 +13,7 @@ import logging
 import gradio as gr
 
 from .full_auto_gantt_stages import build_gantt_figure, render_stepper_html, reset_stages
+from ._choices import student_choices, teacher_choices
 
 logger = logging.getLogger(__name__)
 
@@ -25,15 +26,14 @@ def build_tab() -> None:
         "filter → synthesise → SFT → distil → align → eval → export."
     )
 
-    # ── Config ────────────────────────────────────────────────────────────
     gr.Markdown("### Configuration")
     with gr.Row():
         teacher_dd = gr.Dropdown(
-            choices=_teacher_choices(), label="Teacher Model",
+            choices=teacher_choices(), label="Teacher Model",
             value="Qwen/Qwen2-1.5B-Instruct", allow_custom_value=True,
         )
         student_dd = gr.Dropdown(
-            choices=_student_choices(), label="Student Model",
+            choices=student_choices(), label="Student Model",
             value="Qwen/Qwen2-0.5B-Instruct", allow_custom_value=True,
         )
     with gr.Row():
@@ -49,13 +49,11 @@ def build_tab() -> None:
     skip_align = gr.Checkbox(label="Skip Alignment stage", value=False)
     output_dir = gr.Textbox(label="Output Directory", value="outputs/golden")
 
-    # ── Pipeline Gantt ────────────────────────────────────────────────────
     gr.Markdown("### Pipeline Progress")
     with gr.Row():
         stepper_html = gr.HTML(value=render_stepper_html)
         gantt_plot   = gr.Plot(value=build_gantt_figure, every=3)
 
-    # ── Controls ──────────────────────────────────────────────────────────
     with gr.Row(elem_classes=["no-stack"]):
         start_btn  = gr.Button("▶ Start Golden Pipeline", variant="primary")
         pause_btn  = gr.Button("⏸ Pause",  variant="secondary", interactive=False)
@@ -63,16 +61,13 @@ def build_tab() -> None:
 
     status_md = gr.Markdown("*Idle — configure above and press Start.*")
 
-    # ── Ray distributed options ───────────────────────────────────────────
     with gr.Accordion("⚡ Ray Distributed (Ablation Sweep)", open=False):
         _render_ray_panel()
 
-    # ── CLI mirror ────────────────────────────────────────────────────────
     from distill.ui.components.cli_mirror import CliMirror
     mirror = CliMirror("Equivalent CLI")
     cli_box = mirror.render()
 
-    # ── Events ────────────────────────────────────────────────────────────
     def on_start(teacher, student, backend, out_dir, skip_al):
         reset_stages()
         cmd = (
@@ -156,28 +151,11 @@ def _render_ray_panel() -> None:
         except Exception as exc:
             return f"❌ Sweep failed: {exc}"
 
-    # Capture outer scope inputs (limited — Gradio doesn't share state across accordions easily)
     sweep_btn.click(
         fn=lambda p, v, mp: do_sweep("", "", "mlx", "outputs/sweep", p, v, mp),
         inputs=[sweep_param, sweep_values, max_parallel],
         outputs=sweep_status,
     )
-
-
-def _teacher_choices() -> list[str]:
-    try:
-        from distill.config.presets import KNOWN_TEACHERS
-        return KNOWN_TEACHERS
-    except Exception:
-        return []
-
-
-def _student_choices() -> list[str]:
-    try:
-        from distill.config.presets import KNOWN_STUDENTS
-        return KNOWN_STUDENTS
-    except Exception:
-        return []
 
 
 def _preset_names() -> list[str]:
