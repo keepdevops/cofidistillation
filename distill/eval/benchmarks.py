@@ -81,13 +81,13 @@ def load_baseline_result(baseline_dir: str) -> dict | None:
     """Load benchmark_results.json from a previous run."""
     path = Path(baseline_dir) / "benchmark_results.json"
     if not path.exists():
-        logger.warning("No benchmark_results.json found in baseline dir: %s", baseline_dir)
+        logger.error("No benchmark_results.json found in baseline dir: %s", baseline_dir)
         return None
     try:
         with open(path) as f:
             return json.load(f)
     except Exception as e:
-        logger.warning("Failed to load baseline results: %s", e)
+        logger.error("Failed to load baseline results from %s: %s", path, e)
         return None
 
 
@@ -174,7 +174,17 @@ def main():
     regression_delta_pct = None
     if args.baseline_dir:
         baseline = load_baseline_result(args.baseline_dir)
-        if baseline and "wikitext2_perplexity" in baseline:
+        if baseline is None or "wikitext2_perplexity" not in baseline:
+            # A baseline was explicitly requested; silently skipping the check
+            # would let a typo'd path pass as "no regression". Save the (valid)
+            # measurement below, then exit non-zero.
+            regression_status = "baseline_error"
+            if baseline is not None:
+                logger.error(
+                    "Baseline in %s has no 'wikitext2_perplexity'; regression check not performed",
+                    args.baseline_dir,
+                )
+        else:
             baseline_ppl = baseline["wikitext2_perplexity"]
             delta_pct = (perplexity - baseline_ppl) / baseline_ppl * 100
             regression_delta_pct = round(delta_pct, 2)
@@ -188,7 +198,7 @@ def main():
             else:
                 regression_status = "pass"
                 logger.info(
-                    "Regression check: PASS (%.2f vs baseline %.2f, delta=+%.1f%%)",
+                    "Regression check: PASS (%.2f vs baseline %.2f, delta=%+.1f%%)",
                     perplexity, baseline_ppl, delta_pct,
                 )
 
@@ -216,6 +226,8 @@ def main():
 
     if regression_status == "REGRESSION":
         raise SystemExit(1)
+    if regression_status == "baseline_error":
+        raise SystemExit(2)
 
 
 if __name__ == "__main__":
