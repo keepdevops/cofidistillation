@@ -6,9 +6,6 @@
 #   ./scripts/start.sh                        # watchdog + dashboard
 #   ./scripts/start.sh --monitor              # also start thermal monitor (no sudo needed)
 #   ./scripts/start.sh --eval                 # start eval UI instead of dashboard
-#   ./scripts/start.sh --backend=mlx          # pass backend to training launcher
-#   ./scripts/start.sh --backend=unsloth      # pass backend to training launcher
-#   ./scripts/start.sh --export=all           # pass export format to training launcher
 #
 # Services run in tmux session 'distill', each in a separate window, under caffeinate.
 # Attach with: tmux attach -t distill
@@ -18,20 +15,17 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(dirname "$SCRIPT_DIR")"
-SESSION="${DISTILL_TMUX_SESSION:-${DISTILL_TMUX_PREFIX:-distill}}"
+. "$SCRIPT_DIR/_lib.sh"
+SESSION="$(distill_session)"
 
 # Parse flags
 MONITOR=false
 EVAL_UI=false
-BACKEND=""
-EXPORT=""
 for arg in "$@"; do
   case "$arg" in
     --monitor)   MONITOR=true ;;
     --eval)      EVAL_UI=true ;;
-    --backend=*) BACKEND="${arg#*=}" ;;
-    --backend)   ;;  # use --backend=mlx form
-    --export=*)  EXPORT="${arg#*=}" ;;
+    --backend|--backend=*|--export=*) echo "warning: $arg is ignored (training is launched via run.sh)" >&2 ;;
     *) echo "Error: unknown option '$arg'" >&2; exit 2 ;;
   esac
 done
@@ -44,7 +38,7 @@ fi
 
 # Kill any existing distill session and stale processes
 echo "==> Cleaning up existing session and processes..."
-tmux kill-session -t "=$SESSION" 2>/dev/null || true
+tmux_kill "$SESSION"
 pkill -f "[m]onitor_cpu_gpu_temp" 2>/dev/null || true
 pkill -f "[t]raining_watchdog\.py" 2>/dev/null || true
 pkill -f "[d]ashboard\.py"        2>/dev/null || true

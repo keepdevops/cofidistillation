@@ -17,20 +17,20 @@ STAGES = [
     {"id": "export",   "label": "Export",              "color": "#f59e0b"},
 ]
 
-_stage_state: dict[str, dict[str, Any]] = {
+stage_state: dict[str, dict[str, Any]] = {
     s["id"]: {"status": "pending", "start": None, "end": None, "duration": None}
     for s in STAGES
 }
 
 
-def _reset_stages() -> None:
+def reset_stages() -> None:
     for s in STAGES:
-        _stage_state[s["id"]] = {"status": "pending", "start": None, "end": None, "duration": None}
+        stage_state[s["id"]] = {"status": "pending", "start": None, "end": None, "duration": None}
 
 
-def _mark_stage(stage_id: str, status: str) -> None:
+def mark_stage(stage_id: str, status: str) -> None:
     now = time.time()
-    st = _stage_state[stage_id]
+    st = stage_state[stage_id]
     st["status"] = status
     if status == "running" and st["start"] is None:
         st["start"] = now
@@ -39,7 +39,7 @@ def _mark_stage(stage_id: str, status: str) -> None:
         st["duration"] = now - st["start"]
 
 
-def _build_gantt_figure() -> Any:
+def build_gantt_figure() -> Any:
     """Build a horizontal Gantt chart from current stage state."""
     import plotly.graph_objects as go
 
@@ -57,7 +57,7 @@ def _build_gantt_figure() -> Any:
 
     for i, stage in enumerate(STAGES):
         sid   = stage["id"]
-        state = _stage_state[sid]
+        state = stage_state[sid]
         status = state["status"]
         color  = status_colors.get(status, "#1e293b")
 
@@ -99,7 +99,7 @@ def _build_gantt_figure() -> Any:
     return fig
 
 
-def _stepper_html() -> str:
+def stepper_html() -> str:
     """Return HTML progress stepper for all pipeline stages."""
     icons = {
         "pending":   ("⬜", "#475569"),
@@ -110,7 +110,7 @@ def _stepper_html() -> str:
     }
     items = []
     for stage in STAGES:
-        st = _stage_state[stage["id"]]
+        st = stage_state[stage["id"]]
         icon, color = icons.get(st["status"], ("⬜", "#475569"))
         dur = f" ({st['duration']:.0f}s)" if st.get("duration") else ""
         items.append(

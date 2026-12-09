@@ -41,9 +41,10 @@ os.environ.setdefault("TRL_EXPERIMENTAL_SILENCE", "1")
 
 LOG = logging.getLogger(__name__)
 
+from .eos import eos_ids
 from .training_record import write_training_run
 from .minillm_utils import (  # noqa: F401 — re-exported for callers
-    response_quality_reward, make_response_quality_reward, check_rl_args, detect_attn_impl,
+    make_response_quality_reward, check_rl_args, detect_attn_impl,
     _MAX_NATURAL_CHARS,
 )
 
@@ -271,7 +272,7 @@ def main():
     trainer = MiniLLMTrainer(
         model=student,
         teacher_model=teacher,
-        reward_funcs=[make_response_quality_reward(args.max_new_tokens, {tokenizer.eos_token_id})],
+        reward_funcs=[make_response_quality_reward(args.max_new_tokens, eos_ids(student, tokenizer))],
         args=config,
         train_dataset=dataset["train"],
         eval_dataset=dataset["test"],

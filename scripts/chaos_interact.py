@@ -10,8 +10,6 @@ from chaos_report import RunReport
 
 logger = logging.getLogger("chaos_monkey")
 
-SAFE_SKIP_LABELS = {"Launch", "Stop"}   # buttons that trigger real side effects
-
 
 def _random_string(rng: random.Random) -> str:
     choices = [

@@ -17,7 +17,7 @@ def natural_char_limit(max_new_tokens: int) -> int:
     return int(max_new_tokens * _CHARS_PER_TOKEN)
 
 
-def make_response_quality_reward(max_new_tokens: int, eos_token_ids=()):
+def make_response_quality_reward(max_new_tokens: int, eos_token_ids):
     """
     Build the instruction-following reward for a given completion budget.
 
@@ -35,7 +35,7 @@ def make_response_quality_reward(max_new_tokens: int, eos_token_ids=()):
     if max_new_tokens < 1:
         raise ValueError(f"max_new_tokens must be >= 1, got {max_new_tokens}")
     char_limit = natural_char_limit(max_new_tokens)
-    eos_ids = {i for i in eos_token_ids if i is not None}
+    end_ids = frozenset(eos_token_ids)  # required: omitting it would count natural stops at the limit as clipped
 
     def response_quality_reward(completions: list, completion_ids=None, **kwargs) -> list:
         if completion_ids is not None and len(completion_ids) != len(completions):
@@ -55,7 +55,7 @@ def make_response_quality_reward(max_new_tokens: int, eos_token_ids=()):
                 continue
             if completion_ids is not None:
                 ids = completion_ids[i]
-                ended = bool(ids) and ids[-1] in eos_ids
+                ended = bool(ids) and ids[-1] in end_ids
                 clipped = len(ids) >= max_new_tokens and not ended
             else:
                 clipped = len(text) > char_limit
@@ -64,9 +64,6 @@ def make_response_quality_reward(max_new_tokens: int, eos_token_ids=()):
 
     return response_quality_reward
 
-
-# Default instance (256-token budget) for callers that import it directly.
-response_quality_reward = make_response_quality_reward(256)
 
 
 def check_rl_args(num_generations: int, beta: float) -> None:

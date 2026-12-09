@@ -9,13 +9,13 @@ from ...data.pipeline import (
     pretokenize,
     validate_dataset_schema,
 )
-from .mlx_memory import memory_safe_precomp_bs as _memory_safe_precomp_bs
+from .mlx_memory import memory_safe_precomp_bs
 from .mlx_precompute import precompute_teacher_logits
 
 LOG = logging.getLogger(__name__)
 
 
-def _prepare_dataset(args, teacher_model, teacher_tokenizer):
+def prepare_dataset(args, teacher_model, teacher_tokenizer):
     """Load dataset, format texts, pre-tokenize, and run teacher precompute.
 
     Returns (all_input_ids, all_attention_mask, all_teacher_topk_values,
@@ -53,7 +53,7 @@ def _prepare_dataset(args, teacher_model, teacher_tokenizer):
         if hasattr(getattr(teacher_model, "model", None), "embed_tokens")
         else len(teacher_tokenizer)
     )
-    precomp_bs = _memory_safe_precomp_bs(_initial_bs, seq_len, vocab_size)
+    precomp_bs = memory_safe_precomp_bs(_initial_bs, seq_len, vocab_size)
     LOG.info("Pre-computing teacher top-%d logits for %d samples (precomp_bs=%d, vocab=%d)...",
              K, n_samples, precomp_bs, vocab_size)
     topk_values, topk_indices = precompute_teacher_logits(
@@ -62,7 +62,7 @@ def _prepare_dataset(args, teacher_model, teacher_tokenizer):
     return all_input_ids, all_attention_mask, topk_values, topk_indices, n_samples, seq_len, K
 
 
-def _setup_student(args, student_path, mlx_load, linear_to_lora_layers):
+def setup_student(args, student_path, mlx_load, linear_to_lora_layers):
     """Load student model and apply LoRA. Returns (student_model, student_tokenizer)."""
     LOG.info("Loading student: %s", student_path)
     student_model, student_tokenizer = mlx_load(student_path)

@@ -22,6 +22,7 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 PID_FILE="$ROOT_DIR/.distill.pids"
+. "$SCRIPT_DIR/_lib.sh"
 
 FORCE=false
 DRY_RUN=false
@@ -88,7 +89,7 @@ _is_distill() {
   local pid="$1" cmd exe cwd
   cmd="$(ps -o command= -p "$pid" 2>/dev/null)"
   [ -z "$cmd" ] && return 1
-  exe="$(basename "${cmd%% *}")"
+  exe="${cmd%% *}"; exe="${exe##*/}"
   case "$exe" in
     vim|nvim|vi|nano|emacs|less|more|tail|head|cat|grep|rg|git|code|bat|man) return 1 ;;
   esac
@@ -104,9 +105,9 @@ BATCH_PIDS=(); BATCH_NAMES=(); BATCH_SEEN=" "
 _collect() {  # _collect <pattern> <label>
   local pattern="$1" label="$2" pid
   for pid in $(pgrep -f "$pattern" 2>/dev/null); do
+    case "$BATCH_SEEN" in *" $pid "*) continue ;; esac
     _is_self "$pid" && continue
     _is_distill "$pid" || continue
-    case "$BATCH_SEEN" in *" $pid "*) continue ;; esac
     BATCH_SEEN="$BATCH_SEEN$pid "
     BATCH_PIDS+=("$pid"); BATCH_NAMES+=("$label")
   done
@@ -115,13 +116,13 @@ _collect() {  # _collect <pattern> <label>
 _collect_pid() {  # _collect_pid <pid> <label> — for the PID file
   local pid="$1" label="$2"
   _alive "$pid" || return 0
+  case "$BATCH_SEEN" in *" $pid "*) return 0 ;; esac
   _is_self "$pid" && return 0
   # Stale pidfile entries may point at a recycled, unrelated PID.
   if ! _is_distill "$pid"; then
-    printf '    [skip]    pid %s (%s) is not a distill process (stale pidfile?)\n' "$pid" "$label" >&2
+    printf '    [skip]    pid %s [%s] is not a distill process (stale pidfile?)\n' "$pid" "$label" >&2
     return 0
   fi
-  case "$BATCH_SEEN" in *" $pid "*) return 0 ;; esac
   BATCH_SEEN="$BATCH_SEEN$pid "
   BATCH_PIDS+=("$pid"); BATCH_NAMES+=("$label")
 }
@@ -248,10 +249,10 @@ _stop_batch
 
 # tmux sessions last — the processes inside them are already down.
 if command -v tmux >/dev/null 2>&1; then
-  _PFX="${DISTILL_TMUX_SESSION:-${DISTILL_TMUX_PREFIX:-distill}}"
+  _PFX="$(distill_session)"
   for sess in "$_PFX" "${_PFX}-phase2" "${_PFX}-export" "${_PFX}-download" \
               "${_PFX}-thermal" "${_PFX}-prod"; do
-    tmux has-session -t "=$sess" 2>/dev/null || continue
+    tmux_has "$sess" || continue
     if $DRY_RUN; then
       printf '    [dry-run] tmux session: %s\n' "$sess"
       N_MATCHED=$((N_MATCHED + 1))

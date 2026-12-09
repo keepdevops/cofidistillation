@@ -137,12 +137,10 @@ def _ep_distill(cot_dir, distill_dataset, output_dir, backend,
 
 def wire_expert(w):
     """Attach Expert Pipeline tab events. `w` is the flat widget dict."""
-    _ep_ds_choices_fn = w.get("_ep_dataset_choices")
-    if _ep_ds_choices_fn:
-        w["ep_dataset_refresh"].click(
-            fn=lambda: gr.update(choices=_ep_ds_choices_fn()),
-            outputs=w["ep_dataset"],
-        )
+    w["ep_dataset_refresh"].click(
+        fn=lambda: gr.update(choices=w["_ep_dataset_choices"]()),
+        outputs=w["ep_dataset"],
+    )
     w["ep_inspect_btn"].click(
         fn=_ep_inspect,
         inputs=w["ep_dataset"],

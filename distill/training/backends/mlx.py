@@ -21,19 +21,11 @@ from pathlib import Path
 import numpy as np
 
 from ...infra.cli_common import add_cache_and_offline
-from ...data.pipeline import (
-    load_dataset_split,
-    format_prompt_full,
-    format_multiturn_full,
-    pretokenize,
-    validate_dataset_schema,
-    DATASET_HELP,
-)
+from ...data.pipeline import DATASET_HELP
 from .mlx_lora import resolve_mlx_path as _resolve_mlx_path, check_mlx as _check_mlx
 from .mlx_trainer_state import write_trainer_state as _write_trainer_state
-from .mlx_precompute import precompute_teacher_logits  # noqa: F401 (re-exported via distill_mlx)
 from .mlx_loss import kd_loss
-from .mlx_prepare import _prepare_dataset, _setup_student
+from .mlx_prepare import prepare_dataset, setup_student
 from .mlx_train_loop import run_training_loop
 from ...infra.config import cfg
 
@@ -134,12 +126,12 @@ def main():  # noqa: C901
 
     (all_input_ids, all_attention_mask,
      all_teacher_topk_values, all_teacher_topk_indices,
-     n_samples, seq_len, K) = _prepare_dataset(args, teacher_model, teacher_tokenizer)
+     n_samples, seq_len, K) = prepare_dataset(args, teacher_model, teacher_tokenizer)
 
     del teacher_model
     mx.clear_cache()
 
-    student_model, _ = _setup_student(args, _resolve_mlx_path(args.student), mlx_load, linear_to_lora_layers)
+    student_model, _ = setup_student(args, _resolve_mlx_path(args.student), mlx_load, linear_to_lora_layers)
 
     eval_size = min(32, n_samples)
     eval_tensors = (

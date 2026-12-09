@@ -158,8 +158,6 @@ def test_app_builds():
 
 # ── Runner ────────────────────────────────────────────────────────────────────
 
-import zipfile
-
 
 if __name__ == "__main__":
     tests = [

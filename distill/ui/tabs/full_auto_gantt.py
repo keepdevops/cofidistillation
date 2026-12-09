@@ -12,7 +12,7 @@ import logging
 
 import gradio as gr
 
-from .full_auto_gantt_stages import _build_gantt_figure, _reset_stages, _stepper_html
+from .full_auto_gantt_stages import build_gantt_figure, reset_stages, stepper_html
 
 logger = logging.getLogger(__name__)
 
@@ -52,8 +52,8 @@ def build_tab() -> None:
     # ── Pipeline Gantt ────────────────────────────────────────────────────
     gr.Markdown("### Pipeline Progress")
     with gr.Row():
-        stepper_html = gr.HTML(value=_stepper_html)
-        gantt_plot   = gr.Plot(value=_build_gantt_figure, every=3)
+        stepper_html = gr.HTML(value=stepper_html)
+        gantt_plot   = gr.Plot(value=build_gantt_figure, every=3)
 
     # ── Controls ──────────────────────────────────────────────────────────
     with gr.Row(elem_classes=["no-stack"]):
@@ -74,7 +74,7 @@ def build_tab() -> None:
 
     # ── Events ────────────────────────────────────────────────────────────
     def on_start(teacher, student, backend, out_dir, skip_al):
-        _reset_stages()
+        reset_stages()
         cmd = (
             f"python -m distill.orchestration.agent \\\n"
             f"    --teacher {teacher} --student {student} \\\n"
@@ -82,8 +82,8 @@ def build_tab() -> None:
             + (" --skip-align" if skip_al else "")
         )
         return (
-            _stepper_html(),
-            _build_gantt_figure(),
+            stepper_html(),
+            build_gantt_figure(),
             "🔄 Pipeline starting...",
             gr.update(value=cmd),
         )

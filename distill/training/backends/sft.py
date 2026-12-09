@@ -35,7 +35,7 @@ from ...infra.config import cfg
 from ...infra.train_utils import get_device
 from .training_record import write_training_run
 from .sft_dataset import (  # noqa: F401 — re-exported for callers
-    SFTDataset, generate_labels, load_label_cache, save_label_cache,
+    SFTDataset, generate_labels, label_cache_meta, load_label_cache, save_label_cache,
 )
 from transformers import (
     AutoModelForCausalLM,
@@ -121,9 +121,8 @@ def main():
     logger.info("Training prompts: %d", len(prompts))
 
     # Generate teacher labels (or load from cache; the cache is keyed on the settings)
-    label_meta = {"teacher": args.teacher, "max_new_tokens": args.max_new_tokens,
-                  "dataset": args.dataset, "max_samples": args.max_samples}
-    cached = load_label_cache(labels_path, label_meta, prompts)
+    label_meta = label_cache_meta(args.teacher, args.max_new_tokens, prompts)
+    cached = load_label_cache(labels_path, label_meta)
     responses, finished = cached if cached is not None else (None, None)
 
     if responses is None:

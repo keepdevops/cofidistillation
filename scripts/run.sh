@@ -14,12 +14,13 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 CMD="${1:-}"
+. "$SCRIPT_DIR/_lib.sh"
 
 # ── tmux helper ──────────────────────────────────────────────────────────────
 _tmux_wrap() {
   local session="$1"; shift
   if [ -z "${TMUX:-}" ] && command -v tmux &>/dev/null; then
-    tmux kill-session -t "=$session" 2>/dev/null || true
+    tmux_kill "$session"
     tmux new-session -d -s "$session" -x 220 -y 50
     tmux send-keys -t "$session" \
       "caffeinate -dims bash $(realpath "$0") $*; echo '==> Done. Press Enter.'; read" Enter
@@ -31,10 +32,10 @@ _tmux_wrap() {
 # ── production ───────────────────────────────────────────────────────────────
 cmd_production() {
   cd "$ROOT_DIR"
-  SESSION="${DISTILL_TMUX_PREFIX:-distill}-prod"
+  SESSION="$(distill_session prod)"
   if [ -z "${TMUX:-}" ]; then
     if command -v tmux &>/dev/null; then
-      if tmux has-session -t "=$SESSION" 2>/dev/null; then
+      if tmux_has "$SESSION"; then
         echo "Session '$SESSION' already exists. Attach: tmux attach -t $SESSION"
         echo "Kill: tmux kill-session -t $SESSION"
         exit 1
@@ -71,7 +72,7 @@ cmd_golden() {
 # ── phase2 ───────────────────────────────────────────────────────────────────
 cmd_phase2() {
   local RUN="${2:-all}"
-  _tmux_wrap "${DISTILL_TMUX_PREFIX:-distill}-phase2" phase2 "$RUN"
+  _tmux_wrap "$(distill_session phase2)" phase2 "$RUN"
   cd "$ROOT_DIR"
 
   log() { echo "$(date '+%Y-%m-%d %H:%M:%S') [phase2] $*"; }
@@ -122,7 +123,7 @@ cmd_smoke() {
 
 # ── download ─────────────────────────────────────────────────────────────────
 cmd_download() {
-  _tmux_wrap "${DISTILL_TMUX_PREFIX:-distill}-download" download "${2:-}"
+  _tmux_wrap "$(distill_session download)" download "${2:-}"
   OUTPUT_DIR="${2:-./gguf_models}"
   mkdir -p "$OUTPUT_DIR"
   BASE="https://huggingface.co"
@@ -148,7 +149,7 @@ cmd_download() {
 
 # ── export ───────────────────────────────────────────────────────────────────
 cmd_export() {
-  _tmux_wrap "${DISTILL_TMUX_PREFIX:-distill}-export" export "${2:-}" "${3:-}"
+  _tmux_wrap "$(distill_session export)" export "${2:-}" "${3:-}"
   STUDENT_DIR="${2:-./distilled-minillm}"
   LLAMA_CPP="${3:-}"
   OUTTYPE="${OUTTYPE:-f16}"

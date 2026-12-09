@@ -8,6 +8,8 @@ from pathlib import Path
 
 import torch
 
+from .eos import eos_ids
+
 logger = logging.getLogger(__name__)
 
 
@@ -19,7 +21,7 @@ def generate_labels(teacher_model, tokenizer, prompts: list[str],
     Returns (responses, finished). finished[i] is False when the teacher hit
     max_new_tokens without emitting an end token, i.e. the response is truncated.
     """
-    eos_ids = _eos_ids(teacher_model, tokenizer)
+    end_ids = eos_ids(teacher_model, tokenizer)
     responses, finished = [], []
     logger.info("Generating teacher labels for %d prompts (batch_size=%d)...", len(prompts), batch_size)
     for batch_start in range(0, len(prompts), batch_size):
@@ -41,7 +43,7 @@ def generate_labels(teacher_model, tokenizer, prompts: list[str],
         )
         for seq in out:
             gen = seq[prompt_len:]
-            finished.append(any(t in eos_ids for t in gen.tolist()))
+            finished.append(any(t in end_ids for t in gen.tolist()))
             responses.append(tokenizer.decode(gen, skip_special_tokens=True).strip())
         done = min(batch_start + batch_size, len(prompts))
         if done % 100 == 0 or done == len(prompts):
@@ -53,52 +55,33 @@ def generate_labels(teacher_model, tokenizer, prompts: list[str],
     return responses, finished
 
 
-def _eos_ids(model, tokenizer) -> set[int]:
-    ids = set()
-    gen_eos = getattr(getattr(model, "generation_config", None), "eos_token_id", None)
-    if isinstance(gen_eos, int):
-        ids.add(gen_eos)
-    elif gen_eos:
-        ids.update(gen_eos)
-    if tokenizer.eos_token_id is not None:
-        ids.add(tokenizer.eos_token_id)
-    return ids
-
-
-def prompts_digest(prompts) -> str:
-    """Stable hash of the prompt list, so a cache can't be reused for other prompts."""
+def label_cache_meta(teacher: str, max_new_tokens: int, prompts) -> dict:
+    """Cache key: labels are only reusable for the same teacher, token budget and
+    exact prompt list (the digest covers dataset, split and max_samples)."""
     h = hashlib.sha256()
     for p in prompts:
         h.update(p.encode("utf-8"))
         h.update(b"\x00")
-    return h.hexdigest()
+    return {"teacher": teacher, "max_new_tokens": max_new_tokens,
+            "n_prompts": len(prompts), "prompts_sha256": h.hexdigest()}
 
 
-def load_label_cache(path: Path, meta: dict, prompts):
-    """Return (responses, finished) from the cache, or None if absent/stale/corrupt.
-
-    The cache is only valid for the settings and prompts it was made with: labels
-    for a different teacher, token budget or prompt set must never be reused.
-    """
+def load_label_cache(path: Path, meta: dict):
+    """Return (responses, finished) from the cache, or None if absent/stale/corrupt."""
     meta_path = path.with_suffix(".meta.json")
     if not path.exists():
         return None
-    meta = {**meta, "prompts_sha256": prompts_digest(prompts)}
     try:
         stored = json.loads(meta_path.read_text()) if meta_path.exists() else None
+        if stored != meta:  # check the key before parsing the (large) rows file
+            logger.warning("Teacher label cache %s does not match current settings/prompts; regenerating", path)
+            return None
         rows = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
     except (OSError, json.JSONDecodeError) as e:
         logger.error("Teacher label cache %s is unreadable (%s); regenerating", path, e)
         return None
-    if stored != meta:
-        logger.warning("Teacher label cache %s has no matching settings/prompts; regenerating", path)
-        return None
-    n = len(prompts)
-    if len(rows) != n or any("finished" not in r or "response" not in r for r in rows):
-        logger.info("Cache incomplete (%d != %d) or unflagged, regenerating", len(rows), n)
-        return None
-    if any(r.get("prompt") != p for r, p in zip(rows, prompts)):
-        logger.warning("Cached prompts differ from current prompts; regenerating")
+    if len(rows) != meta["n_prompts"] or any("finished" not in r or "response" not in r for r in rows):
+        logger.info("Cache incomplete (%d != %d) or unflagged, regenerating", len(rows), meta["n_prompts"])
         return None
     return [r["response"] for r in rows], [bool(r["finished"]) for r in rows]
 
@@ -107,8 +90,7 @@ def save_label_cache(path: Path, meta: dict, prompts, responses, finished) -> No
     with open(path, "w") as f:
         for p, r, fin in zip(prompts, responses, finished):
             f.write(json.dumps({"prompt": p, "response": r, "finished": fin}) + "\n")
-    path.with_suffix(".meta.json").write_text(
-        json.dumps({**meta, "prompts_sha256": prompts_digest(prompts)}))
+    path.with_suffix(".meta.json").write_text(json.dumps(meta))
     logger.info("Teacher labels cached to %s", path)
 
 

@@ -2,7 +2,7 @@
 # services.sh — Manage distill background services
 #
 # Usage:
-#   ./scripts/services.sh start [--monitor] [--eval] [--backend=mlx]
+#   ./scripts/services.sh start [--monitor] [--eval]
 #   ./scripts/services.sh stop [--force]
 #   ./scripts/services.sh monitor [interval_sec] [logfile]
 
@@ -11,26 +11,26 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 CMD="${1:-}"
+. "$SCRIPT_DIR/_lib.sh"
 
 # ── start ────────────────────────────────────────────────────────────────────
 cmd_start() {
   shift  # remove 'start'
-  MONITOR=false; EVAL_UI=false; BACKEND=""; EXPORT=""
+  MONITOR=false; EVAL_UI=false
   for arg in "$@"; do
     case "$arg" in
       --monitor)   MONITOR=true ;;
       --eval)      EVAL_UI=true ;;
-      --backend=*) BACKEND="${arg#*=}" ;;
-      --export=*)  EXPORT="${arg#*=}" ;;
+      --backend|--backend=*|--export=*) echo "warning: $arg is ignored (training is launched via run.sh)" >&2 ;;
       *) echo "Error: unknown option '$arg'" >&2; exit 2 ;;
     esac
   done
 
   command -v tmux &>/dev/null || { echo "Error: tmux not found (brew install tmux)"; exit 1; }
 
-  SESSION="${DISTILL_TMUX_SESSION:-${DISTILL_TMUX_PREFIX:-distill}}"
+  SESSION="$(distill_session)"
   echo "==> Cleaning up existing session and processes..."
-  tmux kill-session -t "=$SESSION" 2>/dev/null || true
+  tmux_kill "$SESSION"
   pkill -f "[m]onitor_cpu_gpu_temp" 2>/dev/null || true
   pkill -f "[t]raining_watchdog"    2>/dev/null || true
   pkill -f "[d]ashboard\.py"        2>/dev/null || true
@@ -84,12 +84,12 @@ cmd_stop() {
 # ── monitor ──────────────────────────────────────────────────────────────────
 cmd_monitor() {
   shift  # remove 'monitor'
-  SESSION="${DISTILL_TMUX_SESSION:-${DISTILL_TMUX_PREFIX:-distill}}-thermal"
+  SESSION="$(distill_session thermal)"
   INTERVAL="${1:-3}"
   LOGFILE="${2:-}"
 
   if [ -z "${TMUX:-}" ] && command -v tmux &>/dev/null; then
-    tmux kill-session -t "=$SESSION" 2>/dev/null || true
+    tmux_kill "$SESSION"
     tmux new-session -d -s "$SESSION" -x 220 -y 50
     tmux send-keys -t "$SESSION" \
       "caffeinate -dims bash $(realpath "$0") monitor $INTERVAL $LOGFILE" Enter

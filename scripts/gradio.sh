@@ -18,7 +18,8 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
-SESSION="${DISTILL_TMUX_PREFIX:-distill}-gradio"
+. "$SCRIPT_DIR/_lib.sh"
+SESSION="$(distill_session gradio)"
 MODULE="distill.eval_gradio"
 LOG="$ROOT_DIR/gradio.log"
 PORT="${DISTILL_PORT:-7860}"
@@ -57,7 +58,7 @@ fi
 
 # Clear anything already holding the port.
 pkill -f "[d]istill\.eval_gradio.*--port $PORT" 2>/dev/null || true
-tmux kill-session -t "$SESSION" 2>/dev/null || true
+tmux_kill "$SESSION"
 
 if [ "$BG" = true ] && [ -z "${TMUX:-}" ] && command -v tmux &>/dev/null; then
   # Quote every argument so send-keys can't reinterpret it.

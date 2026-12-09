@@ -57,7 +57,6 @@ def on_backend_change(b):
     )
 
 
-
 def _save_and_launch(domain_id, label, desc, prompts_text,
                      min_words, max_words, min_d2, req_code, req_nums,
                      teacher, n, batch, use_filter, target, outdir,

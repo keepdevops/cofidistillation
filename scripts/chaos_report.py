@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+from collections import Counter
 from dataclasses import dataclass, field
 from datetime import datetime
 
@@ -50,13 +51,6 @@ class RunReport:
             "elapsed_seconds": round(self.elapsed_seconds, 2),
             "summary": {
                 "total_incidents": len(self.incidents),
-                "by_kind": _count_by(self.incidents, "kind"),
+                "by_kind": dict(Counter(i.kind for i in self.incidents)),
             },
         }
-
-
-def _count_by(items: list, attr: str) -> dict:
-    out: dict[str, int] = {}
-    for item in items:
-        out[getattr(item, attr)] = out.get(getattr(item, attr), 0) + 1
-    return out
