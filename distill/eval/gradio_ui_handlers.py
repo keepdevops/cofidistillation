@@ -121,7 +121,7 @@ def make_generate_fn(loader, model_loaded: dict):
         try:
             result = loader.generate(
                 prompt,
-                max_new_tokens=int(max_tokens),
+                max_tokens=int(max_tokens),
                 temperature=temperature,
             )
         except Exception as exc:
