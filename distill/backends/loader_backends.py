@@ -208,13 +208,15 @@ def generate_pytorch(model: Any, tokenizer: Any, prompt: str, max_tokens: int, t
 def generate_mlx(model: Any, tokenizer: Any, prompt: str, max_tokens: int, temperature: float) -> str:
     """Generate text using an MLX model."""
     import mlx_lm
+    from mlx_lm.sample_utils import make_sampler
 
+    # mlx_lm >=0.20 dropped the temp= kwarg; temperature goes through a sampler.
     response = mlx_lm.generate(
         model,
         tokenizer,
         prompt=prompt,
         max_tokens=max_tokens,
-        temp=temperature,
+        sampler=make_sampler(temp=temperature),
         verbose=False,
     )
 
