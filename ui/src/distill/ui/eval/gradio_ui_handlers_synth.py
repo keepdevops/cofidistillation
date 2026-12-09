@@ -8,6 +8,8 @@ from __future__ import annotations
 from distill.infra.paths import project_dir
 import logging
 
+from distill.ui.streaming import stream_command
+
 logger = logging.getLogger(__name__)
 
 
@@ -21,7 +23,6 @@ def make_magpie_fn():
         Generator callable suitable for wiring to a Gradio ``Button.click``
         with ``outputs=[log_box]``.
     """
-    import subprocess
     import sys
 
     def magpie_fn(
@@ -52,28 +53,7 @@ def make_magpie_fn():
         if filter_chk and int(target_n) > 0:
             cmd += ["--target", str(int(target_n))]
 
-        logger.info("Launching Magpie: %s", " ".join(cmd))
-        accumulated = ""
-        try:
-            proc = subprocess.Popen(
-                cmd,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.STDOUT,
-                text=True,
-                bufsize=1,
-            )
-            for line in proc.stdout:
-                accumulated += line
-                yield accumulated
-            proc.wait()
-            if proc.returncode == 0:
-                accumulated += "\n\u2705 Magpie synthesis complete."
-            else:
-                accumulated += f"\n\u274c Process exited with code {proc.returncode}."
-            yield accumulated
-        except Exception as exc:
-            logger.error("Magpie subprocess error: %s", exc, exc_info=True)
-            yield accumulated + f"\n\u274c Error: {exc}"
+        yield from stream_command(cmd, done="\n\u2705 Magpie synthesis complete.")
 
     return magpie_fn
 
@@ -89,7 +69,6 @@ def make_golden_fns():
         Tuple ``(run_fn, stop_fn)``.
     """
     import json
-    import subprocess
     import sys
     import tempfile
     from pathlib import Path
@@ -145,34 +124,12 @@ def make_golden_fns():
             tmp_path = tf.name
 
         cmd = [sys.executable, "-m", "distill.compute.orchestration.agent", "--config", tmp_path]
-        logger.info("Launching Golden Pipeline: %s", " ".join(cmd))
-
-        accumulated = f"Config written to: {tmp_path}\n\n"
-        try:
-            proc = subprocess.Popen(
-                cmd,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.STDOUT,
-                text=True,
-                bufsize=1,
-                cwd=str(project_dir()),
-            )
-            _state["proc"] = proc
-            for line in proc.stdout:
-                accumulated += line
-                yield accumulated
-            proc.wait()
-            _state["proc"] = None
-            Path(tmp_path).unlink(missing_ok=True)
-            if proc.returncode == 0:
-                accumulated += "\n\u2705 Golden pipeline complete."
-            else:
-                accumulated += f"\n\u274c Process exited with code {proc.returncode}."
-            yield accumulated
-        except Exception as exc:
-            logger.error("Golden pipeline subprocess error: %s", exc, exc_info=True)
-            _state["proc"] = None
-            yield accumulated + f"\n\u274c Error: {exc}"
+        yield from stream_command(
+            cmd, cwd=str(project_dir()), prefix=f"Config written to: {tmp_path}\n\n",
+            done="\n\u2705 Golden pipeline complete.",
+            on_proc=lambda proc: _state.update(proc=proc),
+            on_done=lambda: Path(tmp_path).unlink(missing_ok=True),
+        )
 
     def stop_fn():
         proc = _state.get("proc")

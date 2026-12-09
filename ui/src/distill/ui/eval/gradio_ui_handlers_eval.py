@@ -8,11 +8,12 @@ from __future__ import annotations
 
 from distill.infra.paths import project_dir
 import logging
-import subprocess
 import sys
 from pathlib import Path
 
 import gradio as gr
+
+from distill.ui.streaming import stream_command
 
 logger = logging.getLogger(__name__)
 
@@ -21,30 +22,7 @@ _PROJECT_ROOT = str(project_dir())
 
 def _stream_subprocess(cmd: list[str], cwd: str = _PROJECT_ROOT):
     """Run *cmd* as a subprocess and yield accumulated stdout+stderr lines."""
-    logger.info("Running: %s", " ".join(cmd))
-    accumulated = ""
-    try:
-        proc = subprocess.Popen(
-            cmd,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-            bufsize=1,
-            cwd=cwd,
-        )
-        for line in proc.stdout:
-            accumulated += line
-            yield accumulated
-        proc.wait()
-        if proc.returncode == 0:
-            accumulated += "\n\u2705 Done."
-        else:
-            accumulated += f"\n\u274c Process exited with code {proc.returncode}."
-        yield accumulated
-    except Exception as exc:
-        logger.error("Subprocess error: %s", exc, exc_info=True)
-        yield accumulated + f"\n\u274c Error: {exc}"
-
+    yield from stream_command(cmd, cwd=cwd)
 
 
 def make_quality_fn():

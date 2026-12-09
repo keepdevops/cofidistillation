@@ -1100,7 +1100,7 @@ pixi run python -m distill.ui.launch
 - All runs log to `runs/` with paired `.log` and `.jsonl` files
 
 The enhanced `distill/ui/` component library provides the underlying widgets
-(animations, LoRA metrics charts, regression tracker, production pack). Launch it
+(LoRA metrics charts, regression tracker, production pack). Launch it
 directly for a standalone dashboard:
 
 ```bash
