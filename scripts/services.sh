@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# services.sh — Manage distill background services
+# services.sh — Manage distill background services (start.sh is a thin alias for `start`)
 #
 # Usage:
 #   ./scripts/services.sh start [--monitor] [--eval]
@@ -31,11 +31,9 @@ cmd_start() {
   SESSION="$(distill_session)"
   echo "==> Cleaning up existing session and processes..."
   tmux_kill "$SESSION"
-  pkill -f "[m]onitor_cpu_gpu_temp" 2>/dev/null || true
-  pkill -f "[t]raining_watchdog"    2>/dev/null || true
-  pkill -f "[d]ashboard\.py"        2>/dev/null || true
-  pkill -f "distill\.ui\.dashboard" 2>/dev/null || true
-  pkill -f "[e]val_gradio"          2>/dev/null || true
+  # Anchored to the module form we launch, so an unrelated dashboard.py or a
+  # vim/tail on one of these files is never matched.
+  pkill -f "python.* -m distill\.(training_watchdog|ui\.dashboard|monitoring\.temp_logger|eval_gradio)" 2>/dev/null || true
   sleep 1
 
   WATCHDOG_DIR="${DISTILL_OUTPUT_DIR:-$ROOT_DIR/distilled-minillm}"
@@ -62,7 +60,7 @@ cmd_start() {
   if [ "$MONITOR" = true ]; then
     tmux new-window -t "$SESSION" -n "thermal"
     tmux send-keys -t "$SESSION:thermal" \
-      "caffeinate -dims pixi run python -m distill.monitoring.temp_logger --interval 3 --log $ROOT_DIR/thermal.log" Enter
+      "caffeinate -dims pixi run python -m distill.monitoring.temp_logger --interval 3 --log $ROOT_DIR/thermal.log --fan-threshold 75 --fan-max-temp 90" Enter
     echo "    thermal    -> $SESSION:thermal"
   fi
 

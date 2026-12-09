@@ -82,16 +82,21 @@ _is_self() {
   return 1
 }
 
-# Ownership guard: only signal processes that belong to this checkout. A match
-# must have its cwd under ROOT_DIR (or ROOT_DIR in its argv) and must not be an
-# editor/pager/grep that merely mentions a module name.
+# Ownership guard: only signal processes that belong to this checkout.
+#  - native binaries are matched by their full path under ROOT_DIR/cpp/build;
+#  - everything else must be one of the interpreters/wrappers we launch under
+#    (python, pixi, caffeinate, a shell) AND have ROOT_DIR as cwd or in argv.
+# An allowlist, so an editor/pager/grep that merely mentions a module name is
+# never matched, whatever it is.
 _is_distill() {
   local pid="$1" cmd exe cwd
   cmd="$(ps -o command= -p "$pid" 2>/dev/null)"
   [ -z "$cmd" ] && return 1
+  case "$cmd" in "$ROOT_DIR"/cpp/build/*) return 0 ;; esac
   exe="${cmd%% *}"; exe="${exe##*/}"
   case "$exe" in
-    vim|nvim|vi|nano|emacs|less|more|tail|head|cat|grep|rg|git|code|bat|man) return 1 ;;
+    python*|Python*|pixi|caffeinate|bash|sh|zsh) ;;
+    *) return 1 ;;
   esac
   case "$cmd" in *"$ROOT_DIR"*) return 0 ;; esac
   cwd="$(lsof -a -d cwd -p "$pid" -Fn 2>/dev/null | sed -n 's/^n//p' | head -1)"
