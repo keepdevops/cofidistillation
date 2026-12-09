@@ -14,6 +14,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from _mactop_stub import fake_mactop  # noqa: E402
 os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
 
 
@@ -31,11 +32,16 @@ def test_cpp_module_availability():
 
 def test_thermal_bridge_dict_shape():
     from distill.compute.backends.cpp_thermal_bridge import read_thermal_dict
-    d = read_thermal_dict()
+    with fake_mactop(cpu=45.0, gpu=40.0, soc=46.0, total_power=12.5):
+        d = read_thermal_dict()
     required = {"cpu_temp", "gpu_temp", "soc_temp", "total_power", "available", "error"}
     assert required.issubset(d.keys()), f"Missing keys: {required - d.keys()}"
     assert isinstance(d["cpu_temp"], float)
     assert isinstance(d["available"], bool)
+    # values come from the stub, proving it (not the real mactop) was read
+    assert d["available"] is True
+    assert (d["cpu_temp"], d["gpu_temp"], d["soc_temp"]) == (45.0, 40.0, 46.0)
+    assert d["total_power"] == 12.5
 
 
 def test_thermal_bridge_hardware_profile():
@@ -49,8 +55,10 @@ def test_thermal_bridge_hardware_profile():
 
 def test_thermal_bridge_oom_risk():
     from distill.compute.backends.cpp_thermal_bridge import oom_risk
-    risk = oom_risk(threshold=85.0)
-    assert risk in ("low", "medium", "high")
+    with fake_mactop(soc=45.0):
+        assert oom_risk(threshold=85.0) == "low"
+    with fake_mactop(cpu=95.0, gpu=95.0, soc=95.0):
+        assert oom_risk(threshold=85.0) == "high"
 
 
 # ── QuantConfig (Python fallback) ────────────────────────────────────────────

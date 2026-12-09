@@ -12,7 +12,7 @@ import logging
 
 import gradio as gr
 
-from .full_auto_gantt_stages import build_gantt_figure, reset_stages, stepper_html
+from .full_auto_gantt_stages import build_gantt_figure, render_stepper_html, reset_stages
 
 logger = logging.getLogger(__name__)
 
@@ -52,7 +52,7 @@ def build_tab() -> None:
     # ── Pipeline Gantt ────────────────────────────────────────────────────
     gr.Markdown("### Pipeline Progress")
     with gr.Row():
-        stepper_html = gr.HTML(value=stepper_html)
+        stepper_html = gr.HTML(value=render_stepper_html)
         gantt_plot   = gr.Plot(value=build_gantt_figure, every=3)
 
     # ── Controls ──────────────────────────────────────────────────────────
@@ -82,7 +82,7 @@ def build_tab() -> None:
             + (" --skip-align" if skip_al else "")
         )
         return (
-            stepper_html(),
+            render_stepper_html(),
             build_gantt_figure(),
             "🔄 Pipeline starting...",
             gr.update(value=cmd),

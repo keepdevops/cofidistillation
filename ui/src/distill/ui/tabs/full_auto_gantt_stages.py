@@ -99,7 +99,7 @@ def build_gantt_figure() -> Any:
     return fig
 
 
-def stepper_html() -> str:
+def render_stepper_html() -> str:
     """Return HTML progress stepper for all pipeline stages."""
     icons = {
         "pending":   ("⬜", "#475569"),

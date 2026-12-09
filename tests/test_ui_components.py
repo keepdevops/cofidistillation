@@ -14,6 +14,7 @@ from pathlib import Path
 # Ensure project root is on path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
+from _mactop_stub import fake_mactop  # noqa: E402
 
 
 # ── EventBus ──────────────────────────────────────────────────────────────────
@@ -152,8 +153,28 @@ def test_from_preset():
 
 def test_app_builds():
     from distill.ui.app import build_app
-    app = build_app()
+    with fake_mactop():  # the hardware tabs read temperatures while building
+        app = build_app()
     assert app is not None
+
+
+def test_every_registered_tab_builds():
+    """tab_registry.build_tab swallows builder errors (the UI shows 'Tab failed to
+    render'), so test_app_builds cannot see them. Call every builder directly."""
+    import gradio as gr
+    from distill.ui import tab_registry as reg
+
+    failures = {}
+    with fake_mactop():
+        for key in sorted(set(reg._BUILTIN) | set(reg._DYNAMIC)):
+            builder = reg._resolve(key)
+            assert builder is not None, f"tab {key!r} is registered but cannot be resolved"
+            try:
+                with gr.Blocks():
+                    builder()
+            except Exception as exc:  # collect all failures, then fail once
+                failures[key] = f"{type(exc).__name__}: {exc}"
+    assert not failures, "tabs failed to build:\n  " + "\n  ".join(f"{k}: {v}" for k, v in failures.items())
 
 
 # ── Runner ────────────────────────────────────────────────────────────────────
@@ -176,6 +197,7 @@ if __name__ == "__main__":
         test_thermal_snapshot_risk,
         test_from_preset,
         test_app_builds,
+        test_every_registered_tab_builds,
     ]
 
     passed = failed = 0
