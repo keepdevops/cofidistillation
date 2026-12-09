@@ -12,6 +12,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from ._cuda import cuda_available
+
 logger = logging.getLogger(__name__)
 
 
@@ -19,14 +21,6 @@ def _has_exllamav2() -> bool:
     try:
         import exllamav2  # type: ignore[import]
         return True
-    except ImportError:
-        return False
-
-
-def _require_cuda() -> bool:
-    try:
-        import torch
-        return torch.cuda.is_available()
     except ImportError:
         return False
 
@@ -52,7 +46,7 @@ def export_exl2(
     out = Path(output_dir)
     out.mkdir(parents=True, exist_ok=True)
 
-    if not _require_cuda():
+    if not cuda_available():
         msg = "EXL2 quantization requires a CUDA GPU."
         logger.warning(msg)
         return {"output_path": "", "format": "exl2", "error": msg}
@@ -63,8 +57,6 @@ def export_exl2(
         return {"output_path": "", "format": "exl2", "error": msg}
 
     try:
-        # EXL2 quantization is best driven via the convert.py script
-        # bundled with exllamav2
         import exllamav2
         exl2_dir = Path(exllamav2.__file__).parent
         convert_script = exl2_dir / "convert.py"

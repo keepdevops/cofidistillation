@@ -77,7 +77,6 @@ def _build_distill_cmd(
             cmd.append("--no_export")
         if getattr(args, "resume", False):
             cmd.append("--resume")
-        # ── Phase 3 annealing args (only forwarded when present in config) ──────
         if getattr(args, "temp_start", 0.0) > 0:
             cmd += [
                 "--temp_start", str(args.temp_start),
@@ -91,7 +90,7 @@ def _build_distill_cmd(
                 ),
             ]
 
-    else:  # unsloth
+    else:
         cmd = [
             sys.executable, "-m", "distill.compute.training.backends.unsloth",
             "--output_dir", str(output_dir),

@@ -12,15 +12,9 @@ import logging
 from pathlib import Path
 from typing import Any
 
+from ._cuda import cuda_available
+
 logger = logging.getLogger(__name__)
-
-
-def _require_cuda() -> bool:
-    try:
-        import torch
-        return torch.cuda.is_available()
-    except ImportError:
-        return False
 
 
 def export_awq(
@@ -38,7 +32,7 @@ def export_awq(
     out = Path(output_dir)
     out.mkdir(parents=True, exist_ok=True)
 
-    if not _require_cuda():
+    if not cuda_available():
         msg = ("AWQ calibration requires a CUDA GPU. "
                "On Apple Silicon, use MLX (mlx_q4/) or GGUF instead.")
         logger.warning(msg)
@@ -89,7 +83,7 @@ def export_gptq(
     out = Path(output_dir)
     out.mkdir(parents=True, exist_ok=True)
 
-    if not _require_cuda():
+    if not cuda_available():
         msg = ("GPTQ calibration requires CUDA. "
                "On Apple Silicon, use GGUF (Q4_K_M) or MLX instead.")
         logger.warning(msg)

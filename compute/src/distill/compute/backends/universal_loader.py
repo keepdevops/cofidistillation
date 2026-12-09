@@ -14,7 +14,6 @@ import logging
 from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
 
-# Public re-exports — keep these so callers don't break
 from .model_format import ModelFormat, detect_model_format  # noqa: F401
 from .loader_backends import (  # noqa: F401
     load_pytorch,
@@ -38,10 +37,6 @@ class UniversalModelLoader:
         self.tokenizer: Any = None
         self.backend: Optional[str] = None
         self.model_path: Optional[str] = None
-
-    # ------------------------------------------------------------------
-    # Loading
-    # ------------------------------------------------------------------
 
     def load(self, model_path: str, backend: Optional[str] = None) -> Tuple[bool, str]:
         """
@@ -85,10 +80,6 @@ class UniversalModelLoader:
 
         return ok, msg
 
-    # ------------------------------------------------------------------
-    # Generation
-    # ------------------------------------------------------------------
-
     def generate(self, prompt: str, max_tokens: int = 128, temperature: float = 0.7) -> str:
         """
         Generate text from a prompt.
@@ -113,10 +104,6 @@ class UniversalModelLoader:
         except Exception as e:
             LOG.error(f"Generation error: {e}", exc_info=True)
             return f"Generation error: {str(e)}"
-
-    # ------------------------------------------------------------------
-    # Info
-    # ------------------------------------------------------------------
 
     def get_info(self) -> Dict[str, Any]:
         """Return metadata about the currently loaded model."""

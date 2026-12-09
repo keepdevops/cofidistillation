@@ -238,7 +238,6 @@ def run_teacher_eval(
             judge_model, judge_tok, samples, device, args,
         )
 
-    # Cleanup
     if judge_model is not None:
         del judge_model
     if use_mlx:

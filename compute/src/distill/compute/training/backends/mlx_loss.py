@@ -40,25 +40,23 @@ def kd_loss(
         Scalar loss value (MLX array).
     """
     s_out = model(input_ids)
-    s_logits = s_out if isinstance(s_out, mx.array) else s_out.logits        # (B, T, V)
+    s_logits = s_out if isinstance(s_out, mx.array) else s_out.logits
 
-    # ── KD term: forward KL over top-K sparse teacher distribution ───────────
-    s_log_probs = nn.log_softmax(s_logits / kd_temp, axis=-1)                # (B, T, V)
-    s_log_probs_topk = mx.take_along_axis(s_log_probs, t_topk_indices, axis=-1)  # (B, T, K)
-    t_probs = nn.softmax(t_topk_values / kd_temp, axis=-1)                   # (B, T, K)
-    mask = attention_mask[..., None].astype(mx.float32)                       # (B, T, 1)
+    s_log_probs = nn.log_softmax(s_logits / kd_temp, axis=-1)
+    s_log_probs_topk = mx.take_along_axis(s_log_probs, t_topk_indices, axis=-1)
+    t_probs = nn.softmax(t_topk_values / kd_temp, axis=-1)
+    mask = attention_mask[..., None].astype(mx.float32)
     kl = (t_probs * (mx.log(t_probs + 1e-9) - s_log_probs_topk)) * mask
     kd = kl.sum(axis=-1).mean()
 
     if ce_alpha == 0.0:
         return kd
 
-    # ── CE term: next-token prediction ───────────────────────────────────────
-    ce_logits  = s_logits[:, :-1]                                             # (B, T-1, V)
-    ce_targets = input_ids[:, 1:][..., None]                                  # (B, T-1, 1)
-    ce_mask    = attention_mask[:, 1:].astype(mx.float32)                     # (B, T-1)
-    ce_log_p   = nn.log_softmax(ce_logits, axis=-1)                           # (B, T-1, V)
-    ce_nll     = -mx.take_along_axis(ce_log_p, ce_targets, axis=-1).squeeze(-1)  # (B, T-1)
+    ce_logits  = s_logits[:, :-1]
+    ce_targets = input_ids[:, 1:][..., None]
+    ce_mask    = attention_mask[:, 1:].astype(mx.float32)
+    ce_log_p   = nn.log_softmax(ce_logits, axis=-1)
+    ce_nll     = -mx.take_along_axis(ce_log_p, ce_targets, axis=-1).squeeze(-1)
     ce = (ce_nll * ce_mask).sum() / mx.maximum(ce_mask.sum(), 1.0)
 
     return ce_alpha * ce + (1.0 - ce_alpha) * kd

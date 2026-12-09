@@ -141,7 +141,6 @@ def run_quality_gate_phase(
                 i + 1 - len(samples),
             )
 
-    # Summary logging
     n_passed = len(samples)
     n_rejected = n - n_passed
     refusal_rate = rejected["refusal"] / n * 100

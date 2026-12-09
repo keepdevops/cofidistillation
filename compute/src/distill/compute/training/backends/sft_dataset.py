@@ -73,7 +73,7 @@ def load_label_cache(path: Path, meta: dict):
         return None
     try:
         stored = json.loads(meta_path.read_text()) if meta_path.exists() else None
-        if stored != meta:  # check the key before parsing the (large) rows file
+        if stored != meta:
             logger.warning("Teacher label cache %s does not match current settings/prompts; regenerating", path)
             return None
         rows = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
@@ -113,8 +113,6 @@ class SFTDataset(torch.utils.data.Dataset):
         for prompt, response, done in zip(prompts, responses, finished):
             prompt_len = len(tokenizer.encode(prompt, add_special_tokens=True))
 
-            # End token only on complete answers: a truncated answer must not
-            # teach the model to stop mid-sentence.
             full = tokenizer(
                 prompt + " " + response + (eos if done else ""),
                 truncation=True,
@@ -126,8 +124,6 @@ class SFTDataset(torch.utils.data.Dataset):
             mask = full["attention_mask"][0]
 
             labels = ids.clone()
-            # First real token: padding may be on the left (sft.py sets
-            # padding_side="left"), so the prompt starts after the pad run.
             start = int(mask.nonzero()[0])
             labels[: start + prompt_len] = self.IGNORE
             labels[mask == 0] = self.IGNORE

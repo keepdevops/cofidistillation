@@ -9,7 +9,32 @@ from typing import Optional
 
 import torch
 
+from ..backends.cpp_utils import find_gguf, is_cpp_available
+from ..backends.mlx_utils import is_mlx_available
+
 logger = logging.getLogger(__name__)
+
+
+def resolve_eval_backend(backend: str, checkpoint_dir: Path) -> tuple[bool, bool]:
+    """Return (use_gguf, use_mlx) for --backend gguf|mlx|auto|pytorch; priority gguf > mlx > pytorch."""
+    use_gguf = use_mlx = False
+    if backend == "gguf":
+        if not is_cpp_available():
+            raise SystemExit("--backend gguf requested but llama.cpp binaries not found")
+        use_gguf = True
+    elif backend == "mlx":
+        if not is_mlx_available():
+            raise SystemExit("--backend mlx requested but mlx/mlx-lm not installed")
+        use_mlx = True
+    elif backend == "auto":
+        gguf_candidate = find_gguf(str(checkpoint_dir))
+        if gguf_candidate and is_cpp_available():
+            use_gguf = True
+            logger.info("Backend: GGUF/llama.cpp (auto-detected: %s)", Path(gguf_candidate).name)
+        elif is_mlx_available():
+            use_mlx = True
+            logger.info("Backend: MLX (auto-detected)")
+    return use_gguf, use_mlx
 
 
 def detect_step(checkpoint_dir) -> Optional[int]:

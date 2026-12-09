@@ -27,8 +27,8 @@ from distill.infra.config import cfg
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_N_GPU_LAYERS = 99    # offload all layers to Metal GPU
-DEFAULT_N_PARALLEL = 4        # concurrent completion slots in llama-server
+DEFAULT_N_GPU_LAYERS = 99
+DEFAULT_N_PARALLEL = 4
 
 
 def _llama_bin_candidates() -> list[Path]:
@@ -46,14 +46,13 @@ def _llama_bin_candidates() -> list[Path]:
             "containing your llama.cpp binaries (e.g. /Users/Shared/llama)."
         )
     return [
-        root,                                        # flat: <root>/llama-server
-        root / "llama.cpp" / "build" / "bin",        # cmake build
+        root,
+        root / "llama.cpp" / "build" / "bin",
         root / "llama.cpp-master" / "build" / "bin",
         root / "build" / "bin",
     ]
 
 
-# ── Binary helpers ─────────────────────────────────────────────────────────────
 
 def get_binary(name: str) -> str:
     candidates = _llama_bin_candidates()
@@ -84,14 +83,12 @@ def find_gguf(path: str) -> Optional[str]:
     if p.is_file() and p.suffix == ".gguf":
         return str(p.resolve())
     if p.is_dir():
-        # Prefer Q4/Q8 quantized over f16 for speed; largest file first
         files = sorted(p.glob("*.gguf"), key=lambda f: f.stat().st_size, reverse=True)
         if files:
             return str(files[0].resolve())
     return None
 
 
-# ── Server + generation ────────────────────────────────────────────────────────
 
 class LlamaServer:
     """
@@ -121,7 +118,7 @@ class LlamaServer:
         self.n_parallel = n_parallel
         self.threads = threads
         self._proc: Optional[subprocess.Popen] = None
-        self._log_file = None  # file handle for llama-server output
+        self._log_file = None
 
     def __enter__(self) -> "LlamaServer":
         self._start()
@@ -226,9 +223,6 @@ class LlamaServer:
             return json.loads(resp.read())["content"]
 
 
-# Inference functions live in cpp_inference.py to keep this file under 300 LOC.
-# Re-export for backward compatibility of any callers importing from here.
-# (Import is deferred to avoid circular imports at module load time.)
 def compute_gguf_perplexity(*args, **kwargs):  # noqa: F401
     from .cpp_inference import compute_gguf_perplexity as _fn
     return _fn(*args, **kwargs)

@@ -25,12 +25,10 @@ from distill.infra.config import cfg
 
 logger = logging.getLogger(__name__)
 
-# Path to Macs Fan Control CLI helper (set by the app on install)
 MFC_CLI = "/Applications/Macs Fan Control.app/Contents/MacOS/Macs Fan Control"
 
 MACTOP_BIN = cfg.paths.mactop_bin
 
-# Fan RPM curve: list of [temp_c, rpm] pairs — interpolated linearly between points
 FAN_CURVE = [tuple(pair) for pair in cfg.thermal.fan_curve]
 
 
@@ -95,7 +93,6 @@ def apply_fan_speed(temp, threshold, max_temp):
         return None
 
     if temp < threshold - 5:
-        # Cool enough — return to auto if we were controlling
         if _last_rpm is not None:
             try:
                 subprocess.run([MFC_CLI, "--set-auto"], capture_output=True, timeout=5)
@@ -106,7 +103,6 @@ def apply_fan_speed(temp, threshold, max_temp):
 
     if temp >= threshold:
         curve = [(threshold, FAN_CURVE[1][1]), (max_temp, FAN_CURVE[-1][1])]
-        # Build full curve anchored to threshold
         rpm = interpolate_rpm(temp, FAN_CURVE)
         if rpm != _last_rpm:
             try:

@@ -13,7 +13,6 @@ from .eval_records import ModelRecord
 
 logger = logging.getLogger(__name__)
 
-# Rows that must match for two columns to be a like-for-like comparison.
 COMPARABLE = (
     "Quality backend", "Quality samples generated", "Judge model", "Sampling",
     "Perplexity backend", "Perplexity val samples",

@@ -5,11 +5,8 @@ import logging
 
 logger = logging.getLogger(__name__)
 
-# Fallback clipping threshold when the trainer does not pass completion_ids.
-# 3.125 chars/token reproduces the original calibration (256 tokens -> 800 chars)
-# and, unlike a fixed constant, scales with --max_new_tokens.
 _CHARS_PER_TOKEN = 3.125
-_MAX_NATURAL_CHARS = int(256 * _CHARS_PER_TOKEN)  # 800; kept for callers/back-compat
+_MAX_NATURAL_CHARS = int(256 * _CHARS_PER_TOKEN)
 
 
 def natural_char_limit(max_new_tokens: int) -> int:
@@ -35,7 +32,7 @@ def make_response_quality_reward(max_new_tokens: int, eos_token_ids):
     if max_new_tokens < 1:
         raise ValueError(f"max_new_tokens must be >= 1, got {max_new_tokens}")
     char_limit = natural_char_limit(max_new_tokens)
-    end_ids = frozenset(eos_token_ids)  # required: omitting it would count natural stops at the limit as clipped
+    end_ids = frozenset(eos_token_ids)
 
     def response_quality_reward(completions: list, completion_ids=None, **kwargs) -> list:
         if completion_ids is not None and len(completion_ids) != len(completions):
@@ -45,7 +42,7 @@ def make_response_quality_reward(max_new_tokens: int, eos_token_ids):
             )
         rewards = []
         for i, completion in enumerate(completions):
-            if isinstance(completion, list):  # conversational format: list[dict]
+            if isinstance(completion, list):
                 text = " ".join(m.get("content", "") for m in completion if isinstance(m, dict))
             else:
                 text = completion

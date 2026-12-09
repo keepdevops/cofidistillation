@@ -132,7 +132,6 @@ class MetricsAdapter:
         return self._cpp_backed
 
 
-# Module-level singleton used by LiveMonitor
 _adapter = MetricsAdapter()
 
 

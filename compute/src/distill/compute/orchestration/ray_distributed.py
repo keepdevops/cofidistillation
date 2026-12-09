@@ -24,7 +24,6 @@ def _has_ray() -> bool:
         return False
 
 
-# ── Job descriptor ─────────────────────────────────────────────────────────────
 
 @dataclass
 class DistillJob:
@@ -66,7 +65,6 @@ class JobResult:
     error: str = ""
 
 
-# ── Ray remote task ────────────────────────────────────────────────────────────
 
 def _run_job_subprocess(job: DistillJob) -> JobResult:
     """Execute one DistillJob via subprocess (works with or without Ray)."""
@@ -91,7 +89,6 @@ def _run_job_subprocess(job: DistillJob) -> JobResult:
                 output_dir=job.output_dir, metrics={},
                 elapsed_sec=elapsed, error=result.stderr[-2000:],
             )
-        # Try to read metrics from output dir
         metrics = _read_output_metrics(job.output_dir)
         logger.info("[%s] Complete in %.1fs", job.job_id, elapsed)
         return JobResult(
@@ -121,7 +118,6 @@ def _read_output_metrics(output_dir: str) -> dict[str, Any]:
     return {}
 
 
-# ── Parallel executor ──────────────────────────────────────────────────────────
 
 def run_jobs_parallel(
     jobs: list[DistillJob],
@@ -159,7 +155,7 @@ def _run_with_ray(
     remote_fn = ray.remote(_run_job_subprocess)
     results_map: dict[str, Any] = {}
     pending = list(jobs)
-    active: list[tuple[Any, str]] = []  # (future, job_id)
+    active: list[tuple[Any, str]] = []
     completed: list[JobResult] = []
     order = {j.job_id: i for i, j in enumerate(jobs)}
 
@@ -203,7 +199,6 @@ def _run_sequential(
     return results
 
 
-# ── Sweep builder ──────────────────────────────────────────────────────────────
 
 def build_sweep(
     base_job: DistillJob,

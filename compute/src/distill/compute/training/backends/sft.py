@@ -24,7 +24,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-# Add scripts directory to path for local imports
 
 import torch
 from datasets import Dataset
@@ -106,21 +105,18 @@ def main():
     device = get_device()
     logger.info("Device: %s", device)
 
-    # Load shared tokenizer (teacher and student share tokenizer family for Qwen2)
     tokenizer = AutoTokenizer.from_pretrained(
         args.student, cache_dir=cache_dir, local_files_only=offline,
     )
     tokenizer.pad_token = tokenizer.eos_token
-    tokenizer.padding_side = "left"  # decoder-only: left-pad for correct batch generation
+    tokenizer.padding_side = "left"
 
-    # Load training prompts
     logger.info("Loading dataset: %s", args.dataset)
     train_ds = load_dataset_split(args.dataset, args.max_samples, ds_cache, offline)
     validate_dataset_schema(train_ds, args.dataset, logger=logger)
     prompts = [format_prompt_only(row) for row in train_ds]
     logger.info("Training prompts: %d", len(prompts))
 
-    # Generate teacher labels (or load from cache; the cache is keyed on the settings)
     label_meta = label_cache_meta(args.teacher, args.max_new_tokens, prompts)
     cached = load_label_cache(labels_path, label_meta)
     responses, finished = cached if cached is not None else (None, None)
@@ -139,12 +135,10 @@ def main():
         )
         save_label_cache(labels_path, label_meta, prompts, responses, finished)
 
-        # Free teacher memory before loading student
         del teacher
         if device.type == "mps":
             torch.mps.empty_cache()
 
-    # Load student with LoRA
     logger.info("Loading student: %s", args.student)
     student = AutoModelForCausalLM.from_pretrained(
         args.student, torch_dtype=torch.bfloat16, device_map="auto",
@@ -152,7 +146,7 @@ def main():
     )
     peft_cfg = LoraConfig(
         r=args.lora_r,
-        lora_alpha=args.lora_r * 2,  # scale=2.0 regardless of r (was hardcoded 128)
+        lora_alpha=args.lora_r * 2,
         target_modules=["q_proj", "k_proj", "v_proj", "o_proj"],
         lora_dropout=0.0,
         bias="none",
@@ -161,17 +155,13 @@ def main():
     student = get_peft_model(student, peft_cfg)
     student.print_trainable_parameters()
 
-    # Dataset — prompts and responses passed separately so SFTDataset can mask
-    # prompt tokens in labels (-100), ensuring only response tokens contribute to loss.
     sft_dataset = SFTDataset(prompts, responses, tokenizer, args.max_length, finished)
 
-    # Warmup steps (warmup_ratio deprecated in transformers 5.2)
     _train_size = len(sft_dataset)
     _steps_per_epoch = max(1, _train_size // (args.batch_size * args.grad_acc))
     _total_steps = _steps_per_epoch * args.epochs
     _warmup_steps = max(1, round(0.03 * _total_steps))
 
-    # Training
     write_training_run(output_dir, "sft", vars(args), {"total_steps": _total_steps})
 
     training_args = TrainingArguments(
@@ -181,7 +171,7 @@ def main():
         gradient_accumulation_steps=args.grad_acc,
         learning_rate=args.learning_rate,
         bf16=True,
-        gradient_checkpointing=False,  # 36GB M3 Max has plenty of RAM; checkpointing adds ~25% overhead
+        gradient_checkpointing=False,
         optim="adamw_torch_fused",
         logging_steps=10,
         save_steps=500,
@@ -190,8 +180,8 @@ def main():
         lr_scheduler_type="cosine",
         warmup_steps=_warmup_steps,
         report_to="none",
-        dataloader_pin_memory=False,  # MPS does not support pin_memory
-        dataloader_num_workers=0,     # MPS: forking workers causes instability; data is pre-tokenized so overhead is minimal
+        dataloader_pin_memory=False,
+        dataloader_num_workers=0,
     )
 
     callbacks = []
@@ -203,15 +193,12 @@ def main():
         model=student,
         args=training_args,
         train_dataset=sft_dataset,
-        # No data_collator: SFTDataset pre-tokenizes with explicit labels (-100 masking).
-        # default_data_collator (used when None) just stacks the pre-built tensors.
         callbacks=callbacks,
     )
 
     logger.info("Starting SFT warmup (%d epoch(s))...", args.epochs)
     trainer.train()
 
-    # Merge LoRA and save
     logger.info("Merging LoRA weights...")
     merged = trainer.model.merge_and_unload()
     merged.save_pretrained(str(sft_dir))

@@ -49,17 +49,16 @@ def precompute_teacher_logits(
     all_teacher_topk_values = np.zeros((n_samples, seq_len, K), dtype=np.float16)
     all_teacher_topk_indices = np.zeros((n_samples, seq_len, K), dtype=np.int32)
 
-    # OOM-safe loop: halve precomp_bs and restart on Metal out-of-memory errors.
     while precomp_bs >= 1:
         try:
             for precomp_start in range(0, n_samples, precomp_bs):
                 precomp_end = min(precomp_start + precomp_bs, n_samples)
                 batch_ids = mx.array(all_input_ids[precomp_start:precomp_end])
                 t_out = teacher_model(batch_ids)
-                t_logits = t_out if isinstance(t_out, mx.array) else t_out.logits  # (B, T, V)
+                t_logits = t_out if isinstance(t_out, mx.array) else t_out.logits
                 mx.eval(t_logits)
-                topk_idx = mx.argsort(-t_logits, axis=-1)[..., :K]            # (B, T, K)
-                topk_val = mx.take_along_axis(t_logits, topk_idx, axis=-1)    # (B, T, K)
+                topk_idx = mx.argsort(-t_logits, axis=-1)[..., :K]
+                topk_val = mx.take_along_axis(t_logits, topk_idx, axis=-1)
                 mx.eval(topk_idx, topk_val)
                 all_teacher_topk_values[precomp_start:precomp_end] = (
                     np.array(topk_val.astype(mx.float32)).astype(np.float16)
@@ -67,10 +66,10 @@ def precompute_teacher_logits(
                 all_teacher_topk_indices[precomp_start:precomp_end] = np.array(
                     topk_idx.astype(mx.int32)
                 )
-                mx.clear_cache()  # free MLX intermediate buffers after each batch
+                mx.clear_cache()
                 if precomp_end % max(precomp_bs * 10, 1) == 0 or precomp_end == n_samples:
                     _log.info("  Teacher logits: %d/%d samples", precomp_end, n_samples)
-            break  # completed successfully
+            break
         except RuntimeError as e:
             if (
                 "OutOfMemory" in str(e)
@@ -84,7 +83,6 @@ def precompute_teacher_logits(
                     precomp_bs, new_bs,
                 )
                 precomp_bs = new_bs
-                # Reset partially-filled output arrays before retry
                 all_teacher_topk_values[:] = 0
                 all_teacher_topk_indices[:] = 0
             else:

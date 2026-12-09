@@ -7,7 +7,6 @@ from pathlib import Path
 
 LOG = logging.getLogger(__name__)
 
-# Pre-converted local MLX model paths (avoids re-conversion on each run)
 _MLX_LOCAL_PATHS: dict[str, str] = {
     "Qwen/Qwen2-1.5B-Instruct": "airgap_bundle/mlx_models/qwen2-1.5b-instruct",
     "Qwen/Qwen2-0.5B-Instruct": "airgap_bundle/mlx_models/qwen2-0.5b-instruct",

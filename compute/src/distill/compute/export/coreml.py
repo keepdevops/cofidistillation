@@ -106,7 +106,7 @@ def load_model_and_tokenizer(model_dir: str, offline: bool):
     LOG.info("Loading model: %s", model_dir)
     model = AutoModelForCausalLM.from_pretrained(
         model_dir,
-        torch_dtype=torch.float32,  # float32 required for tracing
+        torch_dtype=torch.float32,
         low_cpu_mem_usage=True,
     )
     model.eval()
@@ -133,7 +133,6 @@ def trace_model(model, seq_len: int):
 
     wrapper = _TracingWrapper(model)
 
-    # Example input: batch=1, seq_len tokens
     example_input = torch.zeros((1, seq_len), dtype=torch.int32)
 
     LOG.info("Tracing model (seq_len=%d)...", seq_len)
@@ -189,7 +188,6 @@ def apply_quantization(mlmodel, quantize: str):
             mlmodel.get_spec(),
             compute_units=mlmodel.compute_unit,
         )
-        # Float16 via compression
         op_config = OpLinearQuantizerConfig(mode="linear_symmetric", dtype="float16")
         config = OptimizationConfig(global_config=op_config)
         mlmodel = linear_quantize_weights(mlmodel, config=config)
@@ -200,7 +198,6 @@ def apply_quantization(mlmodel, quantize: str):
         mlmodel = linear_quantize_weights(mlmodel, config=config)
 
     elif quantize == "int4":
-        # 4-bit palettization (lookup table quantization)
         op_config = OpPalettizerConfig(mode="kmeans", nbits=4)
         config = OptimizationConfig(global_config=op_config)
         mlmodel = palettize_weights(mlmodel, config=config)
@@ -232,27 +229,21 @@ def main():
     package_name = f"{model_name}{quant_suffix}.mlpackage"
     output_path = output_dir / package_name
 
-    # Load
     model, tokenizer = load_model_and_tokenizer(args.model_dir, args.offline)
 
-    # Trace
     traced, example_input = trace_model(model, args.seq_len)
 
-    # Convert
     mlmodel = convert_to_coreml(traced, example_input, args.compute_units)
 
-    # Quantize
     if args.quantize:
         mlmodel = apply_quantization(mlmodel, args.quantize)
 
-    # Save
     LOG.info("Saving .mlpackage: %s", output_path)
     mlmodel.save(str(output_path))
 
     size_mb = sum(f.stat().st_size for f in output_path.rglob("*") if f.is_file()) / (1024 ** 2)
     LOG.info("Saved %s (%.1f MB)", output_path, size_mb)
 
-    # Swift snippet
     class_name = model_name.replace("-", "_").replace(".", "_")
     snippet = SWIFT_SNIPPET_TEMPLATE.format(
         package_name=package_name,

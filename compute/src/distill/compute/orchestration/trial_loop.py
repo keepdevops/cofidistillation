@@ -49,7 +49,6 @@ def run_multi_trial(
     trial_results: list[tuple[float, int, Path, dict]] = []
 
     for t in range(args.n_trials):
-        # Propose hyperparameter config for this trial
         if t == 0:
             tc = dict(base_config)
         else:
@@ -83,7 +82,6 @@ def run_multi_trial(
             trial_results.append((float("inf"), t, trial_dir, tc))
             continue
 
-        # Per-trial perplexity eval (no export, no quality eval yet)
         eval_cmd = [
             __import__("sys").executable,
             "-m", "distill.compute.eval.perplexity",
@@ -103,7 +101,6 @@ def run_multi_trial(
         trial_results.append((t_ppl, t, trial_dir, tc))
         LOG.info("Trial %d result: eval_perplexity=%.3f", t, t_ppl)
 
-    # Select winner by lowest perplexity
     trial_results.sort(key=lambda x: x[0])
     best_ppl, best_idx, best_dir, best_config = trial_results[0]
     LOG.info(
@@ -111,7 +108,6 @@ def run_multi_trial(
         best_idx, best_ppl, best_config,
     )
 
-    # Diagnose winner
     winner_metrics = collect_fn(str(best_dir))
     diagnoses = exp_log.diagnose(winner_metrics)
     for diag in diagnoses:

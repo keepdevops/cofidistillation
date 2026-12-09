@@ -56,7 +56,6 @@ def export_onnx(
         )
         logger.info("ONNX export complete: %s", out)
 
-        # Apply post-export quantization if int4 requested
         if dtype == "int4":
             _apply_onnx_int4(out)
 
@@ -98,7 +97,6 @@ def estimate_onnx_size(model_path: str) -> str:
         layers = cfg.get("num_hidden_layers", 0)
         vocab  = cfg.get("vocab_size", 0)
         if hidden and layers and vocab:
-            # Very rough: 4 bytes * ~12 * hidden^2 * layers
             params = 12 * hidden * hidden * layers + vocab * hidden
             size_gb = params * 4 / (1024 ** 3)
             return f"~{size_gb:.1f} GB (FP32)"

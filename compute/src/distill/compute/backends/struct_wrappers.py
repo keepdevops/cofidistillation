@@ -52,7 +52,7 @@ def validate_quant_config(d: dict[str, Any]) -> dict[str, Any]:
     """Validate a QuantConfig dict."""
     valid_methods = {"q4_k_m", "q5_k_m", "q8_0", "awq", "gptq", "exl2", "onnx", "mlx"}
     method = str(d.get("method", "q4_k_m")).lower()
-    d["method"] = method   # persist normalised value
+    d["method"] = method
     if method not in valid_methods:
         logger.warning("Unknown quant method '%s', falling back to q4_k_m", method)
         d["method"] = "q4_k_m"

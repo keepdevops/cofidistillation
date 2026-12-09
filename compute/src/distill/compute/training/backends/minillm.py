@@ -12,7 +12,6 @@ import sys
 import warnings
 from pathlib import Path
 
-# Add scripts directory to path for local imports
 
 import torch
 from peft import LoraConfig, get_peft_model
@@ -26,16 +25,11 @@ from transformers import (
     BitsAndBytesConfig,
 )
 
-# ── Silence known deprecation warnings from TRL / transformers 5.x ──────────
-# TRL 0.29 passes disable_compile as a kwarg alongside generation_config;
-# transformers 5.2 wants it inside the GenerationConfig — TRL's bug to fix.
 warnings.filterwarnings(
     "ignore",
     message="Passing `generation_config` together with generation-related arguments",
 )
-# The same message is also emitted via logging (not warnings), so filter that too.
 logging.getLogger("transformers.generation.utils").setLevel(logging.ERROR)
-# Silence TRLExperimentalWarning for the minillm import path
 os.environ.setdefault("TRL_EXPERIMENTAL_SILENCE", "1")
 
 
@@ -97,13 +91,11 @@ def main():
     device = get_device()
     print(f"Device: {device}")
 
-    # Air-gapped: no network
     offline = args.offline or os.environ.get("HF_HUB_OFFLINE") == "1"
     if offline:
         os.environ["HF_HUB_OFFLINE"] = "1"
         os.environ["HF_DATASETS_OFFLINE"] = "1"
 
-    # Tokenizer
     cache_dir = os.environ.get("HF_HOME") or args.cache_dir
     tokenizer = AutoTokenizer.from_pretrained(
         args.student, cache_dir=cache_dir, local_files_only=offline
@@ -111,7 +103,6 @@ def main():
     tokenizer.pad_token = tokenizer.eos_token
     tokenizer.padding_side = "left"
 
-    # Teacher (optionally quantized)
     quant_config = None
     if args.use_4bit_teacher:
         quant_config = BitsAndBytesConfig(
@@ -134,13 +125,11 @@ def main():
     )
     teacher.eval()
 
-    # Clear cache after teacher load (prevent memory fragmentation)
     if device.type == "mps":
         torch.mps.empty_cache()
     elif device.type == "cuda":
         torch.cuda.empty_cache()
 
-    # Student
     student = AutoModelForCausalLM.from_pretrained(
         args.student,
         dtype=torch.bfloat16,
@@ -152,28 +141,22 @@ def main():
 
     peft_config = LoraConfig(
         r=args.lora_r,
-        lora_alpha=args.lora_r * 2,  # scale=2.0 regardless of r (was hardcoded 128, broke at r<64)
+        lora_alpha=args.lora_r * 2,
         target_modules=["q_proj", "k_proj", "v_proj", "o_proj"],
-        lora_dropout=0.0,  # no dropout — faster and no benefit for distillation
+        lora_dropout=0.0,
         bias="none",
         task_type="CAUSAL_LM",
     )
     student = get_peft_model(student, peft_config)
     student.print_trainable_parameters()
-    # Transformers 5.x: passing generation kwargs alongside a saved generation_config
-    # is deprecated. Reset to a clean config so TRL can set its own kwargs freely.
     from transformers import GenerationConfig
     student.generation_config = GenerationConfig()
 
-    # torch.compile() optimization (20-40% speedup, PyTorch 2.0+)
-    # NOTE: Disabled on MPS due to compilation issues with some operations
     if hasattr(torch, "compile") and torch.__version__ >= "2.0" and device.type != "mps":
         print("✓ Compiling student model with torch.compile() (20-40% speedup)")
         print("  First run has ~1-2 min compilation overhead, subsequent runs benefit fully")
         try:
-            # Use reduce-overhead mode for best training performance
             student = torch.compile(student, mode="reduce-overhead")
-            # Also compile teacher for generation speedup
             teacher = torch.compile(teacher, mode="reduce-overhead")
         except Exception as e:
             print(f"⚠ torch.compile() failed: {e}")
@@ -184,7 +167,6 @@ def main():
     else:
         print("torch.compile() not available (requires PyTorch 2.0+)")
 
-    # Dataset
     ds_cache = os.environ.get("HF_DATASETS_CACHE") or args.cache_dir
     dataset = load_dataset_split(args.dataset, args.max_samples, ds_cache, offline)
     validate_dataset_schema(dataset, args.dataset, logger=LOG)
@@ -194,7 +176,6 @@ def main():
     )
     dataset = dataset.train_test_split(test_size=args.eval_split, seed=42)
 
-    # MiniLLM config (TRL)
     try:
         from trl import MiniLLMTrainer, MiniLLMConfig
         LOG.debug("Using trl.MiniLLMTrainer")
@@ -207,13 +188,9 @@ def main():
             LOG.error("TRL not found: %s; %s", e, e2)
             raise ImportError("Install trl: pip install trl") from e2
 
-    # MiniLLMConfig = GRPOConfig = TrainingArguments (single args object)
-    # num_generations must divide train batch; num_generations_eval must divide eval batch
     batch = args.batch_size
     num_generations = args.num_generations
     check_rl_args(num_generations, args.beta)
-    # Approximate total steps so we can set a sensible warmup_steps
-    # (warmup_ratio is deprecated in transformers 5.2, use warmup_steps instead)
     _train_size = max(1, int(len(dataset["train"])))
     _steps_per_epoch = max(1, _train_size // (batch * args.grad_acc))
     _total_steps = _steps_per_epoch * args.epochs * num_generations
@@ -226,13 +203,13 @@ def main():
         do_train=True,
         do_eval=True,
         num_train_epochs=args.epochs,
-        max_steps=_total_steps,  # Required for on-policy dataloader
+        max_steps=_total_steps,
         per_device_train_batch_size=batch,
         per_device_eval_batch_size=batch,
         gradient_accumulation_steps=args.grad_acc,
         learning_rate=args.learning_rate,
         bf16=True,
-        gradient_checkpointing=False,  # 36GB M3 Max has plenty of RAM; checkpointing adds ~25% overhead
+        gradient_checkpointing=False,
         optim="adamw_torch_fused",
         logging_steps=10,
         save_steps=args.save_steps,
@@ -243,8 +220,8 @@ def main():
         max_grad_norm=1.0,
         lr_scheduler_type="cosine",
         warmup_steps=_warmup_steps,
-        dataloader_pin_memory=False,  # MPS does not support pin_memory
-        dataloader_num_workers=0,     # on-policy data is generated in-process; workers add fork overhead
+        dataloader_pin_memory=False,
+        dataloader_num_workers=0,
         num_generations=num_generations,
         num_generations_eval=num_generations,
         max_completion_length=args.max_new_tokens,
@@ -262,11 +239,10 @@ def main():
         from distill.infra.watchdog_callbacks import PauseFlagCallback
         callbacks.append(PauseFlagCallback(args.output_dir))
 
-    # Early stopping for diverging trials (saves time on bad configs)
     from distill.infra.early_stopping_callback import EarlyStoppingCallback
     callbacks.append(EarlyStoppingCallback(
-        check_step=20,              # Check after 20 steps (~2-3 min)
-        divergence_threshold=1.5,   # Stop if loss > baseline × 1.5
+        check_step=20,
+        divergence_threshold=1.5,
     ))
 
     trainer = MiniLLMTrainer(
@@ -282,13 +258,11 @@ def main():
 
     trainer.train()
 
-    # Clear cache after training (free memory before merge/export)
     if device.type == "mps":
         torch.mps.empty_cache()
     elif device.type == "cuda":
         torch.cuda.empty_cache()
 
-    # Merge LoRA for full-model export (needed for GGUF/llama.cpp)
     trainer.model = trainer.model.merge_and_unload()
     trainer.save_model(args.output_dir)
     print(f"Distilled model saved to {args.output_dir}")

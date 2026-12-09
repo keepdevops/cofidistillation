@@ -79,15 +79,12 @@ def main():
     cache_dir = os.environ.get("HF_HOME") or args.cache_dir
     device = get_device()
 
-    # Backend selection
     use_gguf, use_mlx, gguf_student_path = select_backend(args, checkpoint_dir)
 
-    # Load student
     student, tokenizer = load_student_backend(
         use_gguf, use_mlx, checkpoint_dir, args, cache_dir, offline, device
     )
 
-    # Load dataset
     ds_cache = os.environ.get("HF_DATASETS_CACHE") or args.cache_dir
     logger.info("Loading dataset: %s", args.dataset)
     dataset = load_dataset_split(args.dataset, args.max_samples, ds_cache, offline)
@@ -106,34 +103,28 @@ def main():
     prompts = [ex["prompt"] for ex in val_ds]
     instructions = [ex.get("instruction", ex["prompt"]) for ex in val_ds]
 
-    # Phase 1: Generation
     responses = run_generation_phase(
         use_gguf, use_mlx, student, tokenizer, gguf_student_path, prompts, args
     )
 
-    # Phase 2: Quality gate + diversity
     samples, rejected, accumulators, lengths, categories = run_quality_gate_phase(
         prompts, instructions, responses
     )
 
-    # Phase 3: Embedding diversity (before loading teacher)
     embedding_result = run_embedding_phase(
         use_mlx, use_gguf, student, tokenizer, samples, device, output_dir, args.batch_size
     )
 
-    # Free student before loading teacher
     if student is not None:
         del student
     if not use_gguf and not use_mlx and device.type == "mps":
         torch.mps.empty_cache()
 
-    # Phase 4: Teacher eval (judge + perplexity)
     gguf_teacher_path = find_gguf(args.teacher) if use_gguf else None
     judge_result, teacher_ppl_result = run_teacher_eval(
         args, use_gguf, use_mlx, samples, device, cache_dir, offline, gguf_teacher_path
     )
 
-    # Assemble result
     n_passed = len(samples)
     n_rejected = n - n_passed
     refusal_rate = rejected["refusal"] / n * 100
@@ -152,7 +143,7 @@ def main():
             "val_size": args.val_size,
             "max_new_tokens": args.max_new_tokens,
             "temperature": args.temperature,
-            "generation_seeded": False,  # sampled; no manual seed is set anywhere
+            "generation_seeded": False,
             "prompt_format": "alpaca '### Response:' (no chat template)",
             "judge_model": args.teacher if args.judge else None,
         },

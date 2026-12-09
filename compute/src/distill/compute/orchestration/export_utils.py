@@ -58,7 +58,7 @@ def _mlx_weights_to_hf_dir(output_dir: Path) -> Path:
         dcfg = json.load(f)
     student_id = dcfg["student"]
     lora_r = int(dcfg.get("lora_r", 16))
-    lora_scale = 20.0 / lora_r  # alpha=20 (hardcoded in mlx backend), scale = alpha/r
+    lora_scale = 20.0 / lora_r
 
     npz_path = output_dir / "mlx_student_weights.npz"
     LOG.info("Loading MLX weights from %s", npz_path)

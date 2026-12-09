@@ -14,7 +14,6 @@ from distill.infra.config import cfg
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger(__name__)
 
-# Fallback lists used when cfg.models.cache_models is empty
 _DEFAULT_MODELS = [
     "meta-llama/Llama-3.2-1B-Instruct",
     "meta-llama/Llama-3.2-8B-Instruct",

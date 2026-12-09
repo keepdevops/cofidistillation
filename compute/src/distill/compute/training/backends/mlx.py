@@ -68,7 +68,6 @@ def parse_args():
                    help="Fraction of samples as multi-turn ChatML (0.0=all single-turn, default: 0.0)")
     p.add_argument("--precomp_bs", type=int, default=0,
                    help="Teacher precompute batch size (0=auto: 4x batch_size min 8, default: 0)")
-    # Phase 3: temperature / alpha annealing
     p.add_argument("--temp_start", type=float, default=0.0,
                    help="KD temp at step 0; anneal to --temp_end if >0 (default: 0 = fixed)")
     p.add_argument("--temp_end", type=float, default=0.0,

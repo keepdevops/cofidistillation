@@ -16,9 +16,6 @@ from .model_format import ModelFormat
 LOG = logging.getLogger(__name__)
 
 
-# ---------------------------------------------------------------------------
-# Load functions — each returns (success: bool, message: str, model, tokenizer)
-# ---------------------------------------------------------------------------
 
 
 def load_pytorch(model_path: str) -> Tuple[bool, str, Any, Any]:
@@ -135,11 +132,10 @@ def load_gguf(model_path: str) -> Tuple[bool, str, Any, Any]:
         model = Llama(
             model_path=str(gguf_path),
             n_ctx=2048,
-            n_gpu_layers=-1,  # Use all GPU layers if available (Metal on Mac)
+            n_gpu_layers=-1,
             verbose=False,
         )
 
-        # GGUF handles tokenization internally; tokenizer is None
         return True, f"Loaded GGUF model: {gguf_path.name}", model, None
 
     except ImportError:
@@ -176,9 +172,6 @@ def load_vllm(model_path: str) -> Tuple[bool, str, Any, Any]:
         return False, f"vLLM load error: {e}", None, None
 
 
-# ---------------------------------------------------------------------------
-# Generate functions — each returns the generated text as a string
-# ---------------------------------------------------------------------------
 
 
 def generate_pytorch(model: Any, tokenizer: Any, prompt: str, max_tokens: int, temperature: float) -> str:
@@ -210,7 +203,6 @@ def generate_mlx(model: Any, tokenizer: Any, prompt: str, max_tokens: int, tempe
     import mlx_lm
     from mlx_lm.sample_utils import make_sampler
 
-    # mlx_lm >=0.20 dropped the temp= kwarg; temperature goes through a sampler.
     response = mlx_lm.generate(
         model,
         tokenizer,
@@ -220,7 +212,6 @@ def generate_mlx(model: Any, tokenizer: Any, prompt: str, max_tokens: int, tempe
         verbose=False,
     )
 
-    # mlx_lm.generate returns the full text including the prompt
     if response.startswith(prompt):
         return response[len(prompt):]
     return response

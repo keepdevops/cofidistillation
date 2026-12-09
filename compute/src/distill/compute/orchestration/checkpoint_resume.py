@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 class CheckpointInfo:
     path: Path
     step: int
-    backend: str          # "hf_trainer", "mlx", "unknown"
+    backend: str
     loss: float
     is_resumable: bool
     details: dict[str, Any]
@@ -81,20 +81,17 @@ def find_checkpoints(output_dir: str, max_depth: int = 3) -> list[CheckpointInfo
 
     found: list[CheckpointInfo] = []
 
-    # HF Trainer: checkpoint-N directories
     for ckpt in root.rglob("checkpoint-*"):
         if ckpt.is_dir():
             info = _parse_hf_checkpoint(ckpt)
             if info:
                 found.append(info)
 
-    # MLX: directories containing adapters.npz
     for ckpt in root.rglob("adapters.npz"):
         info = _parse_mlx_checkpoint(ckpt.parent)
         if info:
             found.append(info)
 
-    # Deduplicate by path
     seen: set[Path] = set()
     unique: list[CheckpointInfo] = []
     for c in found:

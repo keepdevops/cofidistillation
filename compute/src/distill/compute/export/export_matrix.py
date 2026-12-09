@@ -12,7 +12,6 @@ from typing import Any
 
 logger = logging.getLogger(__name__)
 
-# Format key → (module, function)
 _EXPORTERS: dict[str, tuple[str, str]] = {
     "gguf":          ("distill.compute.orchestration.export_utils",   "export_gguf"),
     "mlx":           ("distill.compute.orchestration.export_utils",   "export_mlx_quant"),
@@ -24,7 +23,6 @@ _EXPORTERS: dict[str, tuple[str, str]] = {
     "onnx":          ("distill.compute.export.onnx_export",           "export_onnx"),
 }
 
-# UI label → format key
 LABEL_TO_KEY: dict[str, str] = {
     "GGUF (llama.cpp)":     "gguf",
     "MLX":                  "mlx",
@@ -68,10 +66,8 @@ def run_export_matrix(
     out_root = Path(output_dir)
     out_root.mkdir(parents=True, exist_ok=True)
 
-    # Normalise format labels → keys
     keys = [LABEL_TO_KEY.get(f, f) for f in formats]
 
-    # Optionally merge LoRA first
     src_path = model_path
     if merge_lora and base_model_id:
         logger.info("Merging LoRA before export...")
@@ -110,7 +106,6 @@ def run_export_matrix(
             import importlib
             mod  = importlib.import_module(module_path)
             fn   = getattr(mod, fn_name)
-            # Call with positional args each exporter expects
             if key in ("gguf", "mlx", "coreml"):
                 from pathlib import Path as _P
                 from distill.infra.paths import project_dir

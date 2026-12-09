@@ -44,7 +44,6 @@ def main() -> None:
     project_root = project_dir()
     os.chdir(project_root)
 
-    # ── Config overrides ──────────────────────────────────────────────────────
     if args.config and Path(args.config).exists():
         with open(args.config) as f:
             cfg = json.load(f)
@@ -53,11 +52,9 @@ def main() -> None:
                 setattr(args, k, v)
                 LOG.info("Config override: %s=%s", k, v)
 
-    # Legacy --export-gguf → --export gguf
     if args.export_gguf and args.export != "gguf":
         args.export = "gguf"
 
-    # Auto-name output_dir from config hash + timestamp
     if args.auto_name:
         import hashlib
         from datetime import datetime as _dt
@@ -75,7 +72,6 @@ def main() -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
     LOG.info("Backend: %s  Export: %s", args.backend, args.export)
 
-    # ── Step 0: Experiment history ────────────────────────────────────────────
     from distill.data.experiments.experiment_log import ExperimentLog
     from distill.data.experiments.experiment_collect import collect_metrics as _collect_metrics_fn
 
@@ -87,22 +83,18 @@ def main() -> None:
         else:
             LOG.info("No previous experiment history found.")
 
-    # ── Step 0a: Memory check ─────────────────────────────────────────────────
     if args.memory_check:
         _run_memory_check(args)
 
-    # ── Step 0b: Dataset filtering ────────────────────────────────────────────
     _dataset_override: str | None = None
     if args.filter:
         _dataset_override = run_filter_step(args, output_dir, project_root)
         _steps_completed.append("filter")
 
-    # ── Step 0c: Synthetic data generation ───────────────────────────────────
     if args.synthetic_data:
         _dataset_override = run_synthetic_step(args, output_dir, project_root)
         _steps_completed.append("synthetic_data")
 
-    # ── Step 0d: SFT curriculum warmup (PyTorch backend only) ────────────────
     _sft_checkpoint: str | None = None
     if args.curriculum:
         if args.backend != "pytorch":
@@ -116,7 +108,6 @@ def main() -> None:
             )
             _steps_completed.append("sft_warmup")
 
-    # ── 1. Distillation ───────────────────────────────────────────────────────
     if args.n_trials > 1:
         output_dir, trial_steps = run_multi_trial(
             args, output_dir, project_root,
@@ -131,7 +122,6 @@ def main() -> None:
         run_cmd(distill_cmd, project_root, json_log=output_dir / "train_log.jsonl")
         _steps_completed.append("distill")
 
-    # ── 2. Export ─────────────────────────────────────────────────────────────
     export_targets: set[str] = set()
     if args.export == "all":
         export_targets = {"gguf", "coreml", "mlx"}
@@ -150,27 +140,22 @@ def main() -> None:
         LOG.info("Exporting MLX quantization...")
         export_mlx_quant(output_dir, project_root, args.q_bits)
 
-    # ── 3. Perplexity eval ────────────────────────────────────────────────────
     if not args.skip_eval:
         run_eval_step(args, output_dir, project_root)
 
-    # ── 4. Quality eval ───────────────────────────────────────────────────────
     if not args.skip_eval and not args.skip_judge:
         run_quality_step(args, output_dir, project_root)
         _steps_completed.append("quality_eval")
 
-    # ── 5. WikiText-2 benchmark ───────────────────────────────────────────────
     if args.benchmarks:
         run_benchmark_step(args, output_dir, project_root)
         _steps_completed.append("benchmarks")
 
-    # ── 5b. Diagnose (single-trial only) ─────────────────────────────────────
     if args.n_trials <= 1 and not args.skip_eval:
         _final_metrics = _collect_metrics_fn(str(output_dir))
         for _d in _exp_log.diagnose(_final_metrics):
             LOG.info("Diagnosis: %s", _d)
 
-    # ── 6. Log experiment ─────────────────────────────────────────────────────
     if args.log_experiment:
         _log_experiment(args, output_dir, _dataset_override, _steps_completed,
                         _start_time, _exp_log, _collect_metrics_fn)
@@ -178,7 +163,6 @@ def main() -> None:
     LOG.info("Agent finished. Output: %s  Steps: %s", output_dir, _steps_completed)
 
 
-# ── Helpers ───────────────────────────────────────────────────────────────────
 
 def _run_memory_check(args) -> None:
     """Estimate memory usage and emit warnings if near the 36 GB limit."""
@@ -204,7 +188,7 @@ def _run_memory_check(args) -> None:
         params = cfg.get("num_parameters") or (
             cfg.get("hidden_size", 0) * cfg.get("num_hidden_layers", 0) * 12
         )
-        return params * 2 * 4 / 1e9  # bf16 × 4× training overhead
+        return params * 2 * 4 / 1e9
 
     cache_dir = os.environ.get("HF_HOME") or args.__dict__.get("cache_dir")
     teacher_id = ("Qwen/Qwen2-1.5B-Instruct" if args.open

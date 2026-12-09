@@ -23,24 +23,22 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(me
 logger = logging.getLogger(__name__)
 
 
-# Default rules (overridable via --config)
-# Note: Thermal control moved to standalone thermal_agent.py
 DEFAULT_RULES = {
     "plateau": {
-        "window": 3,           # last N loss deltas
-        "max_delta": 0.001,    # if all deltas < this = plateau
-        "min_points": 5,       # need at least N loss points
-        "lr_scale": 0.8,      # multiply LR by this on plateau
+        "window": 3,
+        "max_delta": 0.001,
+        "min_points": 5,
+        "lr_scale": 0.8,
     },
     "divergence": {
-        "window": 3,           # average of last N losses for "current"
-        "threshold": 1.5,      # pause if recent avg > baseline avg × this
-        "baseline_window": 5,  # average of first N losses for baseline
-        "min_points": 8,       # need at least N points before checking
+        "window": 3,
+        "threshold": 1.5,
+        "baseline_window": 5,
+        "min_points": 8,
     },
     "validator": {
         "backup_before_write": True,
-        "max_lr_scale": 0.5,   # never suggest LR below 50% of original
+        "max_lr_scale": 0.5,
     },
 }
 
@@ -110,7 +108,6 @@ def write_suggestions(output_dir, suggestions, rules):
     backup = p / "watchdog_suggestions.json.bak"
     if rules["validator"]["backup_before_write"] and target.exists():
         shutil.copy(target, backup)
-    # Validator: clamp lr_scale
     if "next_lr_scale" in suggestions:
         suggestions["next_lr_scale"] = max(
             suggestions["next_lr_scale"],
@@ -141,7 +138,6 @@ def run_tick(output_dir, rules, dry_run=False):
     step = next((e.get("step") for e in reversed(log) if "step" in e), 0)
     updated = False
 
-    # Plateau rule
     if detect_plateau(losses, rules):
         lr_scale = rules["plateau"]["lr_scale"]
         prev_scale = current.get("next_lr_scale", 1.0)
@@ -154,7 +150,6 @@ def run_tick(output_dir, rules, dry_run=False):
             current["last_losses"] = losses[-5:]
             updated = True
 
-    # Divergence rule — write pause.flag to stop training
     diverged, recent_avg, baseline_avg = detect_divergence(losses, rules)
     if diverged:
         pause_flag = Path(output_dir) / "pause.flag"

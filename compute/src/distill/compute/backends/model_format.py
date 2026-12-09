@@ -28,7 +28,6 @@ def detect_model_format(model_path: str) -> ModelFormat:
     """
     path = Path(model_path)
 
-    # Single GGUF file
     if path.is_file() and path.suffix == ".gguf":
         return ModelFormat.GGUF
 
@@ -36,30 +35,23 @@ def detect_model_format(model_path: str) -> ModelFormat:
         LOG.warning(f"Path does not exist or is not a directory: {model_path}")
         return ModelFormat.UNKNOWN
 
-    # Check for GGUF files in directory
     if list(path.glob("*.gguf")):
         return ModelFormat.GGUF
 
-    # Check for MLX weights
     if (path / "mlx_student_weights.npz").exists() or list(path.glob("*.npz")):
-        # If there's also a config.json, might be MLX quantized format
         if (path / "config.json").exists():
             return ModelFormat.MLX
-        # Raw MLX weights
         return ModelFormat.MLX
 
-    # Check for PyTorch/HuggingFace format
     has_config = (path / "config.json").exists()
     has_weights = (
         list(path.glob("*.safetensors"))
         or list(path.glob("model*.bin"))
         or (path / "pytorch_model.bin").exists()
-        or (path / "adapter_model.bin").exists()  # LoRA adapters
+        or (path / "adapter_model.bin").exists()
     )
 
     if has_config and has_weights:
-        # Could be either PyTorch or vLLM (vLLM uses HF format)
-        # Default to PyTorch, vLLM can be explicitly selected
         return ModelFormat.PYTORCH
 
     return ModelFormat.UNKNOWN

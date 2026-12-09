@@ -42,7 +42,6 @@ def test_cli_commands():
     """Test if CLI commands work."""
     print("\nTesting CLI commands...")
 
-    # Test getting current fan info
     try:
         result = subprocess.run(
             [MFC_CLI, "--help"],
@@ -59,7 +58,6 @@ def test_cli_commands():
         print(f"✗ CLI command failed: {e}")
         return False
 
-    # Test setting a safe RPM (2000 is very conservative)
     print("\nAttempting to set fan to 2000 RPM (safe test)...")
     try:
         result = subprocess.run(
@@ -72,7 +70,6 @@ def test_cli_commands():
             print("✓ Successfully set fan to 2000 RPM")
             print("  (You should hear fans spin up slightly)")
 
-            # Restore to auto after 3 seconds
             import time
             time.sleep(3)
             result = subprocess.run(
@@ -130,24 +127,20 @@ def main():
     print("Macs Fan Control Diagnostic Test")
     print("=" * 70)
 
-    # Check installation
     if not check_mfc_installed():
         print("\nFIX: Install Macs Fan Control:")
         print("  brew install --cask macs-fan-control")
         return 1
 
-    # Check if app is running
     if not check_mfc_running():
         print("\nFIX: Launch the Macs Fan Control app from Applications")
         print("     The app must be running for CLI commands to work!")
         return 1
 
-    # Test CLI
     if not test_cli_commands():
         print("\nFIX: Make sure Macs Fan Control app is running and try again")
         return 1
 
-    # Show temps
     show_current_temps()
 
     print("\n" + "=" * 70)

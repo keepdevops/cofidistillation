@@ -78,7 +78,6 @@ def main():
             else:
                 logger.info("  Loaded: %s", list(ds.keys()))
             if args.disk:
-                # Use "___" separator to match load_dataset_split offline lookup
                 disk_name = (name.replace("/", "___") + (f"_{config}" if config else ""))
                 disk_path = os.path.join(args.output, disk_name)
                 ds.save_to_disk(disk_path)

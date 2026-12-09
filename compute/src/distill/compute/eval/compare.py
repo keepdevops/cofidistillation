@@ -29,14 +29,14 @@ logger = logging.getLogger(__name__)
 
 NOT_REC = "not recorded"
 MAX_REFS = 6
-PPL_TOLERANCE = 0.10  # perplexity within +/-10% of the reference reads as "about the same"
+PPL_TOLERANCE = 0.10
 ALPHA = 0.05
 
 
 @dataclass
 class Stat:
     mean: float
-    ci: Optional[float]  # 95% half-width (t-distribution); None when n < 2
+    ci: Optional[float]
     n: int
     values: list
 
@@ -141,7 +141,6 @@ def default_reference_dirs(project_root: Path) -> str:
     return "\n".join(str(p) for p in sorted(root.iterdir()) if p.is_dir())
 
 
-# ── Per-record extraction ─────────────────────────────────────────────────────
 
 def _q_values(rec: ModelRecord, key: str) -> list[float]:
     if rec.quality is None:

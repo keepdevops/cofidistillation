@@ -16,6 +16,15 @@ logger = logging.getLogger(__name__)
 MACTOP_BIN = "/opt/homebrew/bin/mactop"
 
 
+def risk_for_peak(peak: float, threshold: float = 85.0) -> str:
+    """Classify a peak temperature as 'low' / 'medium' (>= 85% of threshold) / 'high'."""
+    if peak >= threshold:
+        return "high"
+    if peak >= threshold * 0.85:
+        return "medium"
+    return "low"
+
+
 @dataclass
 class ThermalSnapshot:
     cpu_temp: float = 0.0
@@ -41,12 +50,7 @@ class ThermalSnapshot:
 
     def oom_risk(self, threshold: float = 85.0) -> str:
         """Return 'low' / 'medium' / 'high' based on peak temp vs threshold."""
-        peak = max(self.cpu_temp, self.gpu_temp, self.soc_temp)
-        if peak >= threshold:
-            return "high"
-        if peak >= threshold * 0.85:
-            return "medium"
-        return "low"
+        return risk_for_peak(max(self.cpu_temp, self.gpu_temp, self.soc_temp), threshold)
 
     def status_pill(self, threshold: float = 85.0) -> str:
         """Return an HTML pill badge reflecting thermal status."""
@@ -115,7 +119,7 @@ def detect_hardware() -> dict:
 
     if machine == "arm64":
         device_label = f"Apple Silicon ({platform.processor() or 'M-series'})"
-        backend_hint = "mlx" if ram_gb >= 16 else "mlx"  # always mlx on AS
+        backend_hint = "mlx" if ram_gb >= 16 else "mlx"
     else:
         try:
             import torch

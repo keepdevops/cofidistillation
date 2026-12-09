@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 
 import matplotlib
-matplotlib.use("Agg")  # headless
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 from distill.infra.metrics_io import load_metrics
@@ -43,12 +43,10 @@ def find_model_artifacts(output_dir):
             size_gb = 0.0
         results.append((p.name, size_gb, str(p), "coreml"))
 
-    # MLX weights: root-level *.npz files (raw training output)
     for p in sorted(root.glob("*.npz")):
         size_gb = p.stat().st_size / (1024 ** 3)
         results.append((p.name, size_gb, str(p), "mlx"))
 
-    # MLX quantized subdirs (from mlx_lm.convert) contain multiple *.npz shards
     for subdir in (sorted(root.iterdir()) if root.exists() else []):
         if not subdir.is_dir():
             continue
@@ -112,7 +110,6 @@ def plot_pipeline(output_dir, out_file=None):
     fig, axes = plt.subplots(2, 2, figsize=(12, 8))
     fig.suptitle(f"Pipeline Summary: {output_dir.name}", fontsize=13, fontweight="bold")
 
-    # ── [0,0] Training loss (Reverse KL Loss) ────────────────────────────────
     ax00 = axes[0, 0]
     ax00.set_title("Training Loss (Reverse KL)", fontsize=10)
     ax00.set_xlabel("Step")
@@ -131,7 +128,6 @@ def plot_pipeline(output_dir, out_file=None):
     else:
         _no_data_text(ax00)
 
-    # ── [0,1] Perplexity over eval steps ─────────────────────────────────────
     ax01 = axes[0, 1]
     ax01.set_title("Eval Perplexity", fontsize=10)
     ax01.set_xlabel("Step")
@@ -150,7 +146,6 @@ def plot_pipeline(output_dir, out_file=None):
     else:
         _no_data_text(ax01, "No eval data")
 
-    # ── [1,0] Model artifact sizes (GGUF + CoreML + MLX) ─────────────────────
     ax10 = axes[1, 0]
     ax10.set_title("Model Artifacts", fontsize=10)
     ax10.set_xlabel("Size (GB)")
@@ -170,7 +165,6 @@ def plot_pipeline(output_dir, out_file=None):
         for bar, size in zip(bars, sizes):
             ax10.text(bar.get_width() + 0.01, bar.get_y() + bar.get_height() / 2,
                       f"{size:.2f} GB", va="center", fontsize=8)
-        # Legend
         from matplotlib.patches import Patch
         legend_els = [Patch(facecolor=c, label=k.upper()) for k, c in kind_colors.items()
                       if k in kinds]
@@ -179,13 +173,11 @@ def plot_pipeline(output_dir, out_file=None):
     else:
         _no_data_text(ax10, "No artifacts found\n(.gguf / .mlpackage / MLX)")
 
-    # ── [1,1] Inference speed ─────────────────────────────────────────────────
     ax11 = axes[1, 1]
     ax11.set_title("Inference Speed", fontsize=10)
     ax11.set_xlabel("Tokens / second")
     ax11.grid(True, alpha=0.3, axis="x")
 
-    # Check llama_cpp availability
     try:
         import llama_cpp  # noqa: F401
         llama_cpp_available = True

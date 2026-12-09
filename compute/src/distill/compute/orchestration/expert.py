@@ -142,7 +142,6 @@ def cmd_cot(args: argparse.Namespace) -> None:
 
     LOG.info("CoT generation complete: %d samples → %s", written, out_jsonl)
 
-    # Convert JSONL to HF dataset for direct use in distillation
     from datasets import Dataset as HFDataset
     rows = []
     with open(out_jsonl) as f:
@@ -153,7 +152,6 @@ def cmd_cot(args: argparse.Namespace) -> None:
     LOG.info("HF dataset saved → %s/hf_dataset (%d rows)", output_dir, len(hf_ds))
 
 
-# ── Stage: distill ────────────────────────────────────────────────────────────
 
 def cmd_distill(args: argparse.Namespace) -> None:
     """Launch run_distillation_agent.py on the expert dataset."""
@@ -171,8 +169,6 @@ def cmd_distill(args: argparse.Namespace) -> None:
         "--benchmarks",
         "--log_experiment",
     ]
-    # In offline/air-gapped mode, force --open (Qwen2 models in airgap_bundle).
-    # Gated models like Llama-3.2-8B require HF auth which is unavailable offline.
     if getattr(args, "open", False) or getattr(args, "offline", False):
         cmd.append("--open")
     if getattr(args, "offline", False):
@@ -183,7 +179,6 @@ def cmd_distill(args: argparse.Namespace) -> None:
     sys.exit(result.returncode)
 
 
-# ── CLI ───────────────────────────────────────────────────────────────────────
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="Expert distillation pipeline")
@@ -195,11 +190,9 @@ def main() -> None:
     ap.add_argument("--output_dir", type=str, default="./domain_data/expert")
     ap.add_argument("--max_samples", type=int, default=0,
                     help="Max samples to load (0 = all)")
-    # remap
     ap.add_argument("--instruction_col", type=str, default="instruction")
     ap.add_argument("--output_col", type=str, default="output")
     ap.add_argument("--input_col", type=str, default="")
-    # cot
     ap.add_argument("--teacher", type=str, default="",
                     help="Path to GGUF teacher model")
     ap.add_argument("--domain", type=str, default="general",
@@ -213,7 +206,6 @@ def main() -> None:
     ap.add_argument("--ctx_size", type=int, default=8192)
     ap.add_argument("--n_parallel", type=int, default=4)
     ap.add_argument("--batch_size", type=int, default=16)
-    # distill
     ap.add_argument("--backend", type=str, default="mlx",
                     choices=["mlx", "pytorch", "unsloth"])
     ap.add_argument("--epochs", type=int, default=3)

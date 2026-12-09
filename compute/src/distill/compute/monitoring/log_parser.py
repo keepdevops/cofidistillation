@@ -15,7 +15,6 @@ from typing import Any
 
 logger = logging.getLogger(__name__)
 
-# ── Regex patterns ─────────────────────────────────────────────────────────────
 
 _HF_JSON_RE   = re.compile(r'^\{.*"loss".*\}$')
 _STEP_LOSS_RE = re.compile(r'[Ss]tep\s+(\d+)(?:/(\d+))?.*?loss[=:\s]+([0-9]+\.[0-9]+)')
@@ -34,7 +33,6 @@ def parse_line(line: str) -> dict[str, Any] | None:
     if not line:
         return None
 
-    # HuggingFace Trainer JSON
     if _HF_JSON_RE.match(line):
         try:
             d = json.loads(line)
@@ -49,7 +47,6 @@ def parse_line(line: str) -> dict[str, Any] | None:
         except (json.JSONDecodeError, ValueError):
             pass
 
-    # MLX-style: "step 42 | loss 1.2345 | lr 2e-04 | grad 0.91"
     m = _MLX_LINE_RE.search(line)
     if m:
         return {
@@ -60,7 +57,6 @@ def parse_line(line: str) -> dict[str, Any] | None:
             "source":        "mlx",
         }
 
-    # Generic "Step 100/500, loss=1.234"
     m = _STEP_LOSS_RE.search(line)
     if m:
         return {

@@ -66,7 +66,6 @@ def compute_embedding_diversity(model, tokenizer, texts, device, batch_size=16):
         hidden = outputs.hidden_states[-1]
         mask = inputs["attention_mask"].unsqueeze(-1)
         pooled = (hidden * mask).sum(1) / mask.sum(1)
-        # numpy has no bfloat16; the student is loaded in bf16
         embeddings.append(pooled.float().cpu().numpy())
 
     embeddings = np.vstack(embeddings)

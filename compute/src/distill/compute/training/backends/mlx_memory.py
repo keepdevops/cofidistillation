@@ -28,8 +28,6 @@ def memory_safe_precomp_bs(requested_bs: int, seq_len: int, vocab_size: int) -> 
     try:
         import mlx.core as mx
         info = mx.metal.device_info()
-        # recommendedMaxWorkingSetSize is the OS-blessed working-set ceiling.
-        # Fall back to 75% of total RAM if not reported.
         recommended = info.get(
             "recommendedMaxWorkingSetSize",
             int(info.get("memorySize", 0) * 0.75),
@@ -37,8 +35,7 @@ def memory_safe_precomp_bs(requested_bs: int, seq_len: int, vocab_size: int) -> 
         if recommended <= 0:
             return requested_bs
 
-        # How much is already occupied by the loaded teacher model?
-        active_bytes = mx.metal.get_active_memory()   # returns int bytes
+        active_bytes = mx.metal.get_active_memory()
         headroom = recommended - active_bytes
         if headroom <= 0:
             LOG.warning(
@@ -48,11 +45,7 @@ def memory_safe_precomp_bs(requested_bs: int, seq_len: int, vocab_size: int) -> 
             )
             return 1
 
-        # Each logit batch: B x T x V x 4 bytes (float32).
-        # argsort creates a same-shape index tensor + a same-shape sorted-values tensor,
-        # so peak Metal allocation is ~3x one logit tensor.
         bytes_per_sample = seq_len * vocab_size * 4
-        # Use 50% of headroom to leave room for stack/scratch; argsort peaks at 3x.
         max_bs = max(1, int(headroom * 0.50) // (bytes_per_sample * 3))
         if max_bs < requested_bs:
             LOG.warning(

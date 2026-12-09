@@ -22,11 +22,12 @@ import torch
 from distill.infra.cli_common import add_cache_and_offline
 from distill.data.pipeline import load_dataset_split, format_prompt_full
 from distill.infra.train_utils import get_device, load_student_model
-from ..backends.mlx_utils import is_mlx_available, load_mlx_model, compute_mlx_perplexity
+from ..backends.mlx_utils import load_mlx_model, compute_mlx_perplexity
 from ..backends.cpp_inference import compute_gguf_perplexity
-from ..backends.cpp_utils import is_cpp_available, find_gguf
+from ..backends.cpp_utils import find_gguf
 from distill.infra.config import cfg
 from .perplexity_utils import (  # noqa: F401 — re-exported for callers
+    resolve_eval_backend,
     detect_step, last_step_in_jsonl, eval_loss, eval_model_at_path, append_row_if_new,
 )
 from .eval_provenance import backend_name, utc_now_iso, write_json
@@ -76,7 +77,6 @@ def main():
 
     cache_dir = os.environ.get("HF_HOME") or args.cache_dir
 
-    # Determine step
     step = args.step
     if step is None:
         step = detect_step(checkpoint_dir)
@@ -84,31 +84,11 @@ def main():
         step = last_step_in_jsonl(jsonl_path)
     logger.info("Recording eval at step %d", step)
 
-    # Resolve backend: gguf (C++/Metal) > mlx > pytorch
-    use_gguf = False
-    use_mlx = False
-
-    if args.backend == "gguf":
-        if not is_cpp_available():
-            raise SystemExit("--backend gguf requested but llama.cpp binaries not found")
-        use_gguf = True
-    elif args.backend == "mlx":
-        if not is_mlx_available():
-            raise SystemExit("--backend mlx requested but mlx/mlx-lm not installed")
-        use_mlx = True
-    elif args.backend == "auto":
-        gguf_candidate = find_gguf(str(checkpoint_dir))
-        if gguf_candidate and is_cpp_available():
-            use_gguf = True
-            logger.info("Backend: GGUF/llama.cpp (auto-detected: %s)", Path(gguf_candidate).name)
-        elif is_mlx_available():
-            use_mlx = True
-            logger.info("Backend: MLX (auto-detected)")
+    use_gguf, use_mlx = resolve_eval_backend(args.backend, checkpoint_dir)
 
     if not use_gguf and not use_mlx:
         logger.info("Backend: PyTorch")
 
-    # Load dataset (needed regardless of backend for tokenizer fallback path)
     logger.info("Loading dataset %s", args.dataset)
     ds_cache = os.environ.get("HF_DATASETS_CACHE") or args.cache_dir
     dataset = load_dataset_split(args.dataset, args.max_samples, ds_cache, offline)
@@ -131,14 +111,12 @@ def main():
         logger.info("GGUF model: %s", gguf_path)
         loss = compute_gguf_perplexity(gguf_path, texts, ctx_size=args.max_length)
     elif use_mlx:
-        # MLX path: batched forward pass, no autoregressive decode
         model, tokenizer = load_mlx_model(str(checkpoint_dir))
         loss = compute_mlx_perplexity(model, tokenizer, texts, args.max_length, args.batch_size)
         del model
         import mlx.core as mx
         mx.clear_cache()
     else:
-        # PyTorch path
         logger.info("Loading model from %s", checkpoint_dir)
         device = get_device()
         model, tokenizer = load_student_model(checkpoint_dir, args.student, cache_dir, offline, device)
@@ -220,13 +198,10 @@ def main():
         else:
             logger.warning("--quant_dir not found: %s", args.quant_dir)
 
-    # Append to metrics.jsonl
     output_dir.mkdir(parents=True, exist_ok=True)
     if append_row_if_new(jsonl_path, row):
         logger.info("Appended to %s", jsonl_path)
 
-    # Latest result + provenance, overwritten every run (even when the history
-    # row above was a duplicate and skipped), so "current" is never ambiguous.
     results_path = output_dir / "perplexity_results.json"
     write_json(results_path, {
         **row,

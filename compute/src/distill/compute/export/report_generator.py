@@ -113,7 +113,6 @@ def generate_report(
     run_id  = run.get("run_id", f"run_{id(run)}")
     ts      = run.get("timestamp", "")
 
-    # Key metric cards
     metric_cards = ""
     for key, label, fmt in [
         ("perplexity",    "Perplexity",  ".2f"),
@@ -126,27 +125,22 @@ def generate_report(
             disp = f"{v:{fmt}}" if fmt else f"{int(v/1e6)}M" if v > 1e5 else str(v)
             metric_cards += _metric_card(label, disp)
 
-    # Training chart
     log_history = _load_trainer_state(output_dir or cfg.get("output_dir", ""))
     chart_html  = _embed_loss_chart(log_history)
 
-    # Config table
     config_table = _table(sorted(cfg.items()), "Configuration")
 
-    # Metrics table
     metrics_table = _table(
         [(k, f"{v:.4f}" if isinstance(v, float) else str(v)) for k, v in sorted(metrics.items())],
         "Metrics",
     )
 
-    # Log tail
     log_tail = run.get("log_tail", [])
     log_section = ""
     if log_tail:
         lines = "\n".join(str(l) for l in log_tail[-40:])
         log_section = f"<h2>Log Tail</h2><pre>{lines}</pre>"
 
-    # Regression summary
     regression_html = _regression_section(metrics)
 
     body = (

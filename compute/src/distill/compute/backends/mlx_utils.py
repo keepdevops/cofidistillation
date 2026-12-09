@@ -44,12 +44,10 @@ def load_mlx_model(model_path: str, student_name: str | None = None):
     p = _Path(model_path)
 
     if not (p / "config.json").exists():
-        # Case 2: quantized subdir present
         quant_dirs = sorted(p.glob("mlx_q*/"))
         if quant_dirs:
             p = quant_dirs[-1]
             logger.info("Using MLX quantized subdir: %s", p)
-        # Case 3: raw NPZ weights from distill_mlx.py (LoRA-trained)
         elif (p / "mlx_student_weights.npz").exists():
             cfg_file = p / "distill_config.json"
             base_name = None
@@ -98,7 +96,6 @@ def compute_mlx_perplexity(
     import mlx.core as mx
     import mlx.nn as nn
 
-    # Access underlying HF tokenizer for batch tokenization with padding
     hf_tok = getattr(tokenizer, "_tokenizer", tokenizer)
     pad_id = getattr(hf_tok, "pad_token_id", None) or getattr(hf_tok, "eos_token_id", 0) or 0
 
@@ -116,21 +113,19 @@ def compute_mlx_perplexity(
             max_length=max_length,
         )
 
-        input_ids = mx.array(enc["input_ids"])           # (B, T)
-        attention_mask = mx.array(enc["attention_mask"]) # (B, T)
+        input_ids = mx.array(enc["input_ids"])
+        attention_mask = mx.array(enc["attention_mask"])
 
-        logits = model(input_ids)  # (B, T, V)
+        logits = model(input_ids)
 
-        # Causal shift: position i predicts position i+1
-        shift_logits = logits[:, :-1, :]                          # (B, T-1, V)
-        shift_labels = input_ids[:, 1:]                           # (B, T-1)
-        shift_mask   = attention_mask[:, 1:].astype(mx.float32)   # (B, T-1)
+        shift_logits = logits[:, :-1, :]
+        shift_labels = input_ids[:, 1:]
+        shift_mask   = attention_mask[:, 1:].astype(mx.float32)
 
-        # Per-token cross-entropy, then mask out padding
         token_loss = nn.losses.cross_entropy(
             shift_logits.reshape(-1, shift_logits.shape[-1]),
             shift_labels.reshape(-1),
-        ).reshape(shift_labels.shape)  # (B, T-1)
+        ).reshape(shift_labels.shape)
 
         masked_loss = token_loss * shift_mask
         mx.eval(masked_loss)
@@ -174,8 +169,6 @@ def mlx_generate_responses(
             sampler=sampler,
             verbose=False,
         )
-        # mlx-lm ≥0.10 returns only the generated text; older versions return
-        # the full string including the prompt — strip prompt prefix if present.
         if text.startswith(prompt):
             text = text[len(prompt):].strip()
         responses.append(text)

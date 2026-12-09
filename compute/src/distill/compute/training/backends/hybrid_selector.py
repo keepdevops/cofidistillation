@@ -77,7 +77,6 @@ def select_backend(
     warnings: list[str] = []
     alternatives: list[str] = []
 
-    # ── Apple Silicon path ────────────────────────────────────────────────
     if machine == "arm64":
         mps = _mps_info()
         ram = mps["ram_gb"]
@@ -100,7 +99,6 @@ def select_backend(
             rationale = "Using standard SFT (HF Trainer) on MPS."
             alternatives = []
 
-    # ── NVIDIA GPU path ───────────────────────────────────────────────────
     else:
         cuda = _cuda_info()
         if cuda["available"]:
@@ -132,7 +130,6 @@ def select_backend(
             warnings.append("CPU training is very slow. Recommend a smaller student model.")
             alternatives = []
 
-    # ── User preference override ──────────────────────────────────────────
     if prefer and prefer != backend:
         available = {
             "mlx":     _has_mlx(),

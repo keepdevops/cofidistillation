@@ -28,11 +28,9 @@ def _load_preference_dataset(dataset_path: str) -> Any:
                 except json.JSONDecodeError:
                     continue
         return Dataset.from_list(rows)
-    # Flywheel dataset
     if dataset_path == "__flywheel__":
         from distill.data.flywheel import get_flywheel_dataset
         return get_flywheel_dataset()
-    # HF Hub dataset ID
     ds = load_dataset(dataset_path, split="train")
     return ds
 
@@ -92,7 +90,6 @@ def run_dpo(
     out = Path(output_dir)
     out.mkdir(parents=True, exist_ok=True)
 
-    # Resolve device
     if device == "auto":
         if torch.backends.mps.is_available():
             device = "mps"

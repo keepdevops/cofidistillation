@@ -60,7 +60,6 @@ def select_backend(args, checkpoint_dir: Path) -> tuple:
     else:
         logger.info("Backend: PyTorch (explicit)")
 
-    # Resolve GGUF student path
     if use_gguf:
         gguf_student_path = find_gguf(str(checkpoint_dir))
         if gguf_student_path is None:

@@ -54,7 +54,6 @@ def build_lora_config(
         except Exception as exc:
             logger.warning("C++ LoRAConfig failed: %s — falling back", exc)
 
-    # Pure-Python Pydantic path
     py = PyLoRAConfig(
         rank=rank, alpha=alpha, dropout=dropout,
         use_qlora=use_qlora, qlora_bits=qlora_bits,
@@ -87,15 +86,12 @@ def estimate_vram(
 
     Returns dict with adapter_mb, activations_mb, base_model_gb, total_gb.
     """
-    # LoRA adapter params: 2 × hidden × rank × num_targets × num_layers
     adapter_params = 2 * hidden_size * rank * num_targets * num_layers
     adapter_mb = (adapter_params * dtype_bytes) / (1024 ** 2)
 
-    # Activations: batch × seq × hidden × num_layers × dtype
     act_bytes = batch_size * seq_len * hidden_size * num_layers * dtype_bytes
     act_mb = act_bytes / (1024 ** 2)
 
-    # Gradient + optimizer states ≈ 2× adapter params
     opt_mb = adapter_mb * 2.0
 
     total_gb = base_model_gb + (adapter_mb + act_mb + opt_mb) / 1024
@@ -142,7 +138,6 @@ def push_training_metrics(
         except Exception as exc:
             logger.warning("C++ LoRATrainingMetrics failed: %s", exc)
 
-    # Python fallback
     mean = lambda xs: sum(xs) / len(xs) if xs else 0.0
     return {
         "step":              step,

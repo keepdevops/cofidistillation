@@ -27,11 +27,11 @@ import torch
 from datasets import load_dataset
 
 from .perplexity import eval_loss, detect_step, last_step_in_jsonl
-from .perplexity_utils import append_row_if_new
+from .perplexity_utils import append_row_if_new, resolve_eval_backend
 from .eval_provenance import backend_name, utc_now_iso
 from distill.infra.train_utils import get_device, load_student_model
-from ..backends.mlx_utils import is_mlx_available, load_mlx_model, compute_mlx_perplexity
-from ..backends.cpp_utils import is_cpp_available, find_gguf, compute_gguf_perplexity
+from ..backends.mlx_utils import load_mlx_model, compute_mlx_perplexity
+from ..backends.cpp_utils import find_gguf, compute_gguf_perplexity
 from distill.infra.config import cfg
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
@@ -108,29 +108,11 @@ def main():
     cache_dir = os.environ.get("HF_HOME") or args.cache_dir
     ds_cache = os.environ.get("HF_DATASETS_CACHE") or args.cache_dir
 
-    # Resolve backend: gguf (C++/Metal) > mlx > pytorch
-    use_gguf = False
-    use_mlx = False
-
-    if args.backend == "gguf":
-        if not is_cpp_available():
-            raise SystemExit("--backend gguf requested but llama.cpp binaries not found")
-        use_gguf = True
-    elif args.backend == "mlx":
-        if not is_mlx_available():
-            raise SystemExit("--backend mlx requested but mlx/mlx-lm not installed")
-        use_mlx = True
-    elif args.backend == "auto":
-        gguf_candidate = find_gguf(str(checkpoint_dir))
-        if gguf_candidate and is_cpp_available():
-            use_gguf = True
-        elif is_mlx_available():
-            use_mlx = True
+    use_gguf, use_mlx = resolve_eval_backend(args.backend, checkpoint_dir)
 
     backend_label = "GGUF/llama.cpp" if use_gguf else ("MLX" if use_mlx else "PyTorch (device=%s)" % get_device())
     logger.info("Backend: %s", backend_label)
 
-    # Determine step
     step = args.step
     if step is None:
         step = detect_step(checkpoint_dir)
@@ -138,11 +120,9 @@ def main():
         step = last_step_in_jsonl(jsonl_path)
     logger.info("Recording benchmark at step %d", step)
 
-    # Load WikiText-2
     texts = load_wikitext2(args.n_sequences, ds_cache, offline)
     logger.info("Evaluating on %d sequences (max_length=%d)...", len(texts), args.max_length)
 
-    # Load model and compute perplexity
     logger.info("Loading model from %s", checkpoint_dir)
     if use_gguf:
         gguf_path = find_gguf(str(checkpoint_dir))
@@ -171,15 +151,11 @@ def main():
     perplexity = math.exp(min(loss, 20))
     logger.info("WikiText-2: loss=%.4f  perplexity=%.2f", loss, perplexity)
 
-    # Regression detection
     regression_status = "not_checked"
     regression_delta_pct = None
     if args.baseline_dir:
         baseline = load_baseline_result(args.baseline_dir)
         if baseline is None or "wikitext2_perplexity" not in baseline:
-            # A baseline was explicitly requested; silently skipping the check
-            # would let a typo'd path pass as "no regression". Save the (valid)
-            # measurement below, then exit non-zero.
             regression_status = "baseline_error"
             if baseline is not None:
                 logger.error(
@@ -204,7 +180,6 @@ def main():
                     perplexity, baseline_ppl, delta_pct,
                 )
 
-    # Save benchmark_results.json
     result = {
         "step": step,
         "wikitext2_perplexity": round(perplexity, 4),
@@ -224,7 +199,6 @@ def main():
         json.dump(result, f, indent=2)
     logger.info("Benchmark results saved to %s", results_path)
 
-    # Append to metrics.jsonl
     row = {"step": step, "wikitext2_perplexity": round(perplexity, 4)}
     if append_row_if_new(jsonl_path, row):
         logger.info("Appended wikitext2_perplexity to %s", jsonl_path)

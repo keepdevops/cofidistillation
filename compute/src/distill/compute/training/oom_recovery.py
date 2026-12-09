@@ -91,7 +91,7 @@ def with_oom_recovery(
 
         except Exception as exc:
             if not _is_oom(exc):
-                raise  # re-raise non-OOM exceptions immediately
+                raise
 
             attempt += 1
             new_bs = max(_MIN_BATCH_SIZE, bs // 2)

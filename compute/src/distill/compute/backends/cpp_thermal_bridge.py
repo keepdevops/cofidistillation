@@ -28,7 +28,6 @@ def read_thermal_dict() -> dict[str, Any]:
     ThermalReading, _ = _try_cpp()
     if ThermalReading is not None:
         try:
-            # C++ path: populate from mactop via Python, store in C++ struct
             from distill.compute.monitoring.thermal_structured import read_thermals
             snap = read_thermals()
             r = ThermalReading()
@@ -44,7 +43,6 @@ def read_thermal_dict() -> dict[str, Any]:
         except Exception as exc:
             logger.warning("C++ thermal path failed: %s — falling back", exc)
 
-    # Pure-Python fallback
     try:
         from distill.compute.monitoring.thermal_structured import read_thermals
         snap = read_thermals()
@@ -101,8 +99,6 @@ def oom_risk(threshold: float = 85.0) -> str:
             r.soc_temp = d["soc_temp"]; r.available = d["available"]
             return r.oom_risk(threshold)
         except Exception:
-            pass
-    peak = max(d.get("cpu_temp", 0.0), d.get("gpu_temp", 0.0), d.get("soc_temp", 0.0))
-    if peak >= threshold:        return "high"
-    if peak >= threshold * 0.85: return "medium"
-    return "low"
+            logger.exception("C++ ThermalReading.oom_risk failed; using the Python fallback")
+    from distill.compute.monitoring.thermal_structured import risk_for_peak
+    return risk_for_peak(max(d.get("cpu_temp", 0.0), d.get("gpu_temp", 0.0), d.get("soc_temp", 0.0)), threshold)

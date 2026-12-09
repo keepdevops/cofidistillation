@@ -26,21 +26,16 @@ from .airgap_prepare import (  # noqa: F401 — re-exported for callers
 )
 
 
-# ---------------------------------------------------------------------------
-# run (offline target)
-# ---------------------------------------------------------------------------
 
 def cmd_run(args):
     bundle = Path(args.bundle).resolve()
     hf_cache = bundle / "hf_cache"
     ds_cache = bundle / "datasets_cache"
 
-    # Verify bundle exists
     if not hf_cache.exists() or not ds_cache.exists():
         log.error("Bundle not found at %s — run 'prepare' on staging first", bundle)
         sys.exit(1)
 
-    # Verify checksums if present
     sums = bundle / "SHA256SUMS"
     if sums.exists():
         if not verify_checksums(sums):
@@ -49,7 +44,6 @@ def cmd_run(args):
     else:
         log.warning("No SHA256SUMS found — skipping integrity check")
 
-    # Set offline env vars
     os.environ.update({
         "HF_HOME": str(hf_cache),
         "HF_DATASETS_CACHE": str(ds_cache),
@@ -59,7 +53,6 @@ def cmd_run(args):
     })
     log.info("Offline env set: HF_HOME=%s", hf_cache)
 
-    # Verify MPS
     try:
         import torch
         mps_ok = torch.backends.mps.is_available()
@@ -67,12 +60,9 @@ def cmd_run(args):
     except ImportError:
         log.warning("torch not importable — check env")
 
-    # Find alpaca disk path
     alpaca_disk = ds_cache / "tatsu-lab___alpaca"
     dataset_arg = ["--dataset", str(alpaca_disk)] if alpaca_disk.exists() else []
 
-    # Build agent command
-    # Run the agent as a module: there is no run_distillation_agent.py beside this file.
     cmd = [sys.executable, "-m", "distill.compute.orchestration.agent", "--offline"]
     if args.open:
         cmd.append("--open")
@@ -93,12 +83,9 @@ def cmd_run(args):
     log.info("=" * 60)
     log.info("Running: %s", " ".join(cmd))
     log.info("=" * 60)
-    os.execv(sys.executable, cmd)  # replace process — streams pass through cleanly
+    os.execv(sys.executable, cmd)
 
 
-# ---------------------------------------------------------------------------
-# CLI
-# ---------------------------------------------------------------------------
 
 def main():
     p = argparse.ArgumentParser(
@@ -108,7 +95,6 @@ def main():
     )
     sub = p.add_subparsers(dest="cmd", required=True)
 
-    # prepare
     prep = sub.add_parser("prepare", help="Staging machine (online): cache models + datasets")
     prep.add_argument("--output", default="./airgap_bundle",
                       help="Directory for cached models, datasets, env tarball")
@@ -119,7 +105,6 @@ def main():
     prep.add_argument("--skip-bench", action="store_true",
                       help="Skip BERT/DistilBERT benchmark models")
 
-    # run
     run = sub.add_parser("run", help="Target machine (offline): set env + run distillation")
     run.add_argument("--bundle", default="./airgap_bundle",
                      help="Path to bundle directory created by 'prepare'")

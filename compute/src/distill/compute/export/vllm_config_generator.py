@@ -89,7 +89,6 @@ def generate_launch_script(config: dict[str, Any]) -> str:
         lines.append(f"    --max-loras {config['max_loras']} \\")
         for lora in config.get("lora_modules", []):
             lines.append(f"    --lora-modules {lora['name']}={lora['path']} \\")
-    # Remove trailing backslash from last line
     lines[-1] = lines[-1].rstrip(" \\")
     lines.append("")
     return "\n".join(lines)

@@ -127,14 +127,12 @@ def main():
     output_dir = Path(args.output_dir).resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    # Load teacher via MLX (frozen)
     LOG.info("Loading teacher (MLX): %s", args.teacher)
     from mlx_lm import load as mlx_load
     teacher_model, teacher_tokenizer = mlx_load(args.teacher)
     teacher_model.freeze()
     LOG.info("Teacher loaded and frozen.")
 
-    # Load student via Unsloth
     LOG.info("Loading student (Unsloth, %d-bit): %s", args.q_bits, args.student)
     from unsloth import FastLanguageModel
 
@@ -158,7 +156,6 @@ def main():
     )
     LOG.info("Student loaded with Unsloth LoRA.")
 
-    # Dataset
     ds_cache = os.environ.get("HF_DATASETS_CACHE")
     LOG.info("Loading dataset: %s", args.dataset)
     train_split = load_dataset_split(args.dataset, args.max_samples, ds_cache, args.offline)
@@ -166,7 +163,6 @@ def main():
     texts = [format_prompt_full(ex) for ex in train_split]
     LOG.info("Loaded %d samples.", len(texts))
 
-    # Train
     trainer = UnslothKDTrainer(
         student_model=student_model,
         student_tokenizer=student_tokenizer,
@@ -178,7 +174,6 @@ def main():
     )
     trainer.train()
 
-    # Save config
     config = {
         "teacher": args.teacher,
         "student": args.student,

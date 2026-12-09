@@ -14,11 +14,11 @@ import textwrap
 from pathlib import Path
 from typing import Any
 
+from .hf_generate import generate_text
+
 logger = logging.getLogger(__name__)
 
-# MMLU subject sample — fast subset for dev/CI (5 subjects × 5 questions)
 _MMLU_FAST: list[dict[str, Any]] = [
-    # subject, question, choices A-D, answer
     {"subject": "abstract_algebra",
      "question": "Which of the following is a group?",
      "choices": ["(Z, -)", "(Z, /)", "(Z, +)", "(Z, *)"],
@@ -41,7 +41,6 @@ _MMLU_FAST: list[dict[str, Any]] = [
      "answer": "B"},
 ]
 
-# HumanEval fast subset — 5 problems
 _HUMANEVAL_FAST: list[dict[str, Any]] = [
     {"task_id": "HE/1", "prompt": "def add(a: int, b: int) -> int:\n    \"\"\"Return a + b.\"\"\"\n",
      "test": "assert add(2, 3) == 5\nassert add(-1, 1) == 0"},
@@ -54,16 +53,6 @@ _HUMANEVAL_FAST: list[dict[str, Any]] = [
     {"task_id": "HE/5", "prompt": "def count_vowels(s: str) -> int:\n    \"\"\"Return number of vowels in s (case-insensitive).\"\"\"\n",
      "test": "assert count_vowels('hello') == 2\nassert count_vowels('AEIOU') == 5"},
 ]
-
-
-def _generate(model: Any, tokenizer: Any, prompt: str, max_new: int = 256) -> str:
-    import torch
-    enc = tokenizer(prompt, return_tensors="pt").to(model.device)
-    with torch.no_grad():
-        out = model.generate(**enc, max_new_tokens=max_new, do_sample=False,
-                             pad_token_id=tokenizer.eos_token_id)
-    new = out[0][enc["input_ids"].shape[1]:]
-    return tokenizer.decode(new, skip_special_tokens=True).strip()
 
 
 def run_mmlu(
@@ -88,7 +77,7 @@ def run_mmlu(
     except Exception as exc:
         return {"error": str(exc), "accuracy": 0.0, "results": []}
 
-    questions = _MMLU_FAST  # fast subset; full MMLU via datasets in production
+    questions = _MMLU_FAST
     correct = 0
     results = []
 
@@ -98,7 +87,7 @@ def run_mmlu(
             f"Question: {q['question']}\n{choices_str}\n"
             f"Answer (A/B/C/D):"
         )
-        response = _generate(model, tokenizer, prompt, max_new=8)
+        response = generate_text(model, tokenizer, prompt, max_new=8)
         predicted = re.search(r"\b([ABCD])\b", response)
         pred_letter = predicted.group(1) if predicted else "?"
         is_correct = pred_letter == q["answer"]
@@ -146,8 +135,7 @@ def run_humaneval(
     results = []
 
     for prob in problems:
-        completion = _generate(model, tokenizer, prob["prompt"], max_new=256)
-        # Extract first code block
+        completion = generate_text(model, tokenizer, prob["prompt"], max_new=256)
         code_match = re.search(r"```python\n(.*?)```", completion, re.DOTALL)
         code = code_match.group(1) if code_match else completion
         full_code = prob["prompt"] + "\n" + textwrap.indent(code, "    ").lstrip()

@@ -24,7 +24,6 @@ from distill.infra.config import cfg
 
 logger = logging.getLogger(__name__)
 
-# Path to Macs Fan Control CLI
 MFC_CLI = "/Applications/Macs Fan Control.app/Contents/MacOS/Macs Fan Control"
 
 MACTOP_BIN = cfg.paths.mactop_bin
@@ -64,20 +63,17 @@ class FanControlGUI:
         self.master.geometry("400x350")
         self.master.resizable(False, False)
 
-        # Check if Macs Fan Control is available
         self.mfc_available = os.path.exists(MFC_CLI)
 
-        # Auto-launch Macs Fan Control if installed but not running
         if self.mfc_available and not is_mfc_app_running():
             print("Launching Macs Fan Control app...")
             if launch_mfc_app():
                 import time
-                time.sleep(2)  # Give app time to start
+                time.sleep(2)
                 print("Macs Fan Control launched successfully")
             else:
                 print("Failed to launch Macs Fan Control - fan controls may not work")
 
-        # Temperature display
         temp_frame = ttk.LabelFrame(master, text="Current Temperatures", padding=10)
         temp_frame.pack(fill=tk.BOTH, padx=10, pady=10)
 
@@ -93,7 +89,6 @@ class FanControlGUI:
         self.power_label = ttk.Label(temp_frame, text="Power: --W", font=("Helvetica", 10))
         self.power_label.pack(anchor=tk.W, pady=(5, 0))
 
-        # Warning label (hidden by default)
         self.warning_label = ttk.Label(
             temp_frame,
             text="⚠️ HIGH TEMPERATURE",
@@ -101,12 +96,10 @@ class FanControlGUI:
             font=("Helvetica", 12, "bold")
         )
 
-        # Fan control
         if self.mfc_available:
             fan_frame = ttk.LabelFrame(master, text="Fan Speed Control", padding=10)
             fan_frame.pack(fill=tk.BOTH, padx=10, pady=10)
 
-            # Status indicator
             mfc_running = is_mfc_app_running()
             status_text = "✓ Macs Fan Control: Running" if mfc_running else "⚠ Macs Fan Control: Not Running"
             status_color = "green" if mfc_running else "orange"
@@ -118,14 +111,11 @@ class FanControlGUI:
             )
             self.status_label.pack(pady=(0, 5))
 
-            # Current fan speed display
             self.fan_label = ttk.Label(fan_frame, text="Current: Auto", font=("Helvetica", 10))
             self.fan_label.pack(pady=(0, 10))
 
-            # Slider label (create before slider to avoid AttributeError)
             self.slider_label = ttk.Label(fan_frame, text="1200 RPM", font=("Helvetica", 9))
 
-            # Fan speed slider
             self.fan_slider = ttk.Scale(
                 fan_frame,
                 from_=1200,
@@ -138,7 +128,6 @@ class FanControlGUI:
 
             self.slider_label.pack()
 
-            # Preset buttons
             button_frame = ttk.Frame(fan_frame)
             button_frame.pack(pady=10)
 
@@ -148,7 +137,6 @@ class FanControlGUI:
             ttk.Button(button_frame, text="High (5000)", command=lambda: self.set_rpm(5000)).pack(side=tk.LEFT, padx=2)
             ttk.Button(button_frame, text="Max (6000)", command=lambda: self.set_rpm(6000)).pack(side=tk.LEFT, padx=2)
 
-            # Apply button
             ttk.Button(
                 fan_frame,
                 text="Apply Custom RPM",
@@ -163,10 +151,8 @@ class FanControlGUI:
                 justify=tk.CENTER
             ).pack()
 
-        # Close button
         ttk.Button(master, text="Close", command=master.quit).pack(pady=10)
 
-        # Update temperatures
         self.update_temps()
 
     def get_temps(self):
@@ -201,7 +187,6 @@ class FanControlGUI:
             self.soc_label.config(text=f"SOC: {temps['soc_temp']:.1f}°C")
             self.power_label.config(text=f"Power: {temps['total_power']:.1f}W")
 
-            # Show warning if any temp exceeds threshold
             if self.warning_threshold:
                 max_temp = max(temps['cpu_temp'], temps['gpu_temp'], temps['soc_temp'])
                 if max_temp >= self.warning_threshold:
@@ -209,7 +194,6 @@ class FanControlGUI:
                 else:
                     self.warning_label.pack_forget()
 
-        # Schedule next update
         self.master.after(3000, self.update_temps)
 
     def on_slider_change(self, value):

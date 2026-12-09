@@ -12,11 +12,9 @@ from typing import Any
 
 logger = logging.getLogger(__name__)
 
-# Metrics where lower is better
 _LOWER_BETTER = {"perplexity", "loss", "eval_loss", "ttft_ms"}
 
-# Default tolerance before flagging a regression (relative %)
-_DEFAULT_TOL = 0.02  # 2%
+_DEFAULT_TOL = 0.02
 
 
 @dataclass
@@ -27,7 +25,7 @@ class RegressionResult:
     delta: float
     delta_pct: float
     is_regression: bool
-    severity: str  # "ok", "warn", "critical"
+    severity: str
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -72,9 +70,9 @@ def check_regression(
         lower_better = key in _LOWER_BETTER
 
         if lower_better:
-            is_reg = delta_pct > tolerance       # increase = bad
+            is_reg = delta_pct > tolerance
         else:
-            is_reg = delta_pct < -tolerance      # decrease = bad
+            is_reg = delta_pct < -tolerance
 
         if is_reg:
             severity = "critical" if abs(delta_pct) > 0.10 else "warn"
@@ -122,7 +120,6 @@ def load_best_metrics(experiment_log_path: str | None = None) -> dict[str, float
         runs = log.load_all()
         if not runs:
             return {}
-        # Find run with lowest perplexity as the "best"
         best = min(
             (r for r in runs if r.get("metrics")),
             key=lambda r: r["metrics"].get("perplexity", float("inf")),

@@ -93,7 +93,6 @@ def run_training_loop(
                     raise
                 return
 
-            # Accumulate gradients over grad_acc micro-batches
             accum_grads = None
             accum_loss = 0.0
             for acc in range(grad_acc):
@@ -112,14 +111,13 @@ def run_training_loop(
                 accum_loss += float(loss_val) / grad_acc
                 accum_grads = grads if accum_grads is None else _add_grads(accum_grads, grads)
                 mx.eval(accum_grads)
-                # Free intermediate activations (s_logits, log_probs) after each micro-batch
                 mx.clear_cache()
 
             accum_grads = _scale_grads(accum_grads, 1.0 / grad_acc)
-            gn = _grad_norm(accum_grads)  # float() inside forces eval before grads are freed
+            gn = _grad_norm(accum_grads)
             optimizer.update(student_model, accum_grads)
             mx.eval(student_model.parameters(), optimizer.state)
-            mx.clear_cache()  # free optimizer intermediates after each optimizer step
+            mx.clear_cache()
 
             global_step += 1
             epoch_frac = epoch + step_start / n_samples
@@ -151,7 +149,6 @@ def run_training_loop(
             if global_step >= total_steps:
                 break
 
-        # Save epoch checkpoint (enables --resume on crash/interrupt)
         try:
             student_model.save_weights(str(output_dir / "mlx_student_weights.npz"))
             import json

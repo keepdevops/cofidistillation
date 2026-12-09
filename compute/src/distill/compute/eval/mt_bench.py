@@ -11,15 +11,15 @@ import logging
 from pathlib import Path
 from typing import Any
 
+from .hf_generate import generate_text
+
 logger = logging.getLogger(__name__)
 
-# Subset of MT-Bench categories for fast evaluation
 MT_BENCH_CATEGORIES = [
     "writing", "roleplay", "reasoning", "math",
     "coding", "extraction", "stem", "humanities",
 ]
 
-# 10-question fast subset (2 per key category)
 FAST_QUESTIONS: list[dict[str, Any]] = [
     {"id": 1,  "category": "writing",    "turns": [
         "Compose a short poem about the beauty of mathematics.",
@@ -48,29 +48,12 @@ FAST_QUESTIONS: list[dict[str, Any]] = [
 ]
 
 
-def _generate_response(model: Any, tokenizer: Any, prompt: str, max_new: int = 512) -> str:
-    """Generate a single response from a HF model."""
-    import torch
-    inputs = tokenizer(prompt, return_tensors="pt").to(model.device)
-    with torch.no_grad():
-        ids = model.generate(
-            **inputs,
-            max_new_tokens=max_new,
-            do_sample=False,
-            pad_token_id=tokenizer.eos_token_id,
-        )
-    new_tokens = ids[0][inputs["input_ids"].shape[1]:]
-    return tokenizer.decode(new_tokens, skip_special_tokens=True).strip()
-
-
 def _heuristic_score(response: str, question: str) -> float:
     """Fast proxy score: length-normalised with basic coherence checks."""
     words = response.split()
-    length_score = min(10.0, len(words) / 20)  # up to 10 for 200+ words
-    # Penalise very short or incoherent responses
+    length_score = min(10.0, len(words) / 20)
     if len(words) < 5:
         return max(0.0, length_score - 3.0)
-    # Bonus for structured responses (code blocks, numbered lists)
     if "```" in response or any(response.startswith(p) for p in ["1.", "- ", "* "]):
         length_score = min(10.0, length_score + 1.0)
     return round(length_score, 2)
@@ -112,7 +95,7 @@ def run_mt_bench(
         logger.error("Model load failed: %s", exc)
         return {"error": str(exc), "scores": {}, "average": 0.0}
 
-    questions = FAST_QUESTIONS if fast else FAST_QUESTIONS  # full set same for now
+    questions = FAST_QUESTIONS if fast else FAST_QUESTIONS
     results: list[dict] = []
     scores_by_cat: dict[str, list[float]] = {c: [] for c in MT_BENCH_CATEGORIES}
 
@@ -124,13 +107,13 @@ def run_mt_bench(
 
         for turn_text in turns:
             prompt = conversation + f"\nUser: {turn_text}\nAssistant:"
-            response = _generate_response(model, tokenizer, prompt, max_new_tokens)
+            response = generate_text(model, tokenizer, prompt, max_new_tokens)
             conversation = prompt + " " + response
 
             if judge_mode == "heuristic":
                 score = _heuristic_score(response, turn_text)
             else:
-                score = _heuristic_score(response, turn_text)  # fallback if no judge
+                score = _heuristic_score(response, turn_text)
 
             turn_scores.append(score)
 
@@ -139,7 +122,6 @@ def run_mt_bench(
         results.append({"id": q["id"], "category": cat, "score": avg_score, "turns": turn_scores})
         logger.info("Q%d (%s): %.2f", q["id"], cat, avg_score)
 
-    # Aggregate
     cat_averages = {
         cat: round(sum(v) / len(v), 2) if v else 0.0
         for cat, v in scores_by_cat.items()

@@ -130,7 +130,7 @@ def run_simpo(
     from transformers import AutoModelForCausalLM, AutoTokenizer
     from peft import LoraConfig, get_peft_model, TaskType
     try:
-        from trl import CPOTrainer, CPOConfig  # SimPO is available via CPO + SimPO option
+        from trl import CPOTrainer, CPOConfig
     except ImportError:
         return {"output_path": "", "error": "trl>=0.10 required for SimPO (via CPOTrainer)"}
 

@@ -22,8 +22,8 @@ def cache_models(cache_dir, open_models=True):
 
     if open_models:
         models = [
-            "Qwen/Qwen2-0.5B-Instruct",   # Student
-            "Qwen/Qwen2-1.5B-Instruct",   # Teacher
+            "Qwen/Qwen2-0.5B-Instruct",
+            "Qwen/Qwen2-1.5B-Instruct",
         ]
     else:
         models = [
@@ -31,7 +31,6 @@ def cache_models(cache_dir, open_models=True):
             "meta-llama/Llama-3.2-8B-Instruct",
         ]
 
-    # Optional benchmark models
     benchmark_models = [
         "distilbert-base-uncased",
         "bert-large-uncased",
@@ -70,9 +69,9 @@ def cache_datasets(cache_dir, save_disk=False):
     logger.info("=" * 70)
 
     datasets_to_cache = [
-        ("tatsu-lab/alpaca", None),          # Training data
-        ("wikitext", "wikitext-2-raw-v1"),   # Benchmark (WikiText-2)
-        ("glue", "sst2"),                    # Benchmark (optional)
+        ("tatsu-lab/alpaca", None),
+        ("wikitext", "wikitext-2-raw-v1"),
+        ("glue", "sst2"),
     ]
 
     from datasets import load_dataset
@@ -111,7 +110,6 @@ def verify_cache(cache_dir):
     hub_dir = Path(cache_dir) / "hub"
     datasets_dir = Path(cache_dir).parent / "datasets"
 
-    # Check models
     required_models = ["Qwen--Qwen2-0.5B-Instruct", "Qwen--Qwen2-1.5B-Instruct"]
     found_models = []
 
@@ -127,7 +125,6 @@ def verify_cache(cache_dir):
         logger.error("  ✗ Hub directory not found: %s", hub_dir)
         return False
 
-    # Check datasets
     if datasets_dir.exists():
         alpaca_dirs = list(datasets_dir.glob("*alpaca*"))
         if alpaca_dirs:
@@ -209,7 +206,6 @@ Examples:
                        help="Skip verification step")
     args = parser.parse_args()
 
-    # Determine cache directory
     if args.output:
         cache_dir = os.path.abspath(args.output)
         os.makedirs(cache_dir, exist_ok=True)
@@ -223,7 +219,6 @@ Examples:
     logger.info("Models: %s", "Qwen2 (open)" if args.open else "Llama (requires HF login)")
     logger.info("")
 
-    # Run caching steps
     if not cache_models(cache_dir, open_models=args.open):
         logger.error("Model caching failed!")
         sys.exit(1)
@@ -232,13 +227,11 @@ Examples:
         logger.error("Dataset caching failed!")
         sys.exit(1)
 
-    # Verify
     if not args.skip_verify:
         if not verify_cache(cache_dir):
             logger.error("Cache verification failed!")
             sys.exit(1)
 
-    # Show next steps
     show_next_steps()
 
     logger.info("\n✓ Air-gapped setup complete!")

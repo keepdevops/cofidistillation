@@ -36,7 +36,6 @@ def build_arg_parser() -> argparse.ArgumentParser:
         choices=["gguf", "coreml", "mlx", "all", "none"],
         help="Export format after distillation (default: gguf)",
     )
-    # Legacy alias kept for backwards compat
     ap.add_argument("--export-gguf", action="store_true",
                     help="[legacy] Equivalent to --export gguf")
     ap.add_argument("--outtype", type=str, default="f16",
@@ -50,7 +49,6 @@ def build_arg_parser() -> argparse.ArgumentParser:
                     help="HF dataset ID or local path (default: tatsu-lab/alpaca). "
                          "Better options: HuggingFaceH4/no_robots, teknium/OpenHermes-2.5, "
                          "allenai/tulu-3-sft-mixture, Open-Orca/OpenOrca")
-    # ── Dataset filtering ─────────────────────────────────────────────────────
     ap.add_argument("--filter", action="store_true",
                     help="Pre-filter dataset with filter_dataset.py before distillation")
     ap.add_argument("--filter_target", type=int, default=cfg.filter.target_samples,
@@ -97,38 +95,30 @@ def build_arg_parser() -> argparse.ArgumentParser:
                     help="Include teacher perplexity comparison in eval (loads teacher model)")
     ap.add_argument("--skip_judge", action="store_true",
                     help="Skip LLM-as-judge quality eval (eval_quality --judge)")
-    # ── Curriculum distillation ───────────────────────────────────────────────
     ap.add_argument("--curriculum", action="store_true",
                     help="Run SFT warmup (distill_sft.py) before KD stage (pytorch only)")
     ap.add_argument("--sft_epochs", type=int, default=1,
                     help="SFT warmup epochs (default: 1)")
-    # ── Synthetic data generation ─────────────────────────────────────────────
     ap.add_argument("--synthetic_data", action="store_true",
                     help="Generate synthetic data before distillation")
     ap.add_argument("--n_synthetic", type=int, default=2000,
                     help="Number of synthetic pairs to generate (default: 2000)")
-    # ── Benchmarks ────────────────────────────────────────────────────────────
     ap.add_argument("--benchmarks", action="store_true",
                     help="Run WikiText-2 perplexity benchmark after eval")
     ap.add_argument("--baseline_dir", type=str, default=None,
                     help="Previous run dir for regression detection in benchmarks")
-    # ── Experiment log ────────────────────────────────────────────────────────
     ap.add_argument("--log_experiment", action="store_true", default=True,
                     help="Log run to experiment_log.jsonl (default: on)")
     ap.add_argument("--no_log_experiment", dest="log_experiment", action="store_false",
                     help="Disable experiment logging")
     ap.add_argument("--experiment_log", type=str, default="experiment_log.jsonl",
                     help="Path to experiment log file")
-    # ── Resource check ────────────────────────────────────────────────────────
     ap.add_argument("--memory_check", action="store_true",
                     help="Estimate memory usage before starting and warn if near 36GB")
-    # ── Multi-trial search ────────────────────────────────────────────────────
     ap.add_argument("--n_trials", type=int, default=1,
                     help="Run N independent trials; best by eval_perplexity wins (default: 1)")
-    # ── Reproducibility ──────────────────────────────────────────────────────
     ap.add_argument("--seed", type=int, default=42,
                     help="Random seed passed to all training scripts (default: 42)")
-    # ── Auto naming ──────────────────────────────────────────────────────────
     ap.add_argument("--auto_name", action="store_true",
                     help="Auto-generate output_dir name from config hash + timestamp")
     return ap
