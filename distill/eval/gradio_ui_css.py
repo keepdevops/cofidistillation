@@ -51,9 +51,17 @@ CUSTOM_CSS = """
 .generate-row { gap: 1rem; align-items: flex-end; }
 
 /* ── Output box ─────────────────────────────────────────── */
+.output-box {
+    --output-bg: #13151f;
+    --output-fg: #e6e8f2;
+    --output-border: #2a2d3e;
+}
 .output-box textarea {
-    background: #13151f !important;
-    border: 1px solid #2a2d3e !important;
+    background: var(--output-bg) !important;
+    color: var(--output-fg) !important;
+    -webkit-text-fill-color: var(--output-fg) !important;  /* beats disabled/dimmed text of non-interactive boxes */
+    opacity: 1 !important;
+    border: 1px solid var(--output-border) !important;
     border-radius: 8px !important;
     font-family: 'SF Mono', 'Fira Code', monospace !important;
     font-size: 0.88rem !important;
