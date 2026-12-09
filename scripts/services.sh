@@ -73,61 +73,11 @@ cmd_start() {
 }
 
 # ── stop ─────────────────────────────────────────────────────────────────────
+# Delegated to stop.sh so the two paths cannot drift. All flags pass through
+# (--force, --timeout=N, --dry-run).
 cmd_stop() {
   shift  # remove 'stop'
-  SIG="-TERM"
-  for arg in "$@"; do [[ "$arg" == "--force" ]] && SIG="-KILL"; done
-
-  _kill() {
-    pkill $SIG -f "$1" 2>/dev/null && echo "    [killed] $2" || true
-  }
-
-  echo "==> Stopping distill services..."
-
-  # Training processes
-  _kill "[d]istill_minillm"         "distill_minillm"
-  _kill "[d]istill_forward"         "distill_forward"
-  _kill "[r]un_distillation_agent"  "run_distillation_agent"
-
-  # Background daemons
-  _kill "[t]raining_watchdog"       "training_watchdog"
-  _kill "[m]onitor_cpu_gpu_temp"    "monitor_cpu_gpu_temp"
-  _kill "distill\.monitoring"       "distill.monitoring"
-
-  # Web UIs
-  _kill "distill\.ui\.dashboard"    "dashboard"
-  _kill "distill\.eval_gradio"      "eval_gradio"
-  _kill "launch_ui"                 "launch_ui"
-
-  # One-off utilities
-  _kill "[p]lot_training"           "plot_training"
-  _kill "[c]ache_models"            "cache_models"
-  _kill "[c]ache_datasets"          "cache_datasets"
-
-  # C++ binaries
-  _kill "cpp/build/[w]atchdog"      "cpp watchdog"
-  _kill "cpp/build/[d]istill"       "cpp distill"
-
-  # PID file
-  PID_FILE="$ROOT_DIR/.distill.pids"
-  if [ -f "$PID_FILE" ]; then
-    while IFS= read -r line; do
-      pid=$(echo "$line" | awk '{print $1}')
-      name=$(echo "$line" | awk '{$1=""; print $0}' | xargs)
-      kill -0 "$pid" 2>/dev/null && kill $SIG "$pid" 2>/dev/null \
-        && echo "    [killed] PID $pid ($name)" || true
-    done < "$PID_FILE"
-    rm -f "$PID_FILE"
-  fi
-
-  # tmux sessions — derived from DISTILL_TMUX_SESSION prefix so they match whatever was started
-  _PFX="${DISTILL_TMUX_SESSION:-distill}"
-  for sess in "$_PFX" "${_PFX}-phase2" "${_PFX}-export" "${_PFX}-download" "${_PFX}-thermal" "${_PFX}-prod"; do
-    tmux has-session -t "$sess" 2>/dev/null \
-      && tmux kill-session -t "$sess" && echo "    [killed] tmux: $sess" || true
-  done
-
-  echo "==> All distill processes stopped."
+  exec "$SCRIPT_DIR/stop.sh" "$@"
 }
 
 # ── monitor ──────────────────────────────────────────────────────────────────
@@ -177,7 +127,7 @@ case "$CMD" in
     echo ""
     echo "Commands:"
     echo "  start [--monitor] [--eval] [--backend=mlx]  start services in tmux"
-    echo "  stop [--force]                               stop all distill processes"
+    echo "  stop [--force] [--timeout=N] [--dry-run]     stop all distill processes"
     echo "  monitor [interval] [logfile]                 live thermal monitor"
     exit 1 ;;
 esac
