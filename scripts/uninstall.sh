@@ -16,25 +16,8 @@
 
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-
-# ── colour helpers ────────────────────────────────────────────────────────────
-RED='\033[0;31m'; GREEN='\033[0;32m'; YELLOW='\033[1;33m'
-BLUE='\033[0;34m'; BOLD='\033[1m'; NC='\033[0m'
-info()    { echo -e "${BLUE}[INFO]${NC}  $*"; }
-ok()      { echo -e "${GREEN}[OK]${NC}    $*"; }
-warn()    { echo -e "${YELLOW}[WARN]${NC}  $*"; }
-error()   { echo -e "${RED}[ERROR]${NC} $*" >&2; }
-section() { echo -e "\n${BOLD}═══ $* ═══${NC}"; }
-
-# ── prompt helpers ────────────────────────────────────────────────────────────
-prompt_yn() {
-  local q="$1" def="${2:-y}" hint ans
-  [[ "$def" == "y" ]] && hint="Y/n" || hint="y/N"
-  read -r -p "  $q [$hint]: " ans </dev/tty
-  [[ "${ans:-$def}" =~ ^[Yy] ]]
-}
+. "$(dirname "${BASH_SOURCE[0]}")/_lib.sh"
+. "$SCRIPT_DIR/_ui.sh"
 
 # ── arg parsing ───────────────────────────────────────────────────────────────
 DO_THERMAL=false; DO_ZSHRC=false; DO_PIXI=false
@@ -42,7 +25,7 @@ DO_BREW=false; DO_MODEL_DIRS=false
 EXPLICIT=false; NONINTERACTIVE=false
 
 MODEL_PATH="${MODEL_PATH:-/Users/Shared/llama/models/models}"
-LLAMA_CPP_ROOT="${LLAMA_CPP_ROOT:-/Users/Shared/llama}"
+LLAMA_CPP_ROOT="${LLAMA_CPP_ROOT:-$DEFAULT_LLAMA_ROOT}"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -115,9 +98,9 @@ remove_thermal_agent() {
     info "Plist not found — already removed"
   fi
 
-  for log in "$REPO_ROOT/thermal_agent.jsonl" \
-             "$REPO_ROOT/thermal_agent.stdout.log" \
-             "$REPO_ROOT/thermal_agent.stderr.log"; do
+  for log in "$ROOT_DIR/thermal_agent.jsonl" \
+             "$ROOT_DIR/thermal_agent.stdout.log" \
+             "$ROOT_DIR/thermal_agent.stderr.log"; do
     [[ -f "$log" ]] && rm "$log" && info "Removed $(basename "$log")" || true
   done
 }
@@ -154,11 +137,11 @@ remove_zshrc_vars() {
 
 remove_pixi_env() {
   section "pixi Environment"
-  local PIXI_DIR="$REPO_ROOT/.pixi"
+  local PIXI_DIR="$ROOT_DIR/.pixi"
 
   if [[ -d "$PIXI_DIR" ]]; then
     if command -v pixi &>/dev/null; then
-      (cd "$REPO_ROOT" && pixi clean 2>/dev/null) && ok "pixi environment cleaned" \
+      (cd "$ROOT_DIR" && pixi clean 2>/dev/null) && ok "pixi environment cleaned" \
         || { warn "pixi clean failed — removing .pixi/ manually"; rm -rf "$PIXI_DIR"; ok "Removed $PIXI_DIR"; }
     else
       rm -rf "$PIXI_DIR"

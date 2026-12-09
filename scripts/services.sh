@@ -8,10 +8,8 @@
 
 set -uo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 CMD="${1:-}"
-. "$SCRIPT_DIR/_lib.sh"
+. "$(dirname "${BASH_SOURCE[0]}")/_lib.sh"
 
 # ── start ────────────────────────────────────────────────────────────────────
 cmd_start() {
@@ -40,27 +38,27 @@ cmd_start() {
 
   # Window 0: watchdog
   tmux new-session -d -s "$SESSION" -n "watchdog" -x 220 -y 50
-  tmux send-keys -t "$SESSION:watchdog" \
-    "caffeinate -dims pixi run python -m distill.training_watchdog $WATCHDOG_DIR --config $ROOT_DIR/configs/watchdog_rules.json 2>&1 | tee -a $ROOT_DIR/watchdog.log" Enter
+  tmux_send "$SESSION:watchdog" \
+    "pixi run python -m distill.training_watchdog $WATCHDOG_DIR --config $ROOT_DIR/configs/watchdog_rules.json 2>&1 | tee -a $ROOT_DIR/watchdog.log"
   echo "    watchdog   -> $SESSION:watchdog"
 
   # Window 1: dashboard or eval UI
   tmux new-window -t "$SESSION" -n "dashboard"
   if [ "$EVAL_UI" = true ]; then
-    tmux send-keys -t "$SESSION:dashboard" \
-      "caffeinate -dims pixi run python -m distill.eval_gradio 2>&1 | tee -a $ROOT_DIR/eval_gradio.log" Enter
+    tmux_send "$SESSION:dashboard" \
+      "pixi run python -m distill.eval_gradio 2>&1 | tee -a $ROOT_DIR/eval_gradio.log"
     echo "    eval_ui    -> $SESSION:dashboard  (http://127.0.0.1:7860)"
   else
-    tmux send-keys -t "$SESSION:dashboard" \
-      "caffeinate -dims pixi run python -m distill.ui.dashboard 2>&1 | tee -a $ROOT_DIR/dashboard.log" Enter
+    tmux_send "$SESSION:dashboard" \
+      "pixi run python -m distill.ui.dashboard 2>&1 | tee -a $ROOT_DIR/dashboard.log"
     echo "    dashboard  -> $SESSION:dashboard  (http://127.0.0.1:7860)"
   fi
 
   # Window 2: thermal monitor (optional)
   if [ "$MONITOR" = true ]; then
     tmux new-window -t "$SESSION" -n "thermal"
-    tmux send-keys -t "$SESSION:thermal" \
-      "caffeinate -dims pixi run python -m distill.compute.monitoring.temp_logger --interval 3 --log $ROOT_DIR/thermal.log --fan-threshold 75 --fan-max-temp 90" Enter
+    tmux_send "$SESSION:thermal" \
+      "pixi run python -m distill.compute.monitoring.temp_logger --interval 3 --log $ROOT_DIR/thermal.log --fan-threshold 75 --fan-max-temp 90"
     echo "    thermal    -> $SESSION:thermal"
   fi
 
@@ -87,10 +85,7 @@ cmd_monitor() {
   LOGFILE="${2:-}"
 
   if [ -z "${TMUX:-}" ] && command -v tmux &>/dev/null; then
-    tmux_kill "$SESSION"
-    tmux new-session -d -s "$SESSION" -x 220 -y 50
-    tmux send-keys -t "$SESSION" \
-      "caffeinate -dims bash $(realpath "$0") monitor $INTERVAL $LOGFILE" Enter
+    tmux_start "$SESSION" "bash $(realpath "$0") monitor $INTERVAL $LOGFILE"
     echo "==> Thermal monitor launched in tmux '$SESSION' (attach: tmux attach -t $SESSION)"
     exit 0
   fi

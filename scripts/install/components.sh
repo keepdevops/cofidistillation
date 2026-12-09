@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # install/components.sh — Component installers (sourced by install.sh)
-# Requires: MODEL_PATH, LLAMA_CPP_ROOT, THRESHOLD, INTERVAL, REPO_ROOT
+# Requires: MODEL_PATH, LLAMA_CPP_ROOT, THRESHOLD, INTERVAL, ROOT_DIR
 # Requires: color helpers (ok, warn, error, info, section) from install.sh
 
 install_shared_models() {
@@ -73,16 +73,16 @@ install_thermal_agent() {
   <key>ProgramArguments</key><array>
     <string>$PYTHON_PATH</string>
     <string>-m</string><string>distill.compute.orchestration.agent</string>
-    <string>--watch</string><string>$REPO_ROOT</string>
+    <string>--watch</string><string>$ROOT_DIR</string>
     <string>--threshold</string><string>$THRESHOLD</string>
     <string>--interval</string><string>$INTERVAL</string>
-    <string>--log</string><string>$REPO_ROOT/thermal_agent.jsonl</string>
+    <string>--log</string><string>$ROOT_DIR/thermal_agent.jsonl</string>
   </array>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>
-  <key>StandardOutPath</key><string>$REPO_ROOT/thermal_agent.stdout.log</string>
-  <key>StandardErrorPath</key><string>$REPO_ROOT/thermal_agent.stderr.log</string>
-  <key>WorkingDirectory</key><string>$REPO_ROOT</string>
+  <key>StandardOutPath</key><string>$ROOT_DIR/thermal_agent.stdout.log</string>
+  <key>StandardErrorPath</key><string>$ROOT_DIR/thermal_agent.stderr.log</string>
+  <key>WorkingDirectory</key><string>$ROOT_DIR</string>
   <key>Nice</key><integer>10</integer>
 </dict></plist>
 EOF
@@ -95,7 +95,7 @@ EOF
   if launchctl list | grep -q com.distillation.thermal_agent; then
     ok "Thermal agent installed and running."
   else
-    error "Agent not running. Check: tail -f $REPO_ROOT/thermal_agent.stderr.log"
+    error "Agent not running. Check: tail -f $ROOT_DIR/thermal_agent.stderr.log"
     exit 1
   fi
   info "Stop:  launchctl unload $PLIST_PATH"

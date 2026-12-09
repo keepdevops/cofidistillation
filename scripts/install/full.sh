@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # install/full.sh — Full environment installer (sourced by install.sh)
-# Requires: REPO_ROOT, OS, PROFILE, RAM_GB, IS_APPLE_SILICON, HAS_NVIDIA, NVCC_VERSION
+# Requires: ROOT_DIR, OS, PROFILE, RAM_GB, IS_APPLE_SILICON, HAS_NVIDIA, NVCC_VERSION
 # Requires: MODEL_PATH, LLAMA_CPP_ROOT
 # Requires: color helpers (ok, warn, error, info, section) from install.sh
 
@@ -57,7 +57,7 @@ _install_brew_tools() {
 
 _install_core_env() {
   section "Core Environment (pixi)"
-  cd "$REPO_ROOT"
+  cd "$ROOT_DIR"
   info "Running: pixi install"
   pixi install
   ok "pixi environment ready"

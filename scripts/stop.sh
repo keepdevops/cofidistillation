@@ -19,10 +19,8 @@
 
 set -uo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+. "$(dirname "${BASH_SOURCE[0]}")/_lib.sh"
 PID_FILE="$ROOT_DIR/.distill.pids"
-. "$SCRIPT_DIR/_lib.sh"
 
 FORCE=false
 DRY_RUN=false

@@ -11,19 +11,14 @@
 
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 CMD="${1:-}"
-. "$SCRIPT_DIR/_lib.sh"
+. "$(dirname "${BASH_SOURCE[0]}")/_lib.sh"
 
 # ── tmux helper ──────────────────────────────────────────────────────────────
 _tmux_wrap() {
   local session="$1"; shift
   if [ -z "${TMUX:-}" ] && command -v tmux &>/dev/null; then
-    tmux_kill "$session"
-    tmux new-session -d -s "$session" -x 220 -y 50
-    tmux send-keys -t "$session" \
-      "caffeinate -dims bash $(realpath "$0") $*; echo '==> Done. Press Enter.'; read" Enter
+    tmux_start "$session" "bash $(realpath "$0") $*; echo '==> Done. Press Enter.'; read"
     echo "==> Launched in tmux session '$session'  (attach: tmux attach -t $session)"
     exit 0
   fi
@@ -85,9 +80,9 @@ cmd_phase2() {
   }
 
   mkdir -p runs
-  [[ "$RUN" == "all" || "$RUN" == "21" ]] && run_variant 21 configs/phase2_run21.json
-  [[ "$RUN" == "all" || "$RUN" == "22" ]] && run_variant 22 configs/phase2_run22.json
-  [[ "$RUN" == "all" || "$RUN" == "23" ]] && run_variant 23 configs/phase2_run23.json
+  for id in 21 22 23; do
+    if [[ "$RUN" == "all" || "$RUN" == "$id" ]]; then run_variant "$id" "configs/phase2_run${id}.json"; fi
+  done
   log "Phase 2 complete."
 }
 
@@ -156,7 +151,7 @@ cmd_export() {
 
   if [[ -z "$LLAMA_CPP" ]]; then
     if   [[ -n "${LLAMA_CPP_ROOT:-}" && -d "$LLAMA_CPP_ROOT" ]]; then LLAMA_CPP="$LLAMA_CPP_ROOT"
-    elif [[ -d "/Users/Shared/llama" ]];  then LLAMA_CPP="/Users/Shared/llama"
+    elif [[ -d "$DEFAULT_LLAMA_ROOT" ]];  then LLAMA_CPP="$DEFAULT_LLAMA_ROOT"
     elif [[ -d "./llama.cpp" ]];          then LLAMA_CPP="./llama.cpp"
     else                                       LLAMA_CPP="../llama.cpp"; fi
   fi
@@ -166,7 +161,7 @@ cmd_export() {
   [[ -f "$CONVERT" ]] || { echo "Error: convert_hf_to_gguf.py not found at $CONVERT"; exit 1; }
 
   STUDENT_ABS=$(cd "$STUDENT_DIR" && pwd)
-  _LLAMA_MODELS_ROOT="${LLAMA_CPP_ROOT:-/Users/Shared/llama}"
+  _LLAMA_MODELS_ROOT="${LLAMA_CPP_ROOT:-$DEFAULT_LLAMA_ROOT}"
   OUT_FILE="$_LLAMA_MODELS_ROOT/models/$(basename "$STUDENT_ABS")-${OUTTYPE}.gguf"
   mkdir -p "$(dirname "$OUT_FILE")"
   echo "Converting $STUDENT_ABS -> $OUT_FILE"

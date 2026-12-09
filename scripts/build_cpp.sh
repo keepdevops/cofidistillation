@@ -3,10 +3,9 @@
 # Usage: bash scripts/build_cpp.sh [--clean]
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-CPP_SRC="$REPO_ROOT/distill/cpp"
-BUILD_DIR="$REPO_ROOT/build/distill_cpp"
+. "$(dirname "${BASH_SOURCE[0]}")/_lib.sh"
+CPP_SRC="$ROOT_DIR/distill/cpp"
+BUILD_DIR="$ROOT_DIR/build/distill_cpp"
 
 echo "==> distill_cpp build"
 echo "    source : $CPP_SRC"
@@ -32,7 +31,7 @@ mkdir -p "$BUILD_DIR"
 cmake -S "$CPP_SRC" -B "$BUILD_DIR" \
     -DCMAKE_BUILD_TYPE=Release \
     -Dpybind11_DIR="$PYBIND11_CMAKE" \
-    -DCMAKE_INSTALL_PREFIX="$REPO_ROOT" \
+    -DCMAKE_INSTALL_PREFIX="$ROOT_DIR" \
     2>&1
 
 # ── Build ──────────────────────────────────────────────────────────────────

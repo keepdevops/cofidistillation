@@ -16,9 +16,7 @@
 
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
-. "$SCRIPT_DIR/_lib.sh"
+. "$(dirname "${BASH_SOURCE[0]}")/_lib.sh"
 SESSION="$(distill_session gradio)"
 MODULE="distill.eval_gradio"
 LOG="$ROOT_DIR/gradio.log"
@@ -62,14 +60,13 @@ tmux_kill "$SESSION"
 
 if [ "$BG" = true ] && [ -z "${TMUX:-}" ] && command -v tmux &>/dev/null; then
   # Quote every argument so send-keys can't reinterpret it.
-  CMD="KMP_DUPLICATE_LIB_OK=TRUE caffeinate -dims"
+  CMD="env KMP_DUPLICATE_LIB_OK=TRUE"
   for tok in "${PY[@]}" -m "$MODULE" "${EXTRA_ARGS[@]}"; do
     CMD+=" $(printf '%q' "$tok")"
   done
   CMD+=" 2>&1 | tee -a $(printf '%q' "$LOG")"
 
-  tmux new-session -d -s "$SESSION" -x 220 -y 50
-  tmux send-keys -t "$SESSION" "$CMD; echo '==> Exited. Press Enter.'; read" Enter
+  tmux_start "$SESSION" "$CMD; echo '==> Exited. Press Enter.'; read"
   echo "==> Gradio UI launching in tmux session '$SESSION'"
   echo "    URL    : http://127.0.0.1:$PORT"
   echo "    Log    : $LOG"
