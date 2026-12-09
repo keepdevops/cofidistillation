@@ -62,6 +62,8 @@ huggingface/
 # Dataset caches
 datasets_cache/
 data/
+# distill/data is a source package, not datasets
+!distill/data/
 *.arrow
 *.parquet
 magpie_data/
