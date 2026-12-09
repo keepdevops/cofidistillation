@@ -3,6 +3,7 @@
 Model format detection for universal loader.
 """
 
+import json
 import logging
 from pathlib import Path
 
@@ -17,6 +18,17 @@ class ModelFormat:
     GGUF = "gguf"
     VLLM = "vllm"
     UNKNOWN = "unknown"
+
+
+def _is_mlx_quantized(path: Path) -> bool:
+    """True for an mlx-lm quantized export: it has a `quantization` key and no HF `quant_method`."""
+    try:
+        cfg = json.loads((path / "config.json").read_text())
+    except (OSError, json.JSONDecodeError) as exc:
+        LOG.warning(f"Could not read config.json in {path}: {exc}")
+        return False
+    qcfg = cfg.get("quantization_config")
+    return "quantization" in cfg and not (isinstance(qcfg, dict) and "quant_method" in qcfg)
 
 
 def detect_model_format(model_path: str) -> ModelFormat:
@@ -52,6 +64,6 @@ def detect_model_format(model_path: str) -> ModelFormat:
     )
 
     if has_config and has_weights:
-        return ModelFormat.PYTORCH
+        return ModelFormat.MLX if _is_mlx_quantized(path) else ModelFormat.PYTORCH
 
     return ModelFormat.UNKNOWN

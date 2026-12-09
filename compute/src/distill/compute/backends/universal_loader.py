@@ -50,11 +50,12 @@ class UniversalModelLoader:
         Returns:
             (success: bool, message: str)
         """
-        model_path = str(Path(model_path).resolve())
+        path = Path(model_path)
+        if path.exists():
+            model_path = str(path.resolve())
 
         if backend is None:
-            detected = detect_model_format(model_path)
-            backend = detected.value
+            backend = detect_model_format(model_path)
             LOG.info(f"Auto-detected format: {backend}")
 
         try:
