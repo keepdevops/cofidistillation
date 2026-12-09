@@ -19,7 +19,15 @@ logger = logging.getLogger(__name__)
 def batch_generate_responses(
     model, tokenizer, prompts, max_new_tokens, temperature, device, batch_size=8
 ):
-    """Generate responses in batches for 10-100x speedup over sequential."""
+    """Generate responses in batches for 10-100x speedup over sequential.
+
+    device=None means "use the model's own device". Callers pass None when no
+    explicit device is configured; tensor.to(None) is a no-op that would leave
+    inputs on CPU while the weights sit on MPS/CUDA ("Placeholder storage has
+    not been allocated on MPS device!").
+    """
+    if device is None:
+        device = next(model.parameters()).device
     all_responses = []
     for i in range(0, len(prompts), batch_size):
         batch_prompts = prompts[i : i + batch_size]
@@ -58,7 +66,8 @@ def compute_embedding_diversity(model, tokenizer, texts, device, batch_size=16):
         hidden = outputs.hidden_states[-1]
         mask = inputs["attention_mask"].unsqueeze(-1)
         pooled = (hidden * mask).sum(1) / mask.sum(1)
-        embeddings.append(pooled.cpu().numpy())
+        # numpy has no bfloat16; the student is loaded in bf16
+        embeddings.append(pooled.float().cpu().numpy())
 
     embeddings = np.vstack(embeddings)
     n = len(embeddings)
