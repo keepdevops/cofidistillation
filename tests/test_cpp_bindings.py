@@ -170,6 +170,30 @@ def test_lora_dead_layer_detection():
     assert m["health_ok"] is False
 
 
+def test_lora_metrics_native_matches_fallback(monkeypatch):
+    import pytest
+    from distill.compute.backends import lora_bridge
+    if lora_bridge._try_cpp_lora()[1] is None:
+        pytest.skip("distill_cpp not built")
+    cases = [
+        dict(step=1, adapter_norms=[0.0, 0.0, 1e-10, 0.15], update_ratios=[], grad_norms=[]),
+        dict(step=7, adapter_norms=[0.12, 0.15], update_ratios=[0.004, 0.006], grad_norms=[0.9, 1.0]),
+        dict(step=3, adapter_norms=[], update_ratios=[], grad_norms=[]),
+    ]
+    for case in cases:
+        native = lora_bridge.push_training_metrics(**case)
+        assert native["cpp_backed"] is True
+        with monkeypatch.context() as mp:
+            mp.setattr(lora_bridge, "_try_cpp_lora", lambda: (None, None))
+            fallback = lora_bridge.push_training_metrics(**case)
+        assert fallback["cpp_backed"] is False
+        exact = ("step", "dead_layers") + (("health_ok",) if case["adapter_norms"] else ())
+        for key in exact:
+            assert native[key] == fallback[key], (case, key, native, fallback)
+        for key in ("mean_adapter_norm", "mean_update_ratio", "mean_grad_norm"):
+            assert native[key] == pytest.approx(fallback[key]), (case, key, native, fallback)
+
+
 # ── Export bridge (Python fallback) ──────────────────────────────────────────
 
 def test_export_format_spec_roundtrip():

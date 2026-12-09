@@ -126,12 +126,12 @@ def push_training_metrics(
             import distill_cpp
             m = CppMetrics()
             m.step = step
-            for i, (norm, ratio, grad) in enumerate(zip(norms, ratios, grads)):
+            for i, norm in enumerate(norms):
                 layer = distill_cpp.LoRALayerMetrics()
                 layer.layer_name   = f"layer_{i}"
                 layer.adapter_norm = norm
-                layer.update_ratio = ratio
-                layer.grad_norm    = grad
+                layer.update_ratio = ratios[i] if i < len(ratios) else 0.0
+                layer.grad_norm    = grads[i] if i < len(grads) else 0.0
                 layer.is_active    = norm > 1e-8
                 m.push_layer(layer)
             m.compute_aggregates()

@@ -13,6 +13,20 @@ distill_session() {
   echo "${base}${1:+-$1}"
 }
 
+# distill_python — set PY (an array) to the project interpreter: the pixi env's python, else `pixi run python`.
+# Never a bare `python`, which on this machine is a different install with a different ABI.
+distill_python() {
+  if [ -x "$ROOT_DIR/.pixi/envs/default/bin/python" ]; then
+    PY=("$ROOT_DIR/.pixi/envs/default/bin/python")
+  elif command -v pixi &>/dev/null; then
+    PY=(pixi run python)
+  else
+    echo "ERROR: no pixi environment at .pixi/envs/default and no 'pixi' on PATH." >&2
+    echo "       Run 'pixi install' from $ROOT_DIR first." >&2
+    return 1
+  fi
+}
+
 # Exact-match session checks. A bare `-t name` prefix-matches (`distill` would
 # match `distill-prod`), so the `=` is mandatory and lives only here.
 tmux_has()  { tmux has-session -t "=$1" 2>/dev/null; }

@@ -4,13 +4,15 @@
  * Aggregates all sub-module bindings declared in the other .cpp files.
  * Import from Python:
  *
- *     from distill.cpp import distill_cpp
+ *     import distill_cpp
  *     r = distill_cpp.ThermalReading()
  *     m = distill_cpp.ModelMetrics()
  *     h = distill_cpp.MetricsHistory()
  *     l = distill_cpp.LoRAConfig()
  *     e = distill_cpp.ExportFormatSpec()
  */
+#include <initializer_list>
+
 #include <pybind11/pybind11.h>
 
 namespace py = pybind11;
@@ -27,26 +29,22 @@ PYBIND11_MODULE(distill_cpp, m) {
 
     m.attr("__version__") = "0.2.0";
 
-    // Sub-namespaces keep the flat module tidy
-    auto thermal = m.def_submodule("thermal", "Hardware thermal structs");
-    bind_thermal(thermal);
-
-    auto llama = m.def_submodule("llama", "Quantization and model metric structs");
-    bind_llama(llama);
-
-    auto metrics = m.def_submodule("metrics", "Training step metrics and history");
-    bind_metrics(metrics);
-
-    auto lora = m.def_submodule("lora", "LoRA adapter config and training metrics");
-    bind_lora(lora);
-
-    auto exports = m.def_submodule("export", "Export format specs and results");
-    bind_export(exports);
-
-    // Also expose at top level for convenience
+    // Register every class once, at the top level (pybind11 rejects a second registration
+    // of the same C++ type), then expose the sub-namespaces as aliases of those type objects.
     bind_thermal(m);
     bind_llama(m);
     bind_metrics(m);
     bind_lora(m);
     bind_export(m);
+
+    auto expose = [&m](const char* name, const char* doc, std::initializer_list<const char*> types) {
+        auto sub = m.def_submodule(name, doc);
+        for (const char* t : types) sub.attr(t) = m.attr(t);
+    };
+    expose("thermal", "Hardware thermal structs", {"ThermalReading", "HardwareProfile"});
+    expose("llama", "Quantization and model metric structs", {"QuantConfig", "ModelMetrics"});
+    expose("metrics", "Training step metrics and history", {"TrainingStepMetrics", "MetricsHistory"});
+    expose("lora", "LoRA adapter config and training metrics",
+           {"LoRAConfig", "LoRALayerMetrics", "LoRATrainingMetrics"});
+    expose("export", "Export format specs and results", {"ExportFormatSpec", "ExportResult", "ExportManifest"});
 }

@@ -48,10 +48,13 @@ if(APPLE)
     target_compile_definitions(distill_cpp PRIVATE PLATFORM_APPLE_SILICON=1)
 endif()
 
-# ── Install next to the Python package ───────────────────────────────────────
+# ── Install onto sys.path ─────────────────────────────────────────────────────
+# compute/src is on sys.path through the editable install, so the module imports as
+# a top-level `distill_cpp` (which is how the bridges import it) and survives a
+# rebuild of the pixi environment.
 install(
     TARGETS distill_cpp
-    LIBRARY DESTINATION ${CMAKE_SOURCE_DIR}/../distill/cpp
+    LIBRARY DESTINATION ${CMAKE_SOURCE_DIR}/../../..
 )
 
 message(STATUS "distill_cpp: Python ${Python3_VERSION}, pybind11 found")

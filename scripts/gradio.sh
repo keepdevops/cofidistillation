@@ -43,16 +43,7 @@ EXTRA_ARGS+=("--port" "$PORT")
 
 cd "$ROOT_DIR"
 
-# Resolve the interpreter: prefer the pixi env directly, fall back to `pixi run`.
-if [ -x "$ROOT_DIR/.pixi/envs/default/bin/python" ]; then
-  PY=("$ROOT_DIR/.pixi/envs/default/bin/python")
-elif command -v pixi &>/dev/null; then
-  PY=(pixi run python)
-else
-  echo "ERROR: no pixi environment at .pixi/envs/default and no 'pixi' on PATH." >&2
-  echo "       Run 'pixi install' from $ROOT_DIR first." >&2
-  exit 1
-fi
+distill_python || exit 1
 
 # Clear anything already holding the port.
 pkill -f "[d]istill\.eval_gradio.*--port $PORT" 2>/dev/null || true
