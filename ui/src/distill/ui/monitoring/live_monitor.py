@@ -15,6 +15,8 @@ from typing import Callable
 from distill.ui.state_manager import get_job, JobState
 from distill.compute.monitoring.log_parser import parse_line, extract_series, smooth
 
+from distill.infra.log_once import warn_once
+
 logger = logging.getLogger(__name__)
 
 _POLL_INTERVAL = 2.0
@@ -79,7 +81,7 @@ class LiveMonitor:
                     try:
                         cb(job)
                     except Exception as exc:
-                        logger.debug("monitor callback error: %s", exc)
+                        warn_once(logger, "live_monitor.callback", "monitor callback error: %s", exc)
             except Exception as exc:
                 logger.warning("LiveMonitor poll error: %s", exc)
             self._stop.wait(timeout=_POLL_INTERVAL)
@@ -108,7 +110,7 @@ class LiveMonitor:
                             self._lr.append(rec.get("learning_rate", 0.0))
                             self._grad.append(rec.get("grad_norm", 0.0))
         except Exception as exc:
-            logger.debug("log poll error: %s", exc)
+            warn_once(logger, "live_monitor.log_poll", "log poll error: %s", exc)
         return pos
 
     def _poll_metrics(self) -> None:
@@ -135,7 +137,7 @@ class LiveMonitor:
                         self._lr.append(float(entry.get("learning_rate", 0.0)))
                         self._grad.append(float(entry.get("grad_norm", 0.0)))
         except Exception as exc:
-            logger.debug("metrics poll error: %s", exc)
+            warn_once(logger, "live_monitor.metrics_poll", "metrics poll error: %s", exc)
 
 
 

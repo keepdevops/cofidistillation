@@ -13,6 +13,8 @@ from typing import Any
 
 import gradio as gr
 
+from distill.infra.log_once import warn_once
+
 logger = logging.getLogger(__name__)
 
 _MAX_POINTS = 120
@@ -40,7 +42,7 @@ def _push_reading() -> None:
             _history["soc_temp"].append(s.soc_temp)
             _history["total_power"].append(s.total_power)
     except Exception as exc:
-        logger.debug("push_reading error: %s", exc)
+        warn_once(logger, "hardware_charts.push_reading", "push_reading error: %s", exc)
 
 
 def _build_temp_figure() -> Any:

@@ -9,6 +9,8 @@ import time
 from pathlib import Path
 from typing import List, Dict, Optional
 
+from distill.infra.log_once import warn_once
+
 logger = logging.getLogger(__name__)
 
 
@@ -82,7 +84,7 @@ class ThermalAgent:
             return data[0]["soc_metrics"].get(mactop_key)
         except (subprocess.TimeoutExpired, FileNotFoundError, OSError,
                 json.JSONDecodeError, KeyError, IndexError) as e:
-            logger.debug("read_thermal failed: %s", e)
+            warn_once(logger, "thermal_agent.read_thermal", "read_thermal failed: %s", e)
             return None
 
     def set_pause_flag(self, job_dir: Path, temp: float):

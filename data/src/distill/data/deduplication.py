@@ -13,6 +13,8 @@ from typing import Any
 
 from distill.infra.optional_deps import module_available
 
+from distill.infra.log_once import warn_once
+
 logger = logging.getLogger(__name__)
 
 _DEFAULT_THRESHOLD = 0.85
@@ -44,7 +46,7 @@ def _minhash_dedup(
             else:
                 lsh.insert(key, m)
         except Exception as exc:
-            logger.debug("MinHash query error at %d: %s", i, exc)
+            warn_once(logger, "dedup.minhash_query", "MinHash query error at %d: %s", i, exc)
 
     return keep
 

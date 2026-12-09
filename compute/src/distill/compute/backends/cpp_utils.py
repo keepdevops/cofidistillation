@@ -25,6 +25,8 @@ from typing import Optional
 
 from distill.infra.config import cfg
 
+from distill.infra.log_once import warn_once
+
 logger = logging.getLogger(__name__)
 
 DEFAULT_N_GPU_LAYERS = 99
@@ -64,6 +66,9 @@ def get_binary(name: str) -> str:
     raise FileNotFoundError(f"llama.cpp binary '{name}' not found. Searched: {searched}")
 
 
+_missing_logged = False
+
+
 def is_cpp_available() -> bool:
     """Return True if llama.cpp binaries are present."""
     try:
@@ -71,7 +76,10 @@ def is_cpp_available() -> bool:
         get_binary("llama-server")
         return True
     except FileNotFoundError as exc:
-        logger.warning("is_cpp_available: %s: %s", type(exc).__name__, exc)
+        global _missing_logged
+        if not _missing_logged:
+            _missing_logged = True
+            logger.warning("llama.cpp binaries unavailable (reported once): %s", exc)
         return False
 
 
@@ -176,7 +184,7 @@ class LlamaServer:
                     logger.info("  llama-server ready on port %d", self.port)
                     return
             except Exception as exc:
-                logger.debug("llama-server health check failed (will retry): %s", exc)
+                warn_once(logger, "cpp_utils.llama_health", "llama-server health check failed (will retry): %s", exc)
                 time.sleep(0.5)
         self._stop()
         raise TimeoutError(f"llama-server not ready after {timeout}s")

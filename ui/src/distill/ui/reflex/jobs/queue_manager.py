@@ -126,8 +126,7 @@ class JobQueueManager:
             while len(self.active_jobs()) < self._max_concurrent:
                 try:
                     job = self._queue.get_nowait()
-                except queue.Empty as exc:
-                    logger.debug("_worker_loop: queue empty")
+                except queue.Empty:
                     break
                 self._launch(job)
 

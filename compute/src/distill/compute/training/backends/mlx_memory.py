@@ -58,5 +58,5 @@ def memory_safe_precomp_bs(requested_bs: int, seq_len: int, vocab_size: int) -> 
             )
         return min(requested_bs, max_bs)
     except Exception as e:
-        LOG.debug("Memory probe failed (%s); using requested precomp_bs=%d.", e, requested_bs)
+        LOG.warning("Memory probe failed (%s); using requested precomp_bs=%d.", e, requested_bs)
         return requested_bs

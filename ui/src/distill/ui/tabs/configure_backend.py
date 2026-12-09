@@ -147,7 +147,7 @@ def _render_hw_recommendation() -> None:
         gr.HTML(value=html)
         gr.HTML(value=build_gauges_html)
     except Exception as exc:
-        logger.debug("hw recommendation failed: %s", exc)
+        logger.warning("hw recommendation failed: %s", exc)
 
 
 def _backend_info_html(backend: str) -> str:

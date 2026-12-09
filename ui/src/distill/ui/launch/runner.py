@@ -198,8 +198,8 @@ def poll_logs(current_log: str):
     try:
         while True:
             lines.append(_log_queue.get_nowait())
-    except queue.Empty as exc:
-        logger.debug("poll_logs: queue empty")
+    except queue.Empty:
+        pass
     new_metrics, _loss_step_counter = _extract_metrics_from_lines_fn(lines, _loss_step_counter)
     if new_metrics:
         _loss_history.extend(new_metrics)

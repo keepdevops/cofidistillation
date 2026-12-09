@@ -48,7 +48,7 @@ def _parse_hf_checkpoint(ckpt_dir: Path) -> CheckpointInfo | None:
             details={"global_step": step, "epoch": state.get("epoch", 0)},
         )
     except Exception as exc:
-        logger.debug("HF checkpoint parse error at %s: %s", ckpt_dir, exc)
+        logger.warning("HF checkpoint parse error at %s: %s", ckpt_dir, exc)
         return None
 
 

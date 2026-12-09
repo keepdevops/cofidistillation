@@ -6,7 +6,7 @@ plain dicts, and Python dataclasses without duplicating boilerplate.
 from __future__ import annotations
 
 import logging
-from dataclasses import asdict, dataclass, fields
+from dataclasses import asdict, dataclass, fields, is_dataclass
 from typing import Any, TypeVar
 
 logger = logging.getLogger(__name__)
@@ -21,11 +21,8 @@ def to_dict(obj: Any) -> dict[str, Any]:
     """
     if hasattr(obj, "to_dict") and callable(obj.to_dict):
         return obj.to_dict()
-    try:
-        from dataclasses import asdict as _asdict
-        return _asdict(obj)
-    except TypeError as exc:
-        logger.warning("to_dict: %s: %s", type(exc).__name__, exc)
+    if is_dataclass(obj) and not isinstance(obj, type):
+        return asdict(obj)
     if hasattr(obj, "__dict__"):
         return dict(obj.__dict__)
     if isinstance(obj, dict):

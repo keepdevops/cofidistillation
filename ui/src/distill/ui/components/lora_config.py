@@ -70,7 +70,7 @@ def _estimate_vram(rank: int, alpha: int, batch: int, seq_len: int,
             f'</div>'
         )
     except Exception as exc:
-        logger.debug("VRAM estimate error: %s", exc)
+        logger.warning("VRAM estimate error: %s", exc)
         return "<small style='color:#475569'>VRAM estimate unavailable</small>"
 
 

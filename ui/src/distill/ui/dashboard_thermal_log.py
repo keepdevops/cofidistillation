@@ -14,17 +14,27 @@ import matplotlib.pyplot as plt
 logger = logging.getLogger(__name__)
 
 
-_TABLE_KEYS = ("cpu_temp_c", "gpu_temp_c", "soc_temp_c", "cpu_power_w", "gpu_power_w", "total_power_w")
+_HEADER_KEYS = {
+    "CPU°C": "cpu_temp_c", "GPU°C": "gpu_temp_c", "SOC°C": "soc_temp_c",
+    "CPU(W)": "cpu_power_w", "GPU(W)": "gpu_power_w", "Total(W)": "total_power_w",
+}
 
 
-def _parse_table_line(line: str):
-    """Parse one row of the fixed-width table `services.sh monitor` writes."""
-    parts = line.split()
-    if len(parts) < 8 or not parts[0][:1].isdigit():
-        return None
-    row = {"time": f"{parts[0]} {parts[1]}"}
-    row.update(zip(_TABLE_KEYS, parts[2:8]))
-    return row
+def _parse_table(text: str):
+    """Parse the fixed-width table `services.sh monitor` writes, naming columns from its header line(s)."""
+    rows, columns = [], None
+    for line in text.splitlines():
+        parts = line.split()
+        if parts[:1] == ["time"]:
+            columns = [_HEADER_KEYS.get(name) for name in parts[1:]]
+            missing = sorted(set(_HEADER_KEYS.values()) - set(columns))
+            if missing:
+                logger.warning("thermal table header lacks columns %s: %s", missing, line.strip())
+        elif columns is not None and len(parts) > 2 and parts[0][:1].isdigit():
+            row = {"time": f"{parts[0]} {parts[1]}"}
+            row.update({key: val for key, val in zip(columns, parts[2:]) if key})
+            rows.append(row)
+    return rows
 
 
 def _parse_csv_rows(p: Path):
@@ -36,7 +46,7 @@ def _parse_csv_rows(p: Path):
         if text.lstrip().startswith("time,"):
             rows = list(csv.DictReader(text.splitlines()))
         else:
-            rows = [r for r in map(_parse_table_line, text.splitlines()) if r]
+            rows = _parse_table(text)
             if not rows and text.strip():
                 logger.error("load_thermal: %s is neither CSV nor the services.sh table format", p)
     except OSError as exc:
@@ -50,11 +60,17 @@ def _parse_csv_rows(p: Path):
 
 def _parse_series(rows, has_temp):
     """Convert CSV rows to time-series lists. Returns (times, cpu_t, gpu_t, soc_t, cpu_w, gpu_w, tot_w)."""
+    bad_cells = []
+
     def _f(v):
+        if v is None or str(v).strip() == "":
+            return float("nan")
         try:
             return float(v)
         except (TypeError, ValueError) as exc:
-            logger.warning("_f: %s: %s", type(exc).__name__, exc)
+            if not bad_cells:
+                logger.warning("_parse_series: non-numeric value %r (%s); further ones are counted", v, type(exc).__name__)
+            bad_cells.append(v)
             return float("nan")
 
     times, cpu_t, gpu_t, soc_t, cpu_w, gpu_w, tot_w = [], [], [], [], [], [], []
@@ -63,7 +79,8 @@ def _parse_series(rows, has_temp):
         try:
             t = datetime.strptime(row["time"].strip(), "%Y-%m-%d %H:%M:%S")
         except (ValueError, KeyError) as exc:
-            logger.debug("_parse_series: bad row %r: %s: %s", row, type(exc).__name__, exc)
+            if not skipped:
+                logger.warning("_parse_series: bad time in row %r (%s); further ones are counted", row, type(exc).__name__)
             skipped += 1
             continue
         times.append(t)
@@ -74,8 +91,10 @@ def _parse_series(rows, has_temp):
             cpu_w.append(_f(row.get("cpu_power_w", "")))
             gpu_w.append(_f(row.get("gpu_power_w", "")))
             tot_w.append(_f(row.get("total_power_w", "")))
-    if skipped:
+    if skipped > 1:
         logger.warning("_parse_series: skipped %d of %d rows with a missing or malformed 'time'", skipped, len(rows))
+    if len(bad_cells) > 1:
+        logger.warning("_parse_series: %d non-numeric values were plotted as gaps", len(bad_cells))
     return times, cpu_t, gpu_t, soc_t, cpu_w, gpu_w, tot_w
 
 

@@ -73,13 +73,13 @@ def _render_global_overlays() -> None:
         from distill.ui.shortcuts.keyboard_handler import render_keyboard_shortcuts
         render_keyboard_shortcuts()
     except Exception as exc:
-        logger.debug("keyboard shortcuts unavailable: %s", exc)
+        logger.warning("keyboard shortcuts unavailable: %s", exc)
     try:
         from distill.ui.components.airgap_mode import render_airgap_banner, apply_airgap_env
         apply_airgap_env()
         render_airgap_banner()
     except Exception as exc:
-        logger.debug("airgap banner unavailable: %s", exc)
+        logger.warning("airgap banner unavailable: %s", exc)
 
 
 def _render_header() -> None:
