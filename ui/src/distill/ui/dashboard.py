@@ -80,7 +80,7 @@ def main():
                 def on_pipeline_select(run_path):
                     if not run_path:
                         return None
-                    from .plot_gguf_pipeline import plot_pipeline
+                    from distill.compute.export.gguf_pipeline import plot_pipeline
                     return plot_pipeline(run_path)
 
                 pipeline_run_dd.change(on_pipeline_select, pipeline_run_dd, pipeline_plot)

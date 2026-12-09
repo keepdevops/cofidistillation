@@ -23,11 +23,20 @@ def _sources():
             yield dist, path
 
 
+def _package_of(path: Path) -> list[str]:
+    rel = path.relative_to(next(p for p in path.parents if p.name == "src")).with_suffix("")
+    parts = list(rel.parts)
+    return parts if parts[-1] == "__init__" and parts.pop() else parts[:-1]
+
+
 def _distill_imports(path: Path):
     tree = ast.parse(path.read_text())
     for node in ast.walk(tree):
         if isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
             yield node.lineno, node.module
+        elif isinstance(node, ast.ImportFrom) and node.level:
+            base = _package_of(path)[: len(_package_of(path)) - node.level + 1]
+            yield node.lineno, ".".join(base + ([node.module] if node.module else []))
         elif isinstance(node, ast.Import):
             for alias in node.names:
                 yield node.lineno, alias.name
