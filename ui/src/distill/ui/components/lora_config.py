@@ -108,9 +108,9 @@ class LoRAPanel:
                 '<div class="section-header">LoRA / QLoRA Configuration</div>'
             )
             with gr.Row():
-                rank = gr.Slider(4, 256, value=16, step=4, label="Rank (r)",
+                rank = gr.Slider(4, 256, value=cfg.training.lora_r, step=4, label="Rank (r)",
                                  info="Larger = more capacity, more VRAM")
-                alpha = gr.Slider(4, 512, value=32, step=4, label="Alpha (α)",
+                alpha = gr.Slider(4, 512, value=cfg.training.lora_alpha, step=4, label="Alpha (α)",
                                   info="Scaling = α/r. Keep at 2×rank for stability")
                 dropout = gr.Slider(0.0, 0.3, value=0.05, step=0.01,
                                     label="Dropout", info="0 is common for small models")
@@ -131,7 +131,7 @@ class LoRAPanel:
                              inputs=use_qlora, outputs=qlora_bits)
 
             vram_html = gr.HTML(
-                value=lambda: _estimate_vram(16, 32, self._batch, self._seq_len,
+                value=lambda: _estimate_vram(cfg.training.lora_r, cfg.training.lora_alpha, self._batch, self._seq_len,
                                              self._backend, self._student, False)
             )
 

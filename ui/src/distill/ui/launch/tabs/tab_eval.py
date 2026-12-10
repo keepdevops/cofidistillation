@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import gradio as gr
 
+from distill.infra.config import cfg
+
 
 def build_tab_eval(teachers, students, datasets, out_dirs,
                    default_teacher, default_student, default_dataset, default_out):
@@ -74,7 +76,7 @@ def build_tab_eval(teachers, students, datasets, out_dirs,
         with gr.Row():
             ppl_max_val = gr.Slider(10, 1000, value=200, step=10,
                                     label="Max validation samples")
-            ppl_batch   = gr.Slider(1, 32, value=8, step=1,
+            ppl_batch   = gr.Slider(1, 32, value=cfg.eval.batch_size, step=1,
                                     label="Batch size")
         with gr.Row():
             ppl_compare_teacher = gr.Checkbox(value=False,
@@ -100,7 +102,7 @@ def build_tab_eval(teachers, students, datasets, out_dirs,
             "Output: `quality_metrics.json`."
         )
         with gr.Row():
-            qual_n_samples  = gr.Slider(10, 500, value=50, step=10,
+            qual_n_samples  = gr.Slider(10, 500, value=cfg.eval.n_samples, step=10,
                                         label="Samples to generate")
             qual_judge      = gr.Checkbox(value=False, label="LLM-as-judge scoring")
             qual_judge_teacher = gr.Dropdown(
@@ -124,9 +126,9 @@ def build_tab_eval(teachers, students, datasets, out_dirs,
             "Saves `benchmark_results.json` and appends to `metrics.jsonl`."
         )
         with gr.Row():
-            bench_n_seq     = gr.Slider(50, 2000, value=500, step=50,
+            bench_n_seq     = gr.Slider(50, 2000, value=cfg.eval.n_sequences, step=50,
                                         label="Sequences to evaluate")
-            bench_batch     = gr.Slider(1, 32, value=8, step=1,
+            bench_batch     = gr.Slider(1, 32, value=cfg.eval.batch_size, step=1,
                                         label="Batch size")
             bench_threshold = gr.Slider(5.0, 50.0, value=15.0, step=1.0,
                                         label="Max regression % vs baseline")

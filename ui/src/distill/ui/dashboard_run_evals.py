@@ -51,7 +51,7 @@ def build_run_evals_ui(runs_dir: str, pipeline_dirs: list[str]):
         with gr.Row():
             ppl_max_samples = gr.Slider(500, 10000, value=2000, step=500, label="Max dataset samples")
             ppl_max_val = gr.Slider(50, 500, value=200, step=50, label="Max val samples")
-            ppl_batch = gr.Slider(4, 32, value=8, step=4, label="Batch size")
+            ppl_batch = gr.Slider(4, 32, value=cfg.eval.batch_size, step=4, label="Batch size")
         with gr.Row():
             ppl_compare_teacher = gr.Checkbox(label="Compare teacher perplexity", value=False)
             ppl_teacher = gr.Textbox(
@@ -102,9 +102,9 @@ def build_run_evals_ui(runs_dir: str, pipeline_dirs: list[str]):
             "Saves `benchmark_results.json` and appends `wikitext2_perplexity` to `metrics.jsonl`."
         )
         with gr.Row():
-            wt2_n_seq = gr.Slider(100, 2000, value=500, step=100, label="N sequences")
-            wt2_max_len = gr.Slider(128, 1024, value=512, step=128, label="Max token length")
-            wt2_batch = gr.Slider(4, 32, value=8, step=4, label="Batch size")
+            wt2_n_seq = gr.Slider(100, 2000, value=cfg.eval.n_sequences, step=100, label="N sequences")
+            wt2_max_len = gr.Slider(128, 1024, value=cfg.eval.max_length, step=128, label="Max token length")
+            wt2_batch = gr.Slider(4, 32, value=cfg.eval.batch_size, step=4, label="Batch size")
         with gr.Row():
             wt2_baseline = gr.Textbox(
                 label="Baseline dir (optional — enables regression detection)",
@@ -150,9 +150,9 @@ def build_run_evals_ui(runs_dir: str, pipeline_dirs: list[str]):
             "and optionally runs LLM-as-judge scoring. Saves `quality_metrics.json`."
         )
         with gr.Row():
-            qual_n = gr.Slider(10, 200, value=50, step=10, label="N samples")
+            qual_n = gr.Slider(10, 200, value=cfg.eval.n_samples, step=10, label="N samples")
             qual_tokens = gr.Slider(64, 1024, value=256, step=64, label="Max new tokens")
-            qual_batch = gr.Slider(2, 16, value=4, step=2, label="Batch / parallel slots")
+            qual_batch = gr.Slider(2, 16, value=cfg.eval.batch_size, step=2, label="Batch / parallel slots")
         with gr.Row():
             qual_judge = gr.Checkbox(label="LLM-as-judge scoring", value=False)
             qual_tppl = gr.Checkbox(label="Teacher perplexity on outputs", value=False)

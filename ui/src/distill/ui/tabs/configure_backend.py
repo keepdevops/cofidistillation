@@ -50,11 +50,11 @@ def build_tab() -> None:
 
     gr.Markdown("### 2. Training Hyperparameters")
     with gr.Row():
-        epochs     = gr.Slider(1, 20,    value=3,    step=1,    label="Epochs")
-        lr         = gr.Number(value=2e-4,            label="Learning Rate")
-        batch_size = gr.Slider(1, 32,    value=4,    step=1,    label="Batch Size")
-        grad_accum = gr.Slider(1, 32,    value=4,    step=1,    label="Grad Accum")
-        seq_len    = gr.Slider(64, 4096, value=512,  step=64,   label="Max Length")
+        epochs     = gr.Slider(1, 20,    value=cfg.training.epochs,             step=1, label="Epochs")
+        lr         = gr.Number(value=cfg.training.learning_rate,                       label="Learning Rate")
+        batch_size = gr.Slider(1, 32,    value=cfg.training.batch_size_mlx,     step=1, label="Batch Size")
+        grad_accum = gr.Slider(1, 32,    value=cfg.training.grad_accumulation,  step=1, label="Grad Accum")
+        seq_len    = gr.Slider(64, 4096, value=cfg.eval.max_length,             step=64, label="Max Length")
 
     gr.Markdown("### 3. LoRA / QLoRA")
     from distill.ui.components.lora_config import LoRAPanel
@@ -88,20 +88,7 @@ def build_tab() -> None:
                    lora_widgets.use_qlora, output_dir]
 
     def update_cli(*args):
-        (backend, teacher, student, ep, lr_val, bs, ga, sl,
-         rank, alpha, qlora, out_dir) = args
-        return (
-            f"python -m distill.compute.orchestration.agent \\\n"
-            f"    --backend {backend} \\\n"
-            f"    --teacher {teacher} \\\n"
-            f"    --student {student} \\\n"
-            f"    --output_dir {out_dir} \\\n"
-            f"    --epochs {int(ep)} --lr {lr_val} \\\n"
-            f"    --batch_size {int(bs)} --grad_accum {int(ga)} \\\n"
-            f"    --max_length {int(sl)} \\\n"
-            f"    --lora_r {int(rank)} --lora_alpha {int(alpha)}"
-            + (" --qlora" if qlora else "")
-        )
+        return build_agent_cmd(*args)
 
     for w in _cli_inputs:
         w.change(fn=update_cli, inputs=_cli_inputs, outputs=cli_box)
@@ -126,6 +113,22 @@ def build_tab() -> None:
             return f"❌ {exc}"
 
     apply_btn.click(fn=on_apply, inputs=_cli_inputs, outputs=status_md)
+
+
+def build_agent_cmd(backend, teacher, student, ep, lr_val, bs, ga, sl, rank, alpha, qlora, out_dir) -> str:
+    """The orchestration-agent command line for the chosen settings."""
+    # The agent has no teacher/student/max_length/lora_alpha/qlora flags: it takes --open
+    # for the open model pair and reads the rest from the config the Apply button saves.
+    is_open = (teacher, student) == cfg.models.teacher_student(True)
+    return (
+        f"python -m distill.compute.orchestration.agent \\\n"
+        f"    --backend {backend} \\\n"
+        f"    --output_dir {out_dir} \\\n"
+        f"    --epochs {int(ep)} --learning_rate {lr_val} \\\n"
+        f"    --batch_size {int(bs)} --grad_acc {int(ga)} \\\n"
+        f"    --lora_r {int(rank)}"
+        + (" --open" if is_open else "")
+    )
 
 
 def _render_hw_recommendation() -> None:

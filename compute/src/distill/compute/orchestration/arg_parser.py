@@ -63,22 +63,22 @@ def build_arg_parser() -> argparse.ArgumentParser:
                     help="Use MinHash LSH for global dedup in filter (requires datasketch)")
     ap.add_argument("--filter_teacher_score", action="store_true",
                     help="Re-rank filtered candidates by teacher log-probability")
-    ap.add_argument("--epochs", type=int, default=2)
-    ap.add_argument("--max_samples", type=int, default=2000)
+    ap.add_argument("--epochs", type=int, default=cfg.training.epochs)
+    ap.add_argument("--max_samples", type=int, default=cfg.training.max_samples)
     ap.add_argument("--batch_size", type=int, default=2,
                     help="Per-device batch size (default: 2)")
-    ap.add_argument("--grad_acc", type=int, default=4,
+    ap.add_argument("--grad_acc", type=int, default=cfg.training.grad_accumulation,
                     help="Gradient accumulation steps (default: 4)")
-    ap.add_argument("--learning_rate", type=float, default=2e-4,
+    ap.add_argument("--learning_rate", type=float, default=cfg.training.learning_rate,
                     help="Learning rate (default: 2e-4)")
-    ap.add_argument("--ce_alpha", type=float, default=0.1,
+    ap.add_argument("--ce_alpha", type=float, default=cfg.training.ce_alpha,
                     help="CE loss weight mixed with KD loss (default: 0.1)")
     ap.add_argument("--multi_turn_ratio", type=float, default=0.0,
                     help="Fraction of samples formatted as multi-turn ChatML (default: 0.0)")
-    ap.add_argument("--temperature", type=float, default=1.0,
+    ap.add_argument("--temperature", type=float, default=cfg.training.kd_temperature,
                     help="KD temperature (default 1.0)")
-    ap.add_argument("--lora_r", type=int, default=16,
-                    help="LoRA rank (default: 16). Higher ranks increase memory; "
+    ap.add_argument("--lora_r", type=int, default=cfg.training.lora_r,
+                    help="LoRA rank (default: 8). Higher ranks increase memory; "
                          "64 risks OOM on MLX with full-vocab logit tensors.")
     ap.add_argument("--eval_steps", type=int, default=20,
                     help="Eval frequency in gradient steps for pytorch backend (default: 20)")
@@ -97,7 +97,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
                     help="Skip LLM-as-judge quality eval (eval_quality --judge)")
     ap.add_argument("--curriculum", action="store_true",
                     help="Run SFT warmup (distill_sft.py) before KD stage (pytorch only)")
-    ap.add_argument("--sft_epochs", type=int, default=1,
+    ap.add_argument("--sft_epochs", type=int, default=cfg.training.sft_epochs,
                     help="SFT warmup epochs (default: 1)")
     ap.add_argument("--synthetic_data", action="store_true",
                     help="Generate synthetic data before distillation")

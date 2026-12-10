@@ -70,3 +70,37 @@ def test_initial_sliders_are_the_initial_recipe(widgets):
     """The tab opens on MiniLLM + MLX, so its sliders must hold that recipe's values."""
     want = recipe_defaults("MiniLLM", "MLX")
     assert {k: widgets[k].value for k in SHARED} == want
+
+
+# --- Configure Backend tab and the orchestration agent -------------------------------------
+
+def test_configure_backend_command_is_accepted_by_the_agent():
+    """Every flag in the generated command must exist in the agent's parser."""
+    import shlex
+    from distill.compute.orchestration.arg_parser import build_arg_parser
+    from distill.infra.config import cfg
+    from distill.ui.tabs.configure_backend import build_agent_cmd
+
+    cmd = build_agent_cmd("mlx", cfg.models.open_teacher, cfg.models.open_student,
+                          3, 0.0002, 4, 4, 512, 16, 32, True, "outputs/x")
+    argv = shlex.split(cmd.replace("\\\n", " "))[3:]   # drop: python -m <module>
+    ns, unknown = build_arg_parser().parse_known_args(argv)
+    assert not unknown, f"flags the agent rejects: {unknown}"
+    assert ns.open and ns.lora_r == 16 and ns.grad_acc == 4
+
+
+def test_agent_defaults_come_from_cfg():
+    from distill.compute.orchestration.arg_parser import build_arg_parser
+    from distill.infra.config import cfg
+    ns = build_arg_parser().parse_args([])
+    t = cfg.training
+    assert (ns.epochs, ns.max_samples, ns.grad_acc, ns.learning_rate, ns.ce_alpha, ns.lora_r) == \
+           (t.epochs, t.max_samples, t.grad_accumulation, t.learning_rate, t.ce_alpha, t.lora_r)
+
+
+def test_ui_panels_start_from_cfg():
+    from distill.infra.config import cfg
+    with gr.Blocks():
+        from distill.ui.components.lora_config import LoRAPanel
+        w = LoRAPanel().render()
+    assert (w.rank.value, w.alpha.value) == (cfg.training.lora_r, cfg.training.lora_alpha)
