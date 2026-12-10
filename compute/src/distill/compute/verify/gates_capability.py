@@ -7,6 +7,8 @@ from collections import Counter
 
 from distill.infra.config import cfg
 
+from distill.compute.verify import gates_top5 as top5
+from distill.compute.verify.gates_top5 import first_position
 from distill.compute.verify.result import GateResult, failed, passed, unchecked
 from distill.compute.verify.schema import EvalRow
 from distill.compute.verify.scoring import norm, score
@@ -39,7 +41,10 @@ def _encode(tok, prompt: str, device):
 
 
 def measure(path: str, rows: list[EvalRow], is_lora: bool = False) -> dict:
-    """Greedy-decode every eval row; return accuracy counts, tokens/sec and peak memory."""
+    """Greedy-decode every eval row; return accuracy counts, tokens/sec and peak memory.
+
+    Also records each row's first-answer-token top-5 ids and entropy for ``first_token_agreement``.
+    """
     import torch
 
     from distill.compute.verify.device import clear_memory, memory_gb, pick_device, sync_device
@@ -52,6 +57,7 @@ def measure(path: str, rows: list[EvalRow], is_lora: bool = False) -> dict:
     sync_device(device)
     correct = tokens = 0
     answers: list[str] = []
+    trace: list[dict] = []
     seconds = peak = 0.0
     for row in rows:
         inputs = _encode(tok, row.prompt, device)
@@ -68,10 +74,14 @@ def measure(path: str, rows: list[EvalRow], is_lora: bool = False) -> dict:
         text = tok.decode(gen, skip_special_tokens=True)
         answers.append(norm(text))
         correct += int(score(text, row))
+        top, ent = first_position(model, inputs["input_ids"][0].cpu())
+        trace.append({"top5": top, "entropy": ent})
+    vocab_id = hash(frozenset(tok.get_vocab().items()))
     del model, tok
     clear_memory(device)
     return {"device": device.type, "n": len(rows), "correct": correct, "tokens": tokens,
-            "seconds": seconds, "peak_mem_gb": peak, "answers": answers}
+            "seconds": seconds, "peak_mem_gb": peak, "answers": answers,
+            "trace": trace or None, "vocab_id": vocab_id}
 
 
 def _acc(m: dict) -> float:
@@ -105,7 +115,7 @@ def compare(teacher: dict, student: dict, base: dict | None = None) -> list[Gate
     mem = student["peak_mem_gb"]
     memory = (passed if 0 < mem <= v.max_mem_gb else failed)(
         "peak_memory", f"{mem:.2f} GB peak vs {v.max_mem_gb} GB ceiling", mem, v.max_mem_gb)
-    return [retention, speed, memory, _gain_over_base(student, base), _degenerate_output(student)]
+    return [retention, speed, memory, _gain_over_base(student, base), _degenerate_output(student), top5.gate(teacher, student)]
 
 
 def _gain_over_base(student: dict, base: dict | None) -> GateResult:

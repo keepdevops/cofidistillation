@@ -74,13 +74,12 @@ def collect(args: argparse.Namespace) -> Report:
         add("tokenizer_alignment", lambda: gm.check_tokenizer_alignment(args.teacher, args.checkpoint))
         add("loss_health", lambda: gm.check_loss_health(run_dir))
         add("kd_settings_logged", lambda: gm.check_kd_settings(gd.load_manifest(run_dir)))
-        report.add(gm.check_top5_agreement())
     else:
         add("lora_adapter_health", lambda: gm.check_lora_health(args.checkpoint))
         add("lora_merge_drift", lambda: gm.check_merge_drift(args.checkpoint))
 
     if is_mlx_checkpoint(args.checkpoint):
-        for n in ("capability_retention", "speed_vs_teacher", "peak_memory", "gain_over_base", "degenerate_output"):
+        for n in ("capability_retention", "speed_vs_teacher", "peak_memory", "gain_over_base", "degenerate_output", "first_token_agreement"):
             report.add(unchecked(n, "MLX .npz checkpoint cannot be loaded by transformers; evaluate the HF export instead"))
     elif rows:
         from distill.compute.verify.gates_capability import run_capability

@@ -200,7 +200,8 @@ class VerifyConfig:
     dup_jaccard: float = 0.85           # near-duplicate cutoff inside the SFT train set
     max_dup_pct: float = 1.0            # allowed share of near-duplicate SFT rows
     merge_drift: float = 1e-4           # max |merged - unmerged| logit difference (LoRA)
-    min_top5_agreement: float = 0.80    # student/teacher top-5 token overlap (logits)
+    min_first_token_agreement: float = 0.45  # share of eval rows where student and teacher pick the same first token;
+    #   provisional: 0.538 for a student that learned the task, <= 0.362 for untrained/collapsed ones (240 rows, 1 good student)
     allowed_licenses: tuple = ("apache-2.0", "mit", "bsd-3-clause", "llama3.1", "llama3.2", "gemma")
 
 

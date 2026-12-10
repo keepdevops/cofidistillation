@@ -105,7 +105,3 @@ def check_merge_drift(checkpoint: str, device_name: str | None = None) -> GateRe
     clear_memory(device)
     limit = cfg.verify.merge_drift
     return (passed if drift < limit else failed)(name, f"max |logit drift| {drift:.2e} (limit {limit:.0e})", drift, limit)
-
-
-def check_top5_agreement() -> GateResult:
-    return unchecked("top5_agreement", "student/teacher top-5 token agreement on eval is not implemented yet")
