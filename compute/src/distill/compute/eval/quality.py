@@ -25,7 +25,9 @@ import torch
 
 from distill.data.pipeline import load_dataset_split, format_prompt_only
 from .eval_provenance import backend_name
-from distill.infra.cli_common import model_cache_dir, datasets_cache_dir
+from distill.infra.cli_common import (
+    add_cache_and_offline, apply_offline_env, datasets_cache_dir, model_cache_dir,
+)
 from distill.infra.train_utils import get_device
 from ..backends.cpp_utils import find_gguf
 from distill.infra.config import cfg
@@ -39,7 +41,6 @@ logger = logging.getLogger(__name__)
 
 
 def parse_args():
-    from distill.infra.cli_common import add_cache_and_offline, apply_offline_env
     p = argparse.ArgumentParser(description="Generation-based quality eval: diversity + judge")
     p.add_argument("output_dir", type=str, help="Training output dir")
     p.add_argument("--checkpoint", type=str, default=None,
