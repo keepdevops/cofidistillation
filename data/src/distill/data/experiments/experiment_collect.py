@@ -6,6 +6,8 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
+from distill.infra.metrics_io import iter_jsonl
+
 logger = logging.getLogger(__name__)
 
 
@@ -54,17 +56,11 @@ def collect_metrics(output_dir: str) -> dict:
 
     mf = d / "metrics.jsonl"
     if mf.exists():
-        with open(mf) as f:
-            for line in f:
-                try:
-                    row = json.loads(line)
-                except json.JSONDecodeError as exc:
-                    logger.warning("collect_metrics: %s: %s", type(exc).__name__, exc)
-                    continue
-                for key in ("eval_loss", "eval_perplexity", "teacher_eval_perplexity",
-                            "ppl_gap_pct", "quant_ppl_gap_pct"):
-                    if key in row:
-                        metrics[key] = row[key]
+        for row in iter_jsonl(mf, label="collect_metrics"):
+            for key in ("eval_loss", "eval_perplexity", "teacher_eval_perplexity",
+                        "ppl_gap_pct", "quant_ppl_gap_pct"):
+                if key in row:
+                    metrics[key] = row[key]
 
     qf = d / "quality_metrics.json"
     if qf.exists():

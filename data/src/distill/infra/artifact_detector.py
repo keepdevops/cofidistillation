@@ -9,6 +9,8 @@ import logging
 from pathlib import Path
 from typing import Dict, List, Any, Optional
 
+from .metrics_io import iter_jsonl
+
 LOG = logging.getLogger(__name__)
 
 
@@ -93,16 +95,8 @@ def detect_artifacts(output_dir: str) -> Dict[str, Any]:
         result["metrics_file"] = str(metrics_jsonl_path)
 
         try:
-            with open(metrics_jsonl_path) as f:
-                for i, line in enumerate(f):
-                    if i >= 10:
-                        break
-                    try:
-                        entry = json.loads(line.strip())
-                        result["metric_types"].update(entry.keys())
-                    except json.JSONDecodeError as exc:
-                        LOG.warning("detect_artifacts: %s: %s", type(exc).__name__, exc)
-                        continue
+            for entry in iter_jsonl(metrics_jsonl_path, label="detect_artifacts", limit=10):
+                result["metric_types"].update(entry.keys())
         except OSError as e:
             LOG.warning(f"Could not read metrics.jsonl: {e}")
 

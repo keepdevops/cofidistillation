@@ -34,7 +34,7 @@ from pathlib import Path
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger(__name__)
 
-from ..infra.cli_common import add_cache_and_offline
+from ..infra.cli_common import add_cache_and_offline, apply_offline_env
 from .pipeline import load_dataset_split, ngrams
 from .filter_rules import (
     MIN_INSTRUCTION_WORDS, MAX_INSTRUCTION_WORDS,
@@ -82,10 +82,7 @@ def main():
     args = parse_args()
     output_dir = Path(args.output_dir)
 
-    offline = args.offline or os.environ.get("HF_HUB_OFFLINE") == "1"
-    if offline:
-        os.environ["HF_HUB_OFFLINE"] = "1"
-        os.environ["HF_DATASETS_OFFLINE"] = "1"
+    offline = apply_offline_env(args.offline)
 
     cache_dir = os.environ.get("HF_HOME") or args.cache_dir
     ds_cache = os.environ.get("HF_DATASETS_CACHE") or args.cache_dir

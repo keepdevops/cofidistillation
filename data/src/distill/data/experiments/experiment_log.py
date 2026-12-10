@@ -17,6 +17,7 @@ import argparse
 import json
 from pathlib import Path
 
+from distill.infra.metrics_io import iter_jsonl
 from .experiment_collect import make_run_id, build_entry, collect_metrics  # noqa: F401
 
 logger = logging.getLogger(__name__)
@@ -46,18 +47,7 @@ class ExperimentLog:
         """Return all records, oldest first."""
         if not self.log_path.exists():
             return []
-        records = []
-        with open(self.log_path) as f:
-            for line in f:
-                line = line.strip()
-                if not line:
-                    continue
-                try:
-                    records.append(json.loads(line))
-                except json.JSONDecodeError as exc:
-                    logger.warning("load_all: %s: %s", type(exc).__name__, exc)
-                    continue
-        return records
+        return list(iter_jsonl(self.log_path, label="load_all"))
 
     def recent(self, n: int = 10) -> list[dict]:
         """Return the N most recent records."""

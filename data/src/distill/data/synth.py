@@ -26,10 +26,9 @@ import os
 import sys
 from pathlib import Path
 
-if "--offline" in sys.argv or os.environ.get("HF_HUB_OFFLINE") == "1":
-    os.environ["HF_HUB_OFFLINE"] = "1"
-    os.environ["HF_DATASETS_OFFLINE"] = "1"
-    os.environ["TRANSFORMERS_OFFLINE"] = "1"
+from ..infra.cli_common import apply_offline_env
+
+apply_offline_env("--offline" in sys.argv)  # before torch/transformers are imported
 
 import torch
 from datasets import Dataset
@@ -113,10 +112,7 @@ def main():
     synthetic_dir = output_dir / "synthetic_data"
     stats_path = output_dir / "synthetic_stats.json"
 
-    offline = args.offline or os.environ.get("HF_HUB_OFFLINE") == "1"
-    if offline:
-        os.environ["HF_HUB_OFFLINE"] = "1"
-        os.environ["HF_DATASETS_OFFLINE"] = "1"
+    offline = apply_offline_env(args.offline)
 
     cache_dir = os.environ.get("HF_HOME") or args.cache_dir
     ds_cache = os.environ.get("HF_DATASETS_CACHE") or args.cache_dir

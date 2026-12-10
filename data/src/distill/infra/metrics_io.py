@@ -8,8 +8,29 @@ from __future__ import annotations
 import json
 import logging
 from pathlib import Path
+from typing import Any, Iterator
 
 logger = logging.getLogger(__name__)
+
+
+def iter_jsonl(path: str | Path, *, label: str = "iter_jsonl", limit: int | None = None,
+               errors: str | None = None) -> Iterator[Any]:
+    """Yield each JSON value in a JSONL file. Blank lines are skipped; bad lines are logged and skipped.
+
+    ``limit`` caps the number of raw lines read (blank ones included); ``errors`` is passed to ``open``.
+    OSError propagates so each caller can decide how to treat an unreadable file.
+    """
+    with open(path, errors=errors) as f:
+        for i, line in enumerate(f):
+            if limit is not None and i >= limit:
+                break
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                yield json.loads(line)
+            except json.JSONDecodeError as exc:
+                logger.warning("%s: %s: %s", label, type(exc).__name__, exc)
 
 
 def load_trainer_state(output_dir: str | Path):
@@ -59,20 +80,11 @@ def load_metrics(output_dir: str | Path):
     jsonl_path = output_dir / "metrics.jsonl"
     if jsonl_path.exists():
         try:
-            with open(jsonl_path) as f:
-                for line in f:
-                    line = line.strip()
-                    if not line:
-                        continue
-                    try:
-                        entry = json.loads(line)
-                    except json.JSONDecodeError as exc:
-                        logger.warning("load_metrics: %s: %s", type(exc).__name__, exc)
-                        continue
-                    step = entry.get("step")
-                    if step is None:
-                        continue
-                    rows_by_step.setdefault(step, {}).update(entry)
+            for entry in iter_jsonl(jsonl_path, label="load_metrics"):
+                step = entry.get("step")
+                if step is None:
+                    continue
+                rows_by_step.setdefault(step, {}).update(entry)
         except OSError as e:
             logger.warning("Could not read metrics.jsonl: %s", e)
 

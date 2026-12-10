@@ -19,6 +19,7 @@ import os
 import sys
 from pathlib import Path
 
+from distill.infra.cli_common import apply_offline_env
 from distill.infra.paths import project_dir
 from distill.infra.train_utils import get_device
 
@@ -76,9 +77,7 @@ def main():
     jsonl_path = output_dir / "magpie_raw.jsonl"
     hf_dir     = output_dir / "hf_dataset"
 
-    offline = args.offline or os.environ.get("HF_HUB_OFFLINE") == "1"
-    if offline:
-        os.environ["HF_HUB_OFFLINE"] = "1"
+    offline = apply_offline_env(args.offline)
 
     cache_dir = os.environ.get("HF_HOME") or args.cache_dir
 

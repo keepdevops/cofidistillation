@@ -13,6 +13,8 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
+from distill.infra.metrics_io import iter_jsonl
+
 logger = logging.getLogger(__name__)
 
 _DEFAULT_FLYWHEEL_PATH = Path.home() / ".distill" / "flywheel.jsonl"
@@ -59,12 +61,8 @@ class FlywheelLog:
         if not self.path.exists():
             return []
         entries: list[FlywheelEntry] = []
-        for line in self.path.read_text(errors="replace").splitlines():
-            line = line.strip()
-            if not line:
-                continue
+        for d in iter_jsonl(self.path, label="Flywheel parse", errors="replace"):
             try:
-                d = json.loads(line)
                 entries.append(FlywheelEntry(**{
                     k: v for k, v in d.items()
                     if k in FlywheelEntry.__dataclass_fields__

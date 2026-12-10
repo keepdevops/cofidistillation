@@ -1,11 +1,12 @@
 """Generation helpers for Magpie self-synthesis: batch generation and JSONL export."""
 from __future__ import annotations
 
-import json
 import logging
 from pathlib import Path
 
 from transformers import GenerationConfig
+
+from distill.infra.metrics_io import iter_jsonl
 
 LOG = logging.getLogger(__name__)
 
@@ -95,15 +96,7 @@ def generate_batch_mlx(mlx_model, mlx_tokenizer, prompts: list[str],
 def jsonl_to_hf_dataset(jsonl_path: Path, hf_dir: Path) -> int:
     """Convert a JSONL file to an HF dataset on disk. Returns item count."""
     from datasets import Dataset
-    items = []
-    with open(jsonl_path) as f:
-        for line in f:
-            line = line.strip()
-            if line:
-                try:
-                    items.append(json.loads(line))
-                except json.JSONDecodeError as exc:
-                    LOG.warning("jsonl_to_hf_dataset: %s: %s", type(exc).__name__, exc)
+    items = list(iter_jsonl(jsonl_path, label="jsonl_to_hf_dataset"))
     if not items:
         return 0
     ds = Dataset.from_list(items)

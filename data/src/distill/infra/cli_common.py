@@ -57,7 +57,11 @@ def add_cache_and_offline(p: argparse.ArgumentParser) -> None:
     )
 
 
-def apply_offline_env(offline: bool) -> None:
-    if offline or os.environ.get("HF_HUB_OFFLINE") == "1":
+def apply_offline_env(offline: bool = False) -> bool:
+    """Switch the HF libraries offline if asked to, or if HF_HUB_OFFLINE=1 is already set. Returns the result."""
+    offline = offline or os.environ.get("HF_HUB_OFFLINE") == "1"
+    if offline:
         os.environ["HF_HUB_OFFLINE"] = "1"
         os.environ["HF_DATASETS_OFFLINE"] = "1"
+        os.environ["TRANSFORMERS_OFFLINE"] = "1"
+    return offline
