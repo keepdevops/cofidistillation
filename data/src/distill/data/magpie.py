@@ -29,7 +29,7 @@ LOG = logging.getLogger(__name__)
 
 from .magpie_filter import (  # noqa: E402
     SYSTEM_PROMPTS, _DEFAULT_DOMAINS_FILE, load_domain_registry, passes_filter,
-    _DEFAULT_FILTER_CFG,
+    _DEFAULT_FILTER_CFG, DEFAULT_DOMAIN,
 )
 from .magpie_generate import (  # noqa: E402
     build_instruction_prefix, build_response_prefix,
@@ -41,7 +41,7 @@ from distill.infra.artifacts import HF_DATASET_DIR, MAGPIE_RAW_FILE
 def parse_args():
     p = argparse.ArgumentParser(description="Magpie self-synthesis for distillation")
     p.add_argument("--teacher", type=str, default=cfg.models.open_teacher)
-    p.add_argument("--domain", type=str, default="general")
+    p.add_argument("--domain", type=str, default=DEFAULT_DOMAIN)
     p.add_argument("--domains_file", type=str, default=_DEFAULT_DOMAINS_FILE)
     p.add_argument("--n", type=int, default=cfg.datagen.magpie_n,
                    help="Number of pairs to GENERATE before filtering (default: 10000)")
@@ -144,9 +144,9 @@ def main():
     domain = args.domain
     if domain not in prompt_pools:
         available = sorted(prompt_pools.keys())
-        LOG.warning("Domain '%s' not found in registry. Available: %s. Falling back to 'general'.",
-                    domain, available)
-        domain = "general" if "general" in prompt_pools else available[0]
+        LOG.warning("Domain '%s' not found in registry. Available: %s. Falling back to '%s'.",
+                    domain, available, DEFAULT_DOMAIN)
+        domain = DEFAULT_DOMAIN if DEFAULT_DOMAIN in prompt_pools else available[0]
 
     prompt_pool = prompt_pools[domain]
     filter_cfg  = filter_configs.get(domain, _DEFAULT_FILTER_CFG)

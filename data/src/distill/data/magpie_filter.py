@@ -30,6 +30,8 @@ SYSTEM_PROMPTS = [
     "You are a brainstorming partner. Generate and expand ideas creatively.",
 ]
 
+DEFAULT_DOMAIN = "general"
+
 _DEFAULT_FILTER_CFG = {
     "min_resp_words": cfg.filter.min_response_words, "max_resp_words": cfg.filter.max_response_words,
     "min_d2": cfg.filter.min_distinct2, "require_code": False, "require_numbers": False,
@@ -52,7 +54,7 @@ def load_domain_registry(domains_file: Path) -> tuple[dict, dict]:
     """
     if not domains_file.exists():
         LOG.warning("Domain registry not found: %s — using built-in general prompts.", domains_file)
-        return {"general": SYSTEM_PROMPTS}, {"general": _DEFAULT_FILTER_CFG}
+        return {DEFAULT_DOMAIN: SYSTEM_PROMPTS}, {DEFAULT_DOMAIN: _DEFAULT_FILTER_CFG}
 
     try:
         with open(domains_file) as f:
@@ -76,7 +78,7 @@ def load_domain_registry(domains_file: Path) -> tuple[dict, dict]:
         return prompt_pools, filter_configs
     except (json.JSONDecodeError, KeyError, OSError) as e:
         LOG.error("Failed to load domain registry %s: %s — using built-in general prompts.", domains_file, e)
-        return {"general": SYSTEM_PROMPTS}, {"general": _DEFAULT_FILTER_CFG}
+        return {DEFAULT_DOMAIN: SYSTEM_PROMPTS}, {DEFAULT_DOMAIN: _DEFAULT_FILTER_CFG}
 
 
 def passes_filter(instruction: str, response: str, filter_cfg: dict) -> bool:

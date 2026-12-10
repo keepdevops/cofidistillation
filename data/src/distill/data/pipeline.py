@@ -16,6 +16,7 @@ from .pipeline_format import (  # noqa: F401 — re-exported for all callers
     format_prompt_only, format_prompt_full, format_multiturn_full, pretokenize,
 )
 from distill.infra.artifacts import MAGPIE_RAW_FILE, REMAPPED_FILE
+from distill.infra.cli_common import DATASETS_OFFLINE_VAR, hf_datasets_offline
 
 REFUSAL_PATTERNS = [
     r"(?i)I(?:'m| am) sorry,?\s+(?:but\s+)?I (?:can'?t|cannot|am unable to)",
@@ -133,16 +134,11 @@ def load_dataset_split(dataset_path, max_samples=None, cache_dir=None, offline=F
             f"Local dataset path not found: '{dataset_p}'. "
             "Run the Remap or CoT step first to generate the dataset."
         )
-    elif offline or os.environ.get("HF_DATASETS_OFFLINE") == "1":
+    elif offline or os.environ.get(DATASETS_OFFLINE_VAR) == "1":
         try:
-            _prev = os.environ.get("HF_DATASETS_OFFLINE")
-            os.environ["HF_DATASETS_OFFLINE"] = "1"
             from datasets import load_dataset as _load_dataset
-            ds = _load_dataset(dataset_path, split="train", cache_dir=cache_dir)
-            if _prev is None:
-                del os.environ["HF_DATASETS_OFFLINE"]
-            else:
-                os.environ["HF_DATASETS_OFFLINE"] = _prev
+            with hf_datasets_offline():
+                ds = _load_dataset(dataset_path, split="train", cache_dir=cache_dir)
             if max_samples and len(ds) > max_samples:
                 ds = ds.select(range(max_samples))
             return ds

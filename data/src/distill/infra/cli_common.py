@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import argparse
 import os
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 
@@ -18,7 +20,8 @@ def add_cache_and_offline(p: argparse.ArgumentParser) -> None:
 
 
 # Everything that must be set for the HF libraries to stay off the network.
-OFFLINE_ENV = {"HF_HUB_OFFLINE": "1", "HF_DATASETS_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1"}
+DATASETS_OFFLINE_VAR = "HF_DATASETS_OFFLINE"
+OFFLINE_ENV = {"HF_HUB_OFFLINE": "1", DATASETS_OFFLINE_VAR: "1", "TRANSFORMERS_OFFLINE": "1"}
 
 
 def apply_offline_env(offline: bool = False) -> bool:
@@ -27,6 +30,20 @@ def apply_offline_env(offline: bool = False) -> bool:
     if offline:
         os.environ.update(OFFLINE_ENV)
     return offline
+
+
+@contextmanager
+def hf_datasets_offline() -> Iterator[None]:
+    """Keep ``datasets`` off the network inside the block; the previous value comes back even on error."""
+    previous = os.environ.get(DATASETS_OFFLINE_VAR)
+    os.environ[DATASETS_OFFLINE_VAR] = "1"
+    try:
+        yield
+    finally:
+        if previous is None:
+            os.environ.pop(DATASETS_OFFLINE_VAR, None)
+        else:
+            os.environ[DATASETS_OFFLINE_VAR] = previous
 
 
 def model_cache_dir(args: argparse.Namespace) -> str | None:
