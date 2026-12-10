@@ -6,7 +6,7 @@ from dataclasses import dataclass
 import gradio as gr
 
 from distill.infra.paths import project_dir
-from .widgets import magpie_backend_radio, offline_checkbox
+from .widgets import magpie_backend_radio, offline_checkbox, refresh_button, status_box
 from distill.infra.config import cfg
 
 PROJECT_DIR = project_dir()
@@ -138,7 +138,7 @@ def build_tab_domain(teachers):
                 scale=4,
                 info="Larger teacher = richer domain knowledge. Qwen2-1.5B works well for all domains.",
             )
-            dom_refresh_btn = gr.Button("Refresh", scale=1, size="sm")
+            dom_refresh_btn = refresh_button()
         with gr.Row():
             dom_backend = magpie_backend_radio()
             dom_offline = offline_checkbox()
@@ -146,7 +146,7 @@ def build_tab_domain(teachers):
             dom_batch   = gr.Slider(1, 64, value=32, step=1, label="Batch size",
                                     info="For MLX: loop chunk size only (sequential gen). For MPS: reduce to 4-8 if OOM.")
 
-        dom_status      = gr.Textbox(value="idle", label="Status", interactive=False)
+        dom_status      = status_box()
         domain_progress = gr.HTML(value="")
 
         gr.Markdown("---")

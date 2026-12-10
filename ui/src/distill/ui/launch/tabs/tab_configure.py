@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import gradio as gr
+
+from .widgets import refresh_button, stop_button
 from pathlib import Path
 
 from distill.infra.config import cfg
@@ -60,7 +62,7 @@ def build_tab_configure(teachers, students, datasets, out_dirs, defaults):
                 scale=3,
                 info="Select from cache or type a HuggingFace model ID",
             )
-            refresh_teacher_btn = gr.Button("Refresh", scale=1, size="sm")
+            refresh_teacher_btn = refresh_button()
 
         with gr.Row():
             student = gr.Dropdown(
@@ -71,7 +73,7 @@ def build_tab_configure(teachers, students, datasets, out_dirs, defaults):
                 scale=3,
                 info="Select local checkpoint or HF model ID. For MiniLLM, point to your SFT checkpoint.",
             )
-            refresh_student_btn = gr.Button("Refresh", scale=1, size="sm")
+            refresh_student_btn = refresh_button()
 
         gr.Markdown("### Dataset & Output")
         with gr.Row():
@@ -83,7 +85,7 @@ def build_tab_configure(teachers, students, datasets, out_dirs, defaults):
                 scale=3,
                 info="Select from local cache or type a HuggingFace dataset ID",
             )
-            refresh_dataset_btn = gr.Button("Refresh", scale=1, size="sm")
+            refresh_dataset_btn = refresh_button()
 
         with gr.Row():
             output_dir = gr.Dropdown(
@@ -93,7 +95,7 @@ def build_tab_configure(teachers, students, datasets, out_dirs, defaults):
                 allow_custom_value=True,
                 scale=3,
             )
-            refresh_outdir_btn = gr.Button("Refresh", scale=1, size="sm")
+            refresh_outdir_btn = refresh_button()
 
         gr.Markdown("### Training")
         with gr.Row():
@@ -159,7 +161,7 @@ def build_tab_configure(teachers, students, datasets, out_dirs, defaults):
 
         with gr.Row(elem_classes=["no-stack"]):
             launch_btn = gr.Button("Launch", variant="primary", scale=3)
-            stop_btn   = gr.Button("Stop",   variant="stop",    scale=1)
+            stop_btn   = stop_button()
 
         run_status      = gr.Textbox(value="idle", label="Run status", interactive=False)
         launch_progress = gr.HTML(value="")

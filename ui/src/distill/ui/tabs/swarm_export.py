@@ -12,12 +12,11 @@ from pathlib import Path
 import gradio as gr
 from distill.infra.config import cfg
 
+from distill.ui.tabs.export_widgets import path_choices_update, target_formats_checkbox
 from distill.ui.tabs.swarm_utils import (
     QUANT_METHOD_CHOICES,
-    DEFAULT_EXPORT_FORMATS,
     detect_artifacts_summary,
     generate_swarm_config,
-    EXPORT_FORMATS,
 )
 
 logger = logging.getLogger(__name__)
@@ -37,11 +36,7 @@ def build_tab() -> None:
 
     gr.Markdown("### 2. Export Format Matrix")
     with gr.Row():
-        format_cb = gr.CheckboxGroup(
-            choices=EXPORT_FORMATS,
-            value=DEFAULT_EXPORT_FORMATS,
-            label="Target Formats",
-        )
+        format_cb = target_formats_checkbox()
 
     gr.Markdown("### 3. Swarm Config Options")
     with gr.Row():
@@ -79,7 +74,7 @@ def build_tab() -> None:
 
     def do_scan():
         summary, paths = detect_artifacts_summary()
-        return gr.update(value=summary), gr.update(choices=paths, value=paths[0] if paths else "")
+        return gr.update(value=summary), path_choices_update(paths)
 
     def do_generate(model_path, formats, system_p, quant, out_dir):
         try:

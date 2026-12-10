@@ -5,7 +5,7 @@ import gradio as gr
 from pathlib import Path
 
 from distill.infra.paths import project_dir
-from .widgets import magpie_backend_radio, offline_checkbox
+from .widgets import magpie_backend_radio, offline_checkbox, refresh_button, status_box, stop_button
 from distill.config.presets import DEFAULT_DATASET
 from distill.infra.config import cfg
 from distill.infra.artifacts import FILTERED_DATA_DIR, OUT_TORCH_DIR
@@ -42,7 +42,7 @@ def build_tab_data_prep(teachers, datasets):
                 allow_custom_value=True,
                 scale=4,
             )
-            mag_refresh_btn = gr.Button("Refresh", scale=1, size="sm")
+            mag_refresh_btn = refresh_button()
         with gr.Row():
             mag_output_dir = gr.Textbox(
                 value=str(PROJECT_DIR / "magpie_data"),
@@ -63,8 +63,8 @@ def build_tab_data_prep(teachers, datasets):
             mag_offline = offline_checkbox()
         with gr.Row():
             mag_launch_btn = gr.Button("Generate", variant="primary", scale=3)
-            mag_stop_btn   = gr.Button("Stop", variant="stop", scale=1)
-        mag_status = gr.Textbox(value="idle", label="Status", interactive=False)
+            mag_stop_btn   = stop_button()
+        mag_status = status_box()
 
         gr.Markdown("---")
 
@@ -83,7 +83,7 @@ def build_tab_data_prep(teachers, datasets):
                 allow_custom_value=True,
                 scale=3,
             )
-            synth_refresh_btn = gr.Button("Refresh", scale=1, size="sm")
+            synth_refresh_btn = refresh_button()
         with gr.Row():
             synth_use_open  = gr.Checkbox(value=True, label="Use open Qwen2 teacher (no HF login)")
             synth_offline   = offline_checkbox()
@@ -104,8 +104,8 @@ def build_tab_data_prep(teachers, datasets):
                                             label="Seed examples per prompt")
         with gr.Row():
             synth_launch_btn = gr.Button("Synthesize", variant="primary", scale=3)
-            synth_stop_btn   = gr.Button("Stop", variant="stop", scale=1)
-        synth_status = gr.Textbox(value="idle", label="Status", interactive=False)
+            synth_stop_btn   = stop_button()
+        synth_status = status_box()
 
         gr.Markdown("---")
 
@@ -123,7 +123,7 @@ def build_tab_data_prep(teachers, datasets):
                 allow_custom_value=True,
                 scale=4,
             )
-            filt_ds_refresh = gr.Button("Refresh", scale=1, size="sm")
+            filt_ds_refresh = refresh_button()
         with gr.Row():
             filt_output_dir = gr.Textbox(
                 value=str(PROJECT_DIR / FILTERED_DATA_DIR),
@@ -140,8 +140,8 @@ def build_tab_data_prep(teachers, datasets):
             filt_offline   = gr.Checkbox(value=False, label="Offline")
         with gr.Row():
             filt_launch_btn = gr.Button("Filter", variant="primary", scale=3)
-            filt_stop_btn   = gr.Button("Stop", variant="stop", scale=1)
-        filt_status = gr.Textbox(value="idle", label="Status", interactive=False)
+            filt_stop_btn   = stop_button()
+        filt_status = status_box()
 
     return {
         "data_prep_progress": data_prep_progress,

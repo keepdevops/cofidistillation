@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import gradio as gr
 
+from .widgets import refresh_button, status_box, stop_button
+
 from distill.infra.config import cfg
 
 
@@ -39,7 +41,7 @@ def build_tab_eval(teachers, students, datasets, out_dirs,
                 allow_custom_value=True,
                 scale=3,
             )
-            eval_refresh_btn = gr.Button("Refresh", scale=1, size="sm")
+            eval_refresh_btn = refresh_button()
         with gr.Row():
             eval_checkpoint = gr.Textbox(
                 value="",
@@ -90,8 +92,8 @@ def build_tab_eval(teachers, students, datasets, out_dirs,
             )
         with gr.Row():
             ppl_launch_btn = gr.Button("Run Perplexity Eval", variant="primary", scale=3)
-            ppl_stop_btn   = gr.Button("Stop", variant="stop", scale=1)
-        ppl_status = gr.Textbox(value="idle", label="Status", interactive=False)
+            ppl_stop_btn   = stop_button()
+        ppl_status = status_box()
 
         gr.Markdown("---")
 
@@ -114,8 +116,8 @@ def build_tab_eval(teachers, students, datasets, out_dirs,
             )
         with gr.Row():
             qual_launch_btn = gr.Button("Run Quality Eval", variant="primary", scale=3)
-            qual_stop_btn   = gr.Button("Stop", variant="stop", scale=1)
-        qual_status = gr.Textbox(value="idle", label="Status", interactive=False)
+            qual_stop_btn   = stop_button()
+        qual_status = status_box()
 
         gr.Markdown("---")
 
@@ -141,8 +143,8 @@ def build_tab_eval(teachers, students, datasets, out_dirs,
             )
         with gr.Row():
             bench_launch_btn = gr.Button("Run WikiText-2 Benchmark", variant="primary", scale=3)
-            bench_stop_btn   = gr.Button("Stop", variant="stop", scale=1)
-        bench_status = gr.Textbox(value="idle", label="Status", interactive=False)
+            bench_stop_btn   = stop_button()
+        bench_status = status_box()
 
     return {
         "eval_output_dir": eval_output_dir,

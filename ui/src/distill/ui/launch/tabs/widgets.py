@@ -16,3 +16,18 @@ def magpie_backend_radio() -> gr.Radio:
 def offline_checkbox() -> gr.Checkbox:
     """Run from the local model cache only."""
     return gr.Checkbox(value=False, label="Offline (use cached model)")
+
+
+def refresh_button() -> gr.Button:
+    """Small button next to a dropdown that re-scans its choices."""
+    return gr.Button("Refresh", scale=1, size="sm")
+
+
+def stop_button() -> gr.Button:
+    """Stops the job a tab started."""
+    return gr.Button("Stop", variant="stop", scale=1)
+
+
+def status_box() -> gr.Textbox:
+    """Read-only job status, starts as ``idle``."""
+    return gr.Textbox(value="idle", label="Status", interactive=False)

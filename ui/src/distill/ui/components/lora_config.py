@@ -51,7 +51,7 @@ def _estimate_vram(rank: int, alpha: int, batch: int, seq_len: int,
     try:
         from distill.compute.backends.lora_bridge import estimate_vram
         size_key = _model_size_key(student)
-        hidden, layers = _MODEL_DIMS.get(size_key, (2048, 24))
+        hidden, layers = _MODEL_DIMS.get(size_key, _MODEL_DIMS["1b"])
         base_vram = _DEFAULT_BASE_VRAM.get(backend, {}).get(size_key, 3.0)
         if use_qlora:
             base_vram *= 0.5

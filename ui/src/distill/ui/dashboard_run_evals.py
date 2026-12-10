@@ -10,6 +10,14 @@ from .eval_cmds import benchmarks_cmd, perplexity_cmd, quality_cmd
 
 NO_MODEL_MSG = "⚠ No model path specified."
 
+def _batch_slider() -> gr.Slider:
+    return gr.Slider(4, 32, value=cfg.eval.batch_size, step=4, label="Batch size")
+
+
+def _output_box() -> gr.Textbox:
+    return gr.Textbox(label="Output", lines=14, interactive=False, max_lines=200)
+
+
 def build_run_evals_ui(runs_dir: str, pipeline_dirs: list[str]):
     """
     Gradio UI for running run_eval.py, run_benchmarks.py, and eval_quality.py
@@ -53,7 +61,7 @@ def build_run_evals_ui(runs_dir: str, pipeline_dirs: list[str]):
         with gr.Row():
             ppl_max_samples = gr.Slider(500, 10000, value=cfg.training.max_samples, step=500, label="Max dataset samples")
             ppl_max_val = gr.Slider(50, 500, value=cfg.eval.max_val_samples, step=50, label="Max val samples")
-            ppl_batch = gr.Slider(4, 32, value=cfg.eval.batch_size, step=4, label="Batch size")
+            ppl_batch = _batch_slider()
         with gr.Row():
             ppl_compare_teacher = gr.Checkbox(label="Compare teacher perplexity", value=False)
             ppl_teacher = gr.Textbox(
@@ -68,7 +76,7 @@ def build_run_evals_ui(runs_dir: str, pipeline_dirs: list[str]):
         )
         ppl_run_btn = gr.Button("▶  Run Perplexity Eval", variant="primary")
         ppl_progress = gr.HTML(value="")
-        ppl_out = gr.Textbox(label="Output", lines=14, interactive=False, max_lines=200)
+        ppl_out = _output_box()
 
         def run_ppl(dd, custom, backend, max_s, max_v, batch, cmp_teacher, teacher):
             path = _model_path(dd, custom)
@@ -99,7 +107,7 @@ def build_run_evals_ui(runs_dir: str, pipeline_dirs: list[str]):
         with gr.Row():
             wt2_n_seq = gr.Slider(100, 2000, value=cfg.eval.n_sequences, step=100, label="N sequences")
             wt2_max_len = gr.Slider(128, 1024, value=cfg.eval.max_length, step=128, label="Max token length")
-            wt2_batch = gr.Slider(4, 32, value=cfg.eval.batch_size, step=4, label="Batch size")
+            wt2_batch = _batch_slider()
         with gr.Row():
             wt2_baseline = gr.Textbox(
                 label="Baseline dir (optional — enables regression detection)",
@@ -109,7 +117,7 @@ def build_run_evals_ui(runs_dir: str, pipeline_dirs: list[str]):
             wt2_threshold = gr.Slider(5, 30, value=cfg.eval.regression_threshold_pct, step=5, label="Regression threshold %", scale=1)
         wt2_run_btn = gr.Button("▶  Run WikiText-2 Benchmark", variant="primary")
         wt2_progress = gr.HTML(value="")
-        wt2_out = gr.Textbox(label="Output", lines=14, interactive=False, max_lines=200)
+        wt2_out = _output_box()
 
         def run_wt2(dd, custom, backend, n_seq, max_len, batch, baseline, threshold):
             path = _model_path(dd, custom)

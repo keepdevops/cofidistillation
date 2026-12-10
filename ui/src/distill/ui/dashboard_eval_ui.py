@@ -17,18 +17,22 @@ from distill.infra.config import cfg
 
 logger = logging.getLogger(__name__)
 
+NO_MODELS_CHOICE = ("(no models found)", "")
+NOT_LOADED_MSG = "Load a model first."
+
+
 def build_eval_ui(runs_dir, model_state):
     _discovered = _discover_all_models(runs_dir)
-    model_choices = [(label, path) for label, path in _discovered] if _discovered else [("(no models found)", "")]
+    model_choices = [(label, path) for label, path in _discovered] if _discovered else [NO_MODELS_CHOICE]
 
     judge_state = [None, None, None]
 
     def generate(prompt, max_tokens, temperature):
         loader = model_state[0]
         if loader is None or not isinstance(loader, UniversalModelLoader):
-            return "Load a model first.", ""
+            return NOT_LOADED_MSG, ""
         if loader.model is None:
-            return "Load a model first.", ""
+            return NOT_LOADED_MSG, ""
         if not (prompt or "").strip():
             return "", ""
 
@@ -140,7 +144,7 @@ def build_eval_ui(runs_dir, model_state):
             if abs_cp not in existing_paths:
                 new_choices.insert(0, (cp, abs_cp if os.path.isdir(cp) else cp))
         if not new_choices:
-            new_choices = [("(no models found)", "")]
+            new_choices = [NO_MODELS_CHOICE]
         first_path = new_choices[0][1]
         status = (select_and_load_model(first_path, model_state)
                   if first_path else "No models found. Run a distillation first.")

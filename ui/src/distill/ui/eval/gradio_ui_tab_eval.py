@@ -14,6 +14,10 @@ from .gradio_ui_tab_compare import build_compare_panel
 from distill.infra.config import cfg
 
 
+def _backend_dropdown() -> gr.Dropdown:
+    return gr.Dropdown(choices=EVAL_BACKENDS, value="auto", label="Backend", scale=1)
+
+
 def build_batch_eval_tab(path: str) -> dict:
     """Render the interactive 'Batch Eval' tab and return widget references.
 
@@ -49,12 +53,7 @@ def build_batch_eval_tab(path: str) -> dict:
             qual_n_samples = gr.Slider(
                 10, 500, value=cfg.eval.n_samples, step=10, label="N samples", scale=2
             )
-            qual_backend = gr.Dropdown(
-                choices=EVAL_BACKENDS,
-                value="auto",
-                label="Backend",
-                scale=1,
-            )
+            qual_backend = _backend_dropdown()
         with gr.Row():
             qual_judge = gr.Checkbox(label="LLM-as-judge scoring", value=False, scale=1)
             qual_teacher = gr.Textbox(
@@ -79,12 +78,7 @@ def build_batch_eval_tab(path: str) -> dict:
             "Computes cross-entropy loss and perplexity on the validation split."
         )
         with gr.Row():
-            ppl_backend = gr.Dropdown(
-                choices=EVAL_BACKENDS,
-                value="auto",
-                label="Backend",
-                scale=1,
-            )
+            ppl_backend = _backend_dropdown()
             ppl_run_btn = gr.Button(
                 "\U0001f680 Run Perplexity Eval", variant="primary", min_width=180, scale=2
             )
@@ -104,12 +98,7 @@ def build_batch_eval_tab(path: str) -> dict:
             bench_n_seq = gr.Slider(
                 50, 1000, value=cfg.eval.n_sequences, step=50, label="N sequences", scale=2
             )
-            bench_backend = gr.Dropdown(
-                choices=EVAL_BACKENDS,
-                value="auto",
-                label="Backend",
-                scale=1,
-            )
+            bench_backend = _backend_dropdown()
         bench_baseline = gr.Textbox(
             label="Baseline dir (optional, for regression detection)",
             value="",

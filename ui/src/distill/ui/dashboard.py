@@ -20,6 +20,7 @@ from distill.compute.backends.mlx_utils import is_mlx_available, load_mlx_model,
 from distill.compute.backends.cpp_utils import find_gguf
 from ..infra.metrics_io import load_trainer_state
 from .dashboard_plots import plot_from_state, on_run_select
+from .dashboard_widgets import run_dir_dropdown
 from .dashboard_models import select_and_load_model, _discover_all_models
 from .dashboard_streaming import (
     _run_streaming, _parse_progress_from_log, _progress_bar_html, _is_streaming_done,
@@ -53,12 +54,7 @@ def main():
             with gr.Tab("Plots"):
                 gr.Markdown("### Training curves")
                 with gr.Row():
-                    run_dropdown = gr.Dropdown(
-                        choices=pipeline_dirs,
-                        value=pipeline_dirs[0] if pipeline_dirs else None,
-                        label="Run directory",
-                        scale=4,
-                    )
+                    run_dropdown = run_dir_dropdown(pipeline_dirs, scale=4)
                     plots_refresh_btn = gr.Button("Refresh", scale=1)
                 plot_output = gr.Plot(
                     label="Loss & learning rate",
@@ -69,11 +65,7 @@ def main():
 
             with gr.Tab("Pipeline"):
                 gr.Markdown("### End-to-end pipeline summary")
-                pipeline_run_dd = gr.Dropdown(
-                    choices=pipeline_dirs,
-                    value=pipeline_dirs[0] if pipeline_dirs else None,
-                    label="Run directory",
-                )
+                pipeline_run_dd = run_dir_dropdown(pipeline_dirs)
                 pipeline_plot = gr.Plot(label="Pipeline summary")
                 refresh_btn = gr.Button("Refresh")
 

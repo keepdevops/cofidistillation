@@ -11,7 +11,8 @@ import gradio as gr
 from pathlib import Path
 from distill.infra.config import cfg
 
-from distill.ui.tabs.swarm_utils import DEFAULT_EXPORT_FORMATS, QUANT_METHOD_CHOICES, detect_artifacts_summary, EXPORT_FORMATS
+from distill.ui.tabs.export_widgets import path_choices_update, target_formats_checkbox
+from distill.ui.tabs.swarm_utils import QUANT_METHOD_CHOICES, detect_artifacts_summary
 
 logger = logging.getLogger(__name__)
 
@@ -45,11 +46,7 @@ def build_tab() -> None:
     merge_cb.change(fn=lambda v: gr.update(visible=v), inputs=merge_cb, outputs=base_model_box)
 
     gr.Markdown("### 2. Export Formats")
-    format_cb = gr.CheckboxGroup(
-        choices=EXPORT_FORMATS,
-        value=DEFAULT_EXPORT_FORMATS,
-        label="Target Formats",
-    )
+    format_cb = target_formats_checkbox()
     _render_format_compatibility_table()
 
     gr.Markdown("### 3. Quantization Settings")
@@ -82,7 +79,7 @@ def build_tab() -> None:
 
     def do_scan():
         _, paths = detect_artifacts_summary()
-        return gr.update(choices=paths, value=paths[0] if paths else "")
+        return path_choices_update(paths)
 
     def do_export(model, formats, quant, out_dir, merge, base, repo, token):
         if not model:

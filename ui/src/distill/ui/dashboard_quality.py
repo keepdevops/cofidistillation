@@ -6,6 +6,8 @@ import logging
 from pathlib import Path
 
 import gradio as gr
+
+from .dashboard_widgets import run_dir_dropdown
 from distill.infra.artifacts import QUALITY_METRICS_FILE
 
 logger = logging.getLogger(__name__)
@@ -88,12 +90,7 @@ def build_quality_tab(pipeline_dirs):
         "Run `python -m distill.eval_quality <model_dir> --judge` to generate this report."
     )
     with gr.Row():
-        quality_run_dd = gr.Dropdown(
-            choices=pipeline_dirs,
-            value=pipeline_dirs[0] if pipeline_dirs else None,
-            label="Run directory",
-            scale=4,
-        )
+        quality_run_dd = run_dir_dropdown(pipeline_dirs, scale=4)
         quality_refresh_btn = gr.Button("Load / Refresh", scale=1)
     quality_summary = gr.Textbox(label="Summary", interactive=False, lines=8)
     quality_samples = gr.Dataframe(

@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import gradio as gr
+
+from .widgets import refresh_button, status_box, stop_button
 from pathlib import Path
 
 from distill.compute.backend_choices import TRAIN_BACKENDS
@@ -114,7 +116,7 @@ def build_tab_expert(students):
                     label="GGUF teacher model",
                     scale=3,
                 )
-                ep_teacher_refresh = gr.Button("Refresh", scale=1, size="sm")
+                ep_teacher_refresh = refresh_button()
             with gr.Row():
                 ep_ctx_size   = gr.Slider(1024, 32768, value=8192, step=1024,
                                           label="Context size (tokens)")
@@ -149,7 +151,7 @@ def build_tab_expert(students):
                                           label="Batch size")
             with gr.Row():
                 ep_cot_btn  = gr.Button("Generate CoT Rationales", variant="primary", scale=3)
-                ep_cot_stop = gr.Button("Stop", variant="stop", scale=1)
+                ep_cot_stop = stop_button()
 
         with gr.Accordion("Step 4 — Distillation", open=False):
             with gr.Row():
@@ -186,9 +188,9 @@ def build_tab_expert(students):
                 ep_offline_chk = gr.Checkbox(value=False, label="Offline mode")
             with gr.Row():
                 ep_distill_btn  = gr.Button("Launch Distillation", variant="primary", scale=3)
-                ep_distill_stop = gr.Button("Stop", variant="stop", scale=1)
+                ep_distill_stop = stop_button()
 
-        ep_status = gr.Textbox(value="idle", label="Status", interactive=False)
+        ep_status = status_box()
 
         with gr.Row():
             ep_loss_plot, ep_grad_plot = build_loss_grad_plots()
