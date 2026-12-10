@@ -10,6 +10,8 @@ import logging
 import sys
 from pathlib import Path
 
+from distill.infra.config import cfg
+
 from .subprocess_runner import run_cmd
 
 LOG = logging.getLogger(__name__)
@@ -40,7 +42,7 @@ def run_filter_step(
     if args.filter_teacher_score:
         filter_cmd += ["--teacher_score"]
         if args.open:
-            filter_cmd += ["--teacher", "Qwen/Qwen2-1.5B-Instruct"]
+            filter_cmd += ["--teacher", cfg.models.open_teacher]
     if args.offline:
         filter_cmd.append("--offline")
     run_cmd(filter_cmd, project_root)
@@ -115,13 +117,13 @@ def run_eval_step(
     LOG.info("Running perplexity eval...")
     eval_cmd = [sys.executable, "-m", "distill.compute.eval.perplexity", str(output_dir)]
     if args.open:
-        eval_cmd += ["--student", "Qwen/Qwen2-0.5B-Instruct"]
+        eval_cmd += ["--student", cfg.models.open_student]
     if args.offline:
         eval_cmd += ["--offline"]
     if args.compare_teacher:
         eval_cmd += ["--compare_teacher"]
         if args.open:
-            eval_cmd += ["--teacher", "Qwen/Qwen2-1.5B-Instruct"]
+            eval_cmd += ["--teacher", cfg.models.open_teacher]
     mlx_quant_dir = output_dir / f"mlx_q{args.q_bits}"
     if mlx_quant_dir.exists():
         eval_cmd += ["--quant_dir", str(mlx_quant_dir)]
@@ -138,7 +140,7 @@ def run_quality_step(
     LOG.info("Running quality eval (diversity + judge) on winning model...")
     quality_cmd = [sys.executable, "-m", "distill.compute.eval.quality", str(output_dir)]
     if args.open:
-        quality_cmd += ["--student", "Qwen/Qwen2-0.5B-Instruct"]
+        quality_cmd += ["--student", cfg.models.open_student]
     if args.offline:
         quality_cmd += ["--offline"]
     if args.backend == "mlx":
@@ -146,7 +148,7 @@ def run_quality_step(
     if args.compare_teacher:
         quality_cmd += ["--judge"]
         if args.open:
-            quality_cmd += ["--teacher", "Qwen/Qwen2-1.5B-Instruct"]
+            quality_cmd += ["--teacher", cfg.models.open_teacher]
     run_cmd(quality_cmd, project_root)
 
 
@@ -159,7 +161,7 @@ def run_benchmark_step(
     LOG.info("Running WikiText-2 benchmark...")
     bench_cmd = [sys.executable, "-m", "distill.compute.eval.benchmarks", str(output_dir)]
     if args.open:
-        bench_cmd += ["--student", "Qwen/Qwen2-0.5B-Instruct"]
+        bench_cmd += ["--student", cfg.models.open_student]
     if args.offline:
         bench_cmd += ["--offline"]
     if args.baseline_dir:

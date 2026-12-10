@@ -8,6 +8,8 @@ import logging
 from pathlib import Path
 from typing import Callable
 
+from distill.infra.config import cfg
+
 from .subprocess_runner import run_cmd
 from .cmd_builder import _build_distill_cmd
 
@@ -88,7 +90,7 @@ def run_multi_trial(
             str(trial_dir),
         ]
         if args.open:
-            eval_cmd += ["--student", "Qwen/Qwen2-0.5B-Instruct"]
+            eval_cmd += ["--student", cfg.models.open_student]
         if args.offline:
             eval_cmd += ["--offline"]
         try:

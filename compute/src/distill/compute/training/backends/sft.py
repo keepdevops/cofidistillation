@@ -30,7 +30,7 @@ from datasets import Dataset
 from peft import LoraConfig, get_peft_model
 
 from distill.data.pipeline import load_dataset_split, format_prompt_only, validate_dataset_schema, DATASET_HELP
-from distill.infra.cli_common import apply_offline_env
+from distill.infra.cli_common import add_cache_and_offline, apply_offline_env
 from distill.infra.config import cfg
 from distill.infra.train_utils import get_device
 from .training_record import write_training_run
@@ -69,8 +69,7 @@ def parse_args():
                    help="Max token length for training sequences")
     p.add_argument("--learning_rate", type=float, default=5e-5,
                    help="Learning rate (default: 5e-5; 2e-4 doubled WikiText-2 perplexity)")
-    p.add_argument("--cache_dir", type=str, default=None)
-    p.add_argument("--offline", action="store_true")
+    add_cache_and_offline(p)
     p.add_argument("--watchdog", action="store_true",
                    help="Enable pause.flag callback for watchdog")
     p.add_argument("--seed", type=int, default=42, help="Random seed for reproducibility (default: 42)")

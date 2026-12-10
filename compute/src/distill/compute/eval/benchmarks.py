@@ -28,7 +28,7 @@ from .perplexity import detect_step, last_step_in_jsonl
 from .perplexity_utils import append_row_if_new, eval_student_checkpoint, resolve_eval_backend
 from .eval_provenance import backend_name, utc_now_iso
 from distill.infra.train_utils import get_device
-from distill.infra.cli_common import apply_offline_env
+from distill.infra.cli_common import add_cache_and_offline, apply_offline_env
 from distill.infra.config import cfg
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
@@ -56,8 +56,7 @@ def parse_args():
                    help="Max allowed perplexity regression %% vs baseline (default: 15.0)")
     p.add_argument("--step", type=int, default=None,
                    help="Step number to record (default: auto-detect)")
-    p.add_argument("--cache_dir", type=str, default=None)
-    p.add_argument("--offline", action="store_true")
+    add_cache_and_offline(p)
     p.add_argument("--backend", type=str, default="auto", choices=["auto", "pytorch", "mlx", "gguf"],
                    help="Inference backend: gguf (llama.cpp/Metal) > mlx > pytorch for speed (default: auto)")
     return p.parse_args()

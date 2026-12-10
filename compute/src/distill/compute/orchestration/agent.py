@@ -14,6 +14,7 @@ Usage:
 """
 from __future__ import annotations
 
+from distill.infra.config import cfg as app_cfg  # `cfg` is a local name in places below
 from distill.infra.paths import project_dir
 import json
 import logging
@@ -191,10 +192,7 @@ def _run_memory_check(args) -> None:
         return params * 2 * 4 / 1e9
 
     cache_dir = os.environ.get("HF_HOME") or args.__dict__.get("cache_dir")
-    teacher_id = ("Qwen/Qwen2-1.5B-Instruct" if args.open
-                  else "meta-llama/Llama-3.2-8B-Instruct")
-    student_id = ("Qwen/Qwen2-0.5B-Instruct" if args.open
-                  else "meta-llama/Llama-3.2-1B-Instruct")
+    teacher_id, student_id = app_cfg.models.teacher_student(args.open)
     est = _estimate_gb(teacher_id, cache_dir) + _estimate_gb(student_id, cache_dir)
     if est > 0:
         if args.backend == "mlx":
@@ -238,10 +236,7 @@ def _log_experiment(
         from distill.infra.train_utils import get_device
 
         hardware = str(get_device())
-        teacher_id = ("Qwen/Qwen2-1.5B-Instruct" if args.open
-                      else "meta-llama/Llama-3.2-8B-Instruct")
-        student_id = ("Qwen/Qwen2-0.5B-Instruct" if args.open
-                      else "meta-llama/Llama-3.2-1B-Instruct")
+        teacher_id, student_id = app_cfg.models.teacher_student(args.open)
         run_id = make_run_id(str(output_dir))
         config = {
             "backend": args.backend,

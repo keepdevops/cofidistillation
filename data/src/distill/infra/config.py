@@ -136,6 +136,12 @@ class ModelConfig:
         if env := _env("default_student"):
             self.default_student = env
 
+    def teacher_student(self, open_models: bool) -> tuple[str, str]:
+        """The (teacher, student) pair for ``--open`` runs, or the default gated pair."""
+        if open_models:
+            return self.open_teacher, self.open_student
+        return self.default_teacher, self.default_student
+
 
 @dataclass
 class TrainingConfig:

@@ -17,7 +17,7 @@ import torch
 from peft import LoraConfig, get_peft_model
 
 from distill.data.pipeline import load_dataset_split, format_prompt_only, validate_dataset_schema, DATASET_HELP
-from distill.infra.cli_common import apply_offline_env
+from distill.infra.cli_common import add_cache_and_offline, apply_offline_env
 from distill.infra.config import cfg
 from distill.infra.train_utils import get_device
 from transformers import (
@@ -69,9 +69,7 @@ def parse_args():
     p.add_argument("--save_steps", type=int, default=20,
                    help="Save a checkpoint every N steps (default: 20) so quality can be evaluated mid-run")
     p.add_argument("--eval_split", type=float, default=0.02, help="Eval dataset size as fraction of train (default: 0.02 = 2%%)")
-    p.add_argument("--cache_dir", type=str, default=None)
-    p.add_argument("--offline", action="store_true",
-                   help="Air-gapped: use local cache only, no network (HF_HOME, HF_DATASETS_CACHE)")
+    add_cache_and_offline(p)
     p.add_argument("--watchdog", action="store_true", help="Enable pause.flag callback for watchdog")
     p.add_argument("--seed", type=int, default=42, help="Random seed for reproducibility (default: 42)")
     return p.parse_args()
