@@ -192,6 +192,7 @@ class VerifyConfig:
     min_retention: float = 0.90         # student accuracy / teacher accuracy
     min_speedup: float = 1.0            # student tokens/sec / teacher tokens/sec
     max_mem_gb: float = 24.0            # peak process memory while generating (36 GB M3 Max; use 12 on a 16 GB Mac)
+    max_new_tokens: int = 64            # eval answers are short; caps generation per row
     min_eval_rows: int = 200            # fewer rows and the retention ratio is noise
     leak_jaccard: float = 0.80          # train/eval shingle Jaccard at or above this is a leak
     dup_jaccard: float = 0.85           # near-duplicate cutoff inside the SFT train set

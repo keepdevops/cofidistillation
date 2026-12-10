@@ -45,7 +45,7 @@ def measure(path: str, rows: list[EvalRow], is_lora: bool = False) -> dict:
 
     device, dtype = pick_device()
     model, tok = _load(path, device, dtype, is_lora)
-    max_new = cfg.eval.max_new_tokens
+    max_new = cfg.verify.max_new_tokens
     with torch.no_grad():
         model.generate(**_encode(tok, "Warmup prompt", device), max_new_tokens=8, pad_token_id=tok.pad_token_id)
     sync_device(device)
