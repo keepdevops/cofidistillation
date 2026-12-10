@@ -53,6 +53,7 @@ from distill.data.expert_domains import DOMAIN_SYSTEM_PROMPTS, DEFAULT_SYSTEM_PR
 from distill.data.expert_cmds import (  # noqa: F401 — re-exported for callers
     _guess_columns, _load_any_dataset, cmd_inspect, cmd_remap,
 )
+from distill.infra.artifacts import HF_DATASET_DIR
 
 
 def cmd_cot(args: argparse.Namespace) -> None:
@@ -148,7 +149,7 @@ def cmd_cot(args: argparse.Namespace) -> None:
         for line in f:
             rows.append(json.loads(line))
     hf_ds = HFDataset.from_list(rows)
-    hf_ds.save_to_disk(str(output_dir / "hf_dataset"))
+    hf_ds.save_to_disk(str(output_dir / HF_DATASET_DIR))
     LOG.info("HF dataset saved → %s/hf_dataset (%d rows)", output_dir, len(hf_ds))
 
 

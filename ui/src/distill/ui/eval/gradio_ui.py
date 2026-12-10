@@ -37,12 +37,13 @@ from .gradio_ui_handlers_eval import (
     make_load_quality_results_fn, make_load_ppl_results_fn, make_load_bench_results_fn,
     make_load_umap_fn,
 )
+from distill.infra.artifacts import OUT_TORCH_DIR
 
 
 def parse_args():
     p = argparse.ArgumentParser(description="Cofi model evaluation UI")
 
-    default_path = "distilled-minillm"
+    default_path = OUT_TORCH_DIR
 
     p.add_argument("--model_path", type=str, default=default_path,
                    help="Path to model directory or GGUF file "

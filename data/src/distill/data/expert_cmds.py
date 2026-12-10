@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import logging
 from pathlib import Path
+from distill.infra.artifacts import HF_DATASET_DIR, REMAPPED_FILE
 
 LOG = logging.getLogger(__name__)
 
@@ -53,7 +54,7 @@ def _load_any_dataset(dataset_arg: str, project_dir: Path | None = None):
 
     if p.exists():
         if p.is_dir():
-            hf_sub = p / "hf_dataset"
+            hf_sub = p / HF_DATASET_DIR
             jsonl_sub = next(p.glob("*.jsonl"), None)
             if hf_sub.exists():
                 LOG.info("Loading HF disk dataset: %s", hf_sub)
@@ -142,7 +143,7 @@ def cmd_remap(args, project_dir: Path | None = None) -> None:
     remapped.save_to_disk(str(output_dir))
     LOG.info("Saved %d rows → %s", len(remapped), output_dir)
 
-    jsonl_path = output_dir / "remapped.jsonl"
+    jsonl_path = output_dir / REMAPPED_FILE
     with open(jsonl_path, "w") as f:
         for row in remapped:
             f.write(json.dumps(row, ensure_ascii=False) + "\n")

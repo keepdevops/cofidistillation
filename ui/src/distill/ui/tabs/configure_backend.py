@@ -15,6 +15,7 @@ import gradio as gr
 from ._choices import student_choices, teacher_choices
 from distill.ui.tokens import COLOR_TEXT_MUTED
 from distill.infra.config import cfg
+from distill.config.presets import DEFAULT_OUTPUT_DIR
 
 logger = logging.getLogger(__name__)
 
@@ -73,7 +74,7 @@ def build_tab() -> None:
     fmt_checkbox, compat_html = export_matrix.render(compact=False)
 
     output_dir = gr.Textbox(
-        label="Output Directory", value="outputs/distilled",
+        label="Output Directory", value=DEFAULT_OUTPUT_DIR,
     )
 
     gr.Markdown("### 5. Generated CLI Command")

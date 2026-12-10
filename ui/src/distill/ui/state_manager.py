@@ -11,7 +11,7 @@ import time
 from dataclasses import dataclass, field, asdict
 from pathlib import Path
 from typing import Any
-from distill.config.presets import DEFAULT_DATASET
+from distill.config.presets import DEFAULT_DATASET, DEFAULT_OUTPUT_DIR
 from distill.infra.config import cfg
 
 logger = logging.getLogger(__name__)
@@ -27,7 +27,7 @@ class SessionConfig:
     teacher: str = cfg.models.open_teacher
     student: str = cfg.models.open_student
     dataset: str = DEFAULT_DATASET
-    output_dir: str = "outputs/distilled"
+    output_dir: str = DEFAULT_OUTPUT_DIR
     epochs: int = 3
     lr: float = 2e-4
     batch_size: int = 4

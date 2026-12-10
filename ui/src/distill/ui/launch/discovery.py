@@ -7,6 +7,7 @@ from pathlib import Path
 from distill.config.presets import KNOWN_DATASETS, KNOWN_STUDENTS, KNOWN_TEACHERS
 from distill.infra.paths import hf_home, project_dir, scripts_dir
 from distill.ui.hf_cache import is_hf_model_dir, scan_hf_hub_cache
+from distill.infra.artifacts import OUT_TORCH_DIR, SFT_CHECKPOINT_DIR
 
 logger = logging.getLogger(__name__)
 
@@ -81,7 +82,7 @@ def discover_students() -> list[str]:
         if v not in seen:
             seen.add(v); result.append(v)
 
-    sft = PROJECT_DIR / "distilled-minillm" / "sft_checkpoint"
+    sft = PROJECT_DIR / OUT_TORCH_DIR / SFT_CHECKPOINT_DIR
     if is_hf_model_dir(sft):
         add(str(sft))
 
@@ -122,7 +123,7 @@ def discover_output_dirs() -> list[str]:
                 result.append(str(d))
     except OSError as exc:
         logger.warning("discover_output_dirs: %s: %s", type(exc).__name__, exc)
-    default = str(PROJECT_DIR / "distilled-minillm")
+    default = str(PROJECT_DIR / OUT_TORCH_DIR)
     if default not in result:
         result.insert(0, default)
     return result

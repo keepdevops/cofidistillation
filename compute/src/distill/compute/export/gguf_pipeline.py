@@ -17,6 +17,7 @@ import matplotlib.pyplot as plt
 
 from distill.infra.metrics_io import load_metrics
 from distill.compute.export.plot_helpers import no_data_text
+from distill.infra.artifacts import OUT_TORCH_DIR
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger(__name__)
@@ -216,7 +217,7 @@ def plot_pipeline(output_dir, out_file=None):
 
 def main():
     p = argparse.ArgumentParser(description="End-to-end pipeline summary figure")
-    p.add_argument("output_dir", type=str, nargs="?", default="./distilled-minillm",
+    p.add_argument("output_dir", type=str, nargs="?", default=f"./{OUT_TORCH_DIR}",
                    help="Training output directory")
     p.add_argument("--out", "-o", type=str, default=None, help="Output image path")
     args = p.parse_args()

@@ -9,6 +9,11 @@ from distill.infra.config import cfg
 PROJECT_DIR = project_dir()
 
 
+def _domain_out(name: str) -> str:
+    """Default output folder for a domain's synthesized data."""
+    return str(PROJECT_DIR / "domain_data" / name)
+
+
 def build_tab_domain(teachers):
     """Build the Domain Synthesis tab.
 
@@ -68,7 +73,7 @@ def build_tab_domain(teachers):
                 med_target = gr.Slider(200, 10000, value=1500, step=200,
                                        label="Target keep after filter")
                 med_outdir = gr.Textbox(
-                    value=str(PROJECT_DIR / "domain_data" / "medical"),
+                    value=_domain_out("medical"),
                     label="Output directory", scale=3,
                 )
             med_btn = gr.Button("Generate Medical Dataset", variant="primary")
@@ -85,7 +90,7 @@ def build_tab_domain(teachers):
                 math_target = gr.Slider(200, 10000, value=1500, step=200,
                                         label="Target keep after filter")
                 math_outdir = gr.Textbox(
-                    value=str(PROJECT_DIR / "domain_data" / "math"),
+                    value=_domain_out("math"),
                     label="Output directory", scale=3,
                 )
             math_btn = gr.Button("Generate Math Dataset", variant="primary")
@@ -103,7 +108,7 @@ def build_tab_domain(teachers):
                 legal_target = gr.Slider(200, 10000, value=1500, step=200,
                                          label="Target keep after filter")
                 legal_outdir = gr.Textbox(
-                    value=str(PROJECT_DIR / "domain_data" / "legal"),
+                    value=_domain_out("legal"),
                     label="Output directory", scale=3,
                 )
             legal_btn = gr.Button("Generate Legal Dataset", variant="primary")
@@ -121,7 +126,7 @@ def build_tab_domain(teachers):
                 tax_target = gr.Slider(200, 10000, value=1500, step=200,
                                        label="Target keep after filter")
                 tax_outdir = gr.Textbox(
-                    value=str(PROJECT_DIR / "domain_data" / "tax"),
+                    value=_domain_out("tax"),
                     label="Output directory", scale=3,
                 )
             tax_btn = gr.Button("Generate Tax Dataset", variant="primary")
@@ -140,7 +145,7 @@ def build_tab_domain(teachers):
                 code_target = gr.Slider(200, 10000, value=2000, step=200,
                                         label="Target keep after filter")
                 code_outdir = gr.Textbox(
-                    value=str(PROJECT_DIR / "domain_data" / "coding"),
+                    value=_domain_out("coding"),
                     label="Output directory", scale=3,
                 )
             code_btn = gr.Button("Generate Coding Dataset", variant="primary")
@@ -158,7 +163,7 @@ def build_tab_domain(teachers):
                 fin_target = gr.Slider(200, 10000, value=1500, step=200,
                                        label="Target keep after filter")
                 fin_outdir = gr.Textbox(
-                    value=str(PROJECT_DIR / "domain_data" / "finance"),
+                    value=_domain_out("finance"),
                     label="Output directory", scale=3,
                 )
             fin_btn = gr.Button("Generate Finance Dataset", variant="primary")
@@ -214,7 +219,7 @@ def build_tab_domain(teachers):
                 custom_target = gr.Slider(200, 10000, value=1500, step=200,
                                           label="Target keep after filter")
                 custom_outdir = gr.Textbox(
-                    value=str(PROJECT_DIR / "domain_data" / "custom"),
+                    value=_domain_out("custom"),
                     label="Output directory", scale=3,
                 )
             custom_launch_btn = gr.Button("Save & Generate", variant="primary")

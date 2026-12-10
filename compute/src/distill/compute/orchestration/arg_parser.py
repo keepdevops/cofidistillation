@@ -7,7 +7,7 @@ import argparse
 import logging
 
 from distill.infra.config import cfg
-from distill.infra.artifacts import EXPERIMENT_LOG_FILE
+from distill.infra.artifacts import EXPERIMENT_LOG_FILE, OUT_TORCH_DIR
 
 
 def resolve_backend_defaults(args: argparse.Namespace) -> argparse.Namespace:
@@ -31,7 +31,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     """Return a fully configured ArgumentParser for the distillation agent."""
     ap = argparse.ArgumentParser(description="Autonomous distillation agent")
     ap.add_argument("--config", type=str, help="JSON config (overrides CLI)")
-    ap.add_argument("--output_dir", type=str, default="./distilled-minillm")
+    ap.add_argument("--output_dir", type=str, default=f"./{OUT_TORCH_DIR}")
     ap.add_argument("--open", action="store_true",
                     help="Use Qwen2 open models (no HF login)")
     ap.add_argument("--offline", action="store_true",

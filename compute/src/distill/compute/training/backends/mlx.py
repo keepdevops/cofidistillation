@@ -28,7 +28,7 @@ from .mlx_train_loop import run_training_loop
 from distill.infra.config import cfg
 from .cli_args import add_model_args, resolve_open_models
 from distill.infra.train_utils import keep_awake
-from distill.infra.artifacts import CHECKPOINT_FILE, DISTILL_CONFIG_FILE, METRICS_FILE, MLX_WEIGHTS_FILE, TRAINER_STATE_FILE
+from distill.infra.artifacts import CHECKPOINT_FILE, DISTILL_CONFIG_FILE, METRICS_FILE, MLX_WEIGHTS_FILE, OUT_MLX_DIR, TRAINER_STATE_FILE
 
 LOG = logging.getLogger(__name__)
 logging.basicConfig(
@@ -41,7 +41,7 @@ logging.basicConfig(
 def parse_args():
     p = argparse.ArgumentParser(description="MLX knowledge distillation")
     add_model_args(p)
-    p.add_argument("--output_dir", type=str, default="./distilled-mlx")
+    p.add_argument("--output_dir", type=str, default=f"./{OUT_MLX_DIR}")
     p.add_argument("--epochs", type=int, default=cfg.training.epochs)
     p.add_argument("--batch_size", type=int, default=cfg.training.batch_size_mlx, help="Training batch size (default: 2)")
     p.add_argument("--lora_r", type=int, default=cfg.training.lora_r)

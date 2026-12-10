@@ -7,6 +7,7 @@ from pathlib import Path
 from distill.infra.paths import project_dir
 from distill.config.presets import DEFAULT_DATASET
 from distill.infra.config import cfg
+from distill.infra.artifacts import FILTERED_DATA_DIR, OUT_TORCH_DIR
 
 PROJECT_DIR = project_dir()
 
@@ -91,7 +92,7 @@ def build_tab_data_prep(teachers, datasets):
             synth_offline   = gr.Checkbox(value=False, label="Offline (use cached model)")
         with gr.Row():
             synth_output_dir = gr.Textbox(
-                value=str(PROJECT_DIR / "distilled-minillm"),
+                value=str(PROJECT_DIR / OUT_TORCH_DIR),
                 label="Output directory",
                 scale=4,
             )
@@ -128,7 +129,7 @@ def build_tab_data_prep(teachers, datasets):
             filt_ds_refresh = gr.Button("Refresh", scale=1, size="sm")
         with gr.Row():
             filt_output_dir = gr.Textbox(
-                value=str(PROJECT_DIR / "filtered_data"),
+                value=str(PROJECT_DIR / FILTERED_DATA_DIR),
                 label="Output directory",
                 scale=4,
             )

@@ -42,6 +42,7 @@ from transformers import (
     Trainer,
     TrainingArguments,
 )
+from distill.infra.artifacts import OUT_TORCH_DIR, SFT_CHECKPOINT_DIR
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger(__name__)
@@ -50,7 +51,7 @@ logger = logging.getLogger(__name__)
 def parse_args():
     p = argparse.ArgumentParser(description="SFT warmup for curriculum distillation")
     add_model_args(p)
-    p.add_argument("--output_dir", type=str, default="./distilled-minillm")
+    p.add_argument("--output_dir", type=str, default=f"./{OUT_TORCH_DIR}")
     p.add_argument("--epochs", type=int, default=cfg.training.sft_epochs,
                    help="SFT warmup epochs (default: 1 — just one pass)")
     p.add_argument("--batch_size", type=int, default=cfg.training.batch_size, help="Physical batch size (default: 8, optimized for M3 Max)")
@@ -83,7 +84,7 @@ def main():
     torch.manual_seed(args.seed)
 
     output_dir = Path(args.output_dir)
-    sft_dir = output_dir / "sft_checkpoint"
+    sft_dir = output_dir / SFT_CHECKPOINT_DIR
     labels_path = output_dir / "sft_labels.jsonl"
     output_dir.mkdir(parents=True, exist_ok=True)
 

@@ -15,6 +15,7 @@ from .pipeline_format import (  # noqa: F401 — re-exported for all callers
     _detect_schema, _extract_pair,
     format_prompt_only, format_prompt_full, format_multiturn_full, pretokenize,
 )
+from distill.infra.artifacts import MAGPIE_RAW_FILE, REMAPPED_FILE
 
 REFUSAL_PATTERNS = [
     r"(?i)I(?:'m| am) sorry,?\s+(?:but\s+)?I (?:can'?t|cannot|am unable to)",
@@ -101,8 +102,8 @@ def load_dataset_split(dataset_path, max_samples=None, cache_dir=None, offline=F
     if not dataset_p.exists():
         candidates = [
             dataset_p.parent / "cot_data.jsonl",
-            dataset_p.parent / "remapped.jsonl",
-            dataset_p.parent / "magpie_raw.jsonl",
+            dataset_p.parent / REMAPPED_FILE,
+            dataset_p.parent / MAGPIE_RAW_FILE,
             dataset_p.with_suffix(".jsonl"),
             dataset_p.parent / (dataset_p.name + ".jsonl"),
         ]

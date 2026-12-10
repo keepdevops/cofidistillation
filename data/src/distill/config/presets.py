@@ -8,6 +8,9 @@ from distill.infra.config import cfg
 # The dataset the launcher, presets and TrainingConfig start from: the same one the CLIs use.
 DEFAULT_DATASET = cfg.models.default_dataset
 
+# Where a session writes when no output folder is chosen.
+DEFAULT_OUTPUT_DIR = "outputs/distilled"
+
 KNOWN_TEACHERS = [
     "Qwen/Qwen2-1.5B-Instruct",
     "Qwen/Qwen2-7B-Instruct",

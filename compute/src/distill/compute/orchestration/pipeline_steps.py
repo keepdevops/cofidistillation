@@ -13,6 +13,7 @@ from pathlib import Path
 from distill.infra.config import cfg
 
 from .subprocess_runner import run_cmd
+from distill.infra.artifacts import FILTERED_DATA_DIR, SFT_CHECKPOINT_DIR
 
 LOG = logging.getLogger(__name__)
 
@@ -23,7 +24,7 @@ def run_filter_step(
     project_root: Path,
 ) -> str:
     """Pre-filter the dataset and return the path to filtered output dir."""
-    _filter_out = output_dir / "filtered_data"
+    _filter_out = output_dir / FILTERED_DATA_DIR
     LOG.info(
         "Pre-filtering dataset '%s' → top-%d samples ...",
         args.dataset, args.filter_target,
@@ -97,7 +98,7 @@ def run_sft_warmup(
     if dataset_override:
         sft_cmd += ["--dataset", dataset_override]
     run_cmd(sft_cmd, project_root)
-    sft_checkpoint = str(output_dir / "sft_checkpoint")
+    sft_checkpoint = str(output_dir / SFT_CHECKPOINT_DIR)
     LOG.info("SFT checkpoint ready: %s", sft_checkpoint)
     return sft_checkpoint
 

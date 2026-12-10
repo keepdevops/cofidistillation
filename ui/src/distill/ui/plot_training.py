@@ -18,6 +18,7 @@ import matplotlib.pyplot as plt
 
 from ..infra.metrics_io import load_metrics
 from distill.compute.export.plot_helpers import no_data_text
+from distill.infra.artifacts import OUT_TORCH_DIR
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger(__name__)
@@ -143,7 +144,7 @@ def plot_training(output_dir, out_file=None, title=None):
 
 def main():
     p = argparse.ArgumentParser(description="Plot training curves from distill output")
-    p.add_argument("output_dir", type=str, nargs="?", default="./distilled-minillm",
+    p.add_argument("output_dir", type=str, nargs="?", default=f"./{OUT_TORCH_DIR}",
                    help="Path to training output (contains trainer_state.json)")
     p.add_argument("--out", "-o", type=str, default=None, help="Output image path")
     p.add_argument("--title", type=str, default=None)

@@ -13,6 +13,7 @@ from typing import Callable
 import gradio as gr
 from distill.config.presets import DEFAULT_DATASET
 from distill.infra.config import cfg
+from distill.infra.artifacts import OUT_TORCH_DIR
 
 
 logger = logging.getLogger(__name__)
@@ -36,7 +37,7 @@ def _discovery():
                 "default_teacher": cfg.models.open_teacher,
                 "default_student": students[0] if students else cfg.models.open_student,
                 "default_dataset": DEFAULT_DATASET,
-                "default_out":     str(project / "distilled-minillm"),
+                "default_out":     str(project / OUT_TORCH_DIR),
             }
             _discovery._cache = {
                 "teachers": teachers, "students": students,

@@ -42,12 +42,13 @@ from .minillm_utils import (  # noqa: F401 — re-exported for callers
     make_response_quality_reward, check_rl_args, detect_attn_impl,
     _MAX_NATURAL_CHARS,
 )
+from distill.infra.artifacts import OUT_TORCH_DIR
 
 
 def parse_args():
     p = argparse.ArgumentParser(description="MiniLLM distillation on M3")
     add_model_args(p)
-    p.add_argument("--output_dir", type=str, default="./distilled-minillm")
+    p.add_argument("--output_dir", type=str, default=f"./{OUT_TORCH_DIR}")
     p.add_argument("--epochs", type=int, default=cfg.training.epochs)
     p.add_argument("--batch_size", type=int, default=cfg.training.batch_size, help="Physical batch size (default: 8, optimized for M3 Max)")
     p.add_argument("--grad_acc", type=int, default=cfg.training.grad_accumulation_torch, help="Gradient accumulation steps (default: 8, effective batch = 64)")

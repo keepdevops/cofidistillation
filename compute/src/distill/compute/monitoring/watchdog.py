@@ -18,7 +18,7 @@ import time
 from pathlib import Path
 
 from distill.infra.metrics_io import load_trainer_state
-from distill.infra.artifacts import PAUSE_FLAG_FILE
+from distill.infra.artifacts import OUT_TORCH_DIR, PAUSE_FLAG_FILE
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger(__name__)
@@ -185,7 +185,7 @@ def main():
         description="Training watchdog: ML-specific progress monitoring (plateau detection). "
                     "For thermal control, use thermal_agent.py instead."
     )
-    p.add_argument("output_dir", type=str, nargs="?", default="./distilled-minillm", help="Training output dir (trainer_state.json)")
+    p.add_argument("output_dir", type=str, nargs="?", default=f"./{OUT_TORCH_DIR}", help="Training output dir (trainer_state.json)")
     p.add_argument("--interval", type=int, default=60, help="Poll interval seconds")
     p.add_argument("--config", type=str, default=None, help="JSON rules file")
     p.add_argument("--once", action="store_true", help="Run one tick and exit")

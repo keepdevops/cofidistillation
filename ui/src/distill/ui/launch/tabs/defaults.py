@@ -9,6 +9,7 @@ from pathlib import Path
 
 from distill.infra.config import cfg
 from distill.infra.paths import project_dir
+from distill.infra.artifacts import OUT_MLX_DIR, OUT_TORCH_DIR
 
 
 def recipe_defaults(stage: str, backend: str) -> dict[str, int]:
@@ -25,7 +26,7 @@ def recipe_defaults(stage: str, backend: str) -> dict[str, int]:
 
 
 # Where each trainer writes when --output_dir is not given.
-MLX_OUT, TORCH_OUT = "distilled-mlx", "distilled-minillm"
+MLX_OUT, TORCH_OUT = OUT_MLX_DIR, OUT_TORCH_DIR
 
 
 def default_output_dir(stage: str, backend: str) -> str:

@@ -34,6 +34,7 @@ from .magpie_generate import (  # noqa: E402
     build_instruction_prefix, build_response_prefix,
     generate_batch, generate_batch_mlx, jsonl_to_hf_dataset,
 )
+from distill.infra.artifacts import HF_DATASET_DIR, MAGPIE_RAW_FILE
 
 
 def parse_args():
@@ -74,8 +75,8 @@ def main():
 
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
-    jsonl_path = output_dir / "magpie_raw.jsonl"
-    hf_dir     = output_dir / "hf_dataset"
+    jsonl_path = output_dir / MAGPIE_RAW_FILE
+    hf_dir     = output_dir / HF_DATASET_DIR
 
     offline = apply_offline_env(args.offline)
 

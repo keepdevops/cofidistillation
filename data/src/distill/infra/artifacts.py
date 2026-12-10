@@ -17,15 +17,19 @@ PERPLEXITY_RESULTS_FILE = "perplexity_results.json"
 BENCHMARK_RESULTS_FILE = "benchmark_results.json"
 EXPERIMENT_LOG_FILE = "experiment_log.jsonl"      # one row per finished run
 
+# Folders a run, or a stage of one, writes. The OUT_* names are the trainers' default --output_dir.
+HF_DATASET_DIR = "hf_dataset"                     # saved HF dataset next to magpie / expert output
+SFT_CHECKPOINT_DIR = "sft_checkpoint"             # SFT warm-up result inside a run folder
+FILTERED_DATA_DIR = "filtered_data"
+OUT_TORCH_DIR = "distilled-minillm"               # default output of the PyTorch trainers
+OUT_MLX_DIR = "distilled-mlx"                     # default output of the MLX trainer
+
+# Data-prep files written by one tool and read by another.
+MAGPIE_RAW_FILE = "magpie_raw.jsonl"
+REMAPPED_FILE = "remapped.jsonl"
+
+# value -> constant name, for the test that rejects bare copies of these strings.
 ARTIFACT_NAMES = {
-    "metrics.jsonl": "METRICS_FILE",
-    "trainer_state.json": "TRAINER_STATE_FILE",
-    "pause.flag": "PAUSE_FLAG_FILE",
-    "checkpoint.json": "CHECKPOINT_FILE",
-    "distill_config.json": "DISTILL_CONFIG_FILE",
-    "mlx_student_weights.npz": "MLX_WEIGHTS_FILE",
-    "quality_metrics.json": "QUALITY_METRICS_FILE",
-    "perplexity_results.json": "PERPLEXITY_RESULTS_FILE",
-    "benchmark_results.json": "BENCHMARK_RESULTS_FILE",
-    "experiment_log.jsonl": "EXPERIMENT_LOG_FILE",
+    value: name for name, value in sorted(globals().items())
+    if name.endswith(("_FILE", "_DIR")) and isinstance(value, str)
 }
