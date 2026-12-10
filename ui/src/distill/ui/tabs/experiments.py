@@ -12,6 +12,10 @@ import gradio as gr
 logger = logging.getLogger(__name__)
 
 
+# Column headers shown before any run has been logged.
+EMPTY_HEADERS = ("Run ID", "Backend", "Status", "Loss", "Quality", "Date")
+
+
 def _load_runs() -> tuple[list[list], list[str]]:
     """Return (rows, headers) for the experiments table."""
     try:
@@ -19,13 +23,13 @@ def _load_runs() -> tuple[list[list], list[str]]:
         log = ExperimentLog()
         runs = log.load_all() if hasattr(log, "load_all") else []
         if not runs:
-            return [], ["Run ID", "Backend", "Status", "Loss", "Quality", "Date"]
+            return [], list(EMPTY_HEADERS)
         headers = list(runs[0].keys()) if runs else []
         rows = [[r.get(h, "") for h in headers] for r in runs]
         return rows, headers
     except Exception as exc:
         logger.warning("ExperimentLog load failed: %s", exc)
-        return [], ["Run ID", "Backend", "Status", "Loss", "Quality", "Date"]
+        return [], list(EMPTY_HEADERS)
 
 
 def build_tab() -> None:

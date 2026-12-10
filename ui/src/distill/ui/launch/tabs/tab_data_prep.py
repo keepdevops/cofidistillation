@@ -5,6 +5,7 @@ import gradio as gr
 from pathlib import Path
 
 from distill.infra.paths import project_dir
+from .widgets import magpie_backend_radio, offline_checkbox
 from distill.config.presets import DEFAULT_DATASET
 from distill.infra.config import cfg
 from distill.infra.artifacts import FILTERED_DATA_DIR, OUT_TORCH_DIR
@@ -55,15 +56,11 @@ def build_tab_data_prep(teachers, datasets):
                                        label="Generation batch size",
                                        info="For MLX this is loop chunk size (generation is sequential but fast)")
         with gr.Row():
-            mag_backend = gr.Radio(
-                ["auto", "mlx", "mps"], value="auto",
-                label="Backend",
-                info="auto picks MLX on Apple Silicon (2-4× faster than MPS)",
-            )
+            mag_backend = magpie_backend_radio()
             mag_filter  = gr.Checkbox(value=True, label="Filter output (dedup + quality)")
             mag_target  = gr.Slider(500, 20000, value=2000, step=500,
                                     label="Target keep (top-N after filter)")
-            mag_offline = gr.Checkbox(value=False, label="Offline (use cached model)")
+            mag_offline = offline_checkbox()
         with gr.Row():
             mag_launch_btn = gr.Button("Generate", variant="primary", scale=3)
             mag_stop_btn   = gr.Button("Stop", variant="stop", scale=1)
@@ -89,7 +86,7 @@ def build_tab_data_prep(teachers, datasets):
             synth_refresh_btn = gr.Button("Refresh", scale=1, size="sm")
         with gr.Row():
             synth_use_open  = gr.Checkbox(value=True, label="Use open Qwen2 teacher (no HF login)")
-            synth_offline   = gr.Checkbox(value=False, label="Offline (use cached model)")
+            synth_offline   = offline_checkbox()
         with gr.Row():
             synth_output_dir = gr.Textbox(
                 value=str(PROJECT_DIR / OUT_TORCH_DIR),

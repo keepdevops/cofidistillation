@@ -13,6 +13,7 @@ import gradio as gr
 from distill.infra.config import cfg
 
 from distill.ui.tabs.swarm_utils import (
+    QUANT_METHOD_CHOICES,
     DEFAULT_EXPORT_FORMATS,
     detect_artifacts_summary,
     generate_swarm_config,
@@ -54,7 +55,7 @@ def build_tab() -> None:
         )
     with gr.Row():
         quant_method = gr.Dropdown(
-            choices=["q4_k_m", "q5_k_m", "q8_0", "awq-4bit", "gptq-4bit", "exl2-4.0"],
+            choices=QUANT_METHOD_CHOICES,
             value="q4_k_m",
             label="Quantization Method",
         )

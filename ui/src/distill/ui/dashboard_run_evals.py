@@ -8,6 +8,8 @@ from .dashboard_streaming import _run_streaming, _parse_progress_from_log, _prog
 from distill.infra.config import cfg
 from .eval_cmds import benchmarks_cmd, perplexity_cmd, quality_cmd
 
+NO_MODEL_MSG = "⚠ No model path specified."
+
 def build_run_evals_ui(runs_dir: str, pipeline_dirs: list[str]):
     """
     Gradio UI for running run_eval.py, run_benchmarks.py, and eval_quality.py
@@ -71,7 +73,7 @@ def build_run_evals_ui(runs_dir: str, pipeline_dirs: list[str]):
         def run_ppl(dd, custom, backend, max_s, max_v, batch, cmp_teacher, teacher):
             path = _model_path(dd, custom)
             if not path:
-                yield "⚠ No model path specified.", ""
+                yield NO_MODEL_MSG, ""
                 return
             cmd = perplexity_cmd(path, backend=backend, max_samples=max_s, max_val_samples=max_v,
                                  batch_size=batch, compare_teacher=bool(cmp_teacher and teacher.strip()),
@@ -112,7 +114,7 @@ def build_run_evals_ui(runs_dir: str, pipeline_dirs: list[str]):
         def run_wt2(dd, custom, backend, n_seq, max_len, batch, baseline, threshold):
             path = _model_path(dd, custom)
             if not path:
-                yield "⚠ No model path specified.", ""
+                yield NO_MODEL_MSG, ""
                 return
             cmd = benchmarks_cmd(path, backend=backend, n_sequences=n_seq, max_length=max_len,
                                  batch_size=batch, baseline_dir=baseline, threshold=threshold)
@@ -152,7 +154,7 @@ def build_run_evals_ui(runs_dir: str, pipeline_dirs: list[str]):
         def run_qual(dd, custom, backend, n, tokens, batch, judge, tppl, teacher):
             path = _model_path(dd, custom)
             if not path:
-                yield "⚠ No model path specified.", ""
+                yield NO_MODEL_MSG, ""
                 return
             cmd = quality_cmd(path, backend=backend, n_samples=n, max_new_tokens=tokens,
                               batch_size=batch, judge=judge, teacher_ppl=tppl, teacher=teacher)

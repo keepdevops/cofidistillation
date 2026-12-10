@@ -6,6 +6,7 @@ from dataclasses import dataclass
 import gradio as gr
 
 from distill.infra.paths import project_dir
+from .widgets import magpie_backend_radio, offline_checkbox
 from distill.infra.config import cfg
 
 PROJECT_DIR = project_dir()
@@ -139,12 +140,8 @@ def build_tab_domain(teachers):
             )
             dom_refresh_btn = gr.Button("Refresh", scale=1, size="sm")
         with gr.Row():
-            dom_backend = gr.Radio(
-                ["auto", "mlx", "mps"], value="auto",
-                label="Backend",
-                info="auto picks MLX on Apple Silicon (2-4× faster than MPS)",
-            )
-            dom_offline = gr.Checkbox(value=False, label="Offline (use cached model)")
+            dom_backend = magpie_backend_radio()
+            dom_offline = offline_checkbox()
             dom_filter  = gr.Checkbox(value=True,  label="Deep filter output (dedup + quality)")
             dom_batch   = gr.Slider(1, 64, value=32, step=1, label="Batch size",
                                     info="For MLX: loop chunk size only (sequential gen). For MPS: reduce to 4-8 if OOM.")

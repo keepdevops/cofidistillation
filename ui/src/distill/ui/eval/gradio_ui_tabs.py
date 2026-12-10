@@ -13,6 +13,7 @@ from pathlib import Path
 import gradio as gr
 
 from .gradio_ui_help_text import HELP_MD_PART1, HELP_MD_PART2
+from distill.compute.backend_choices import SERVE_BACKENDS
 from distill.infra.config import cfg
 
 logger = logging.getLogger(__name__)
@@ -31,7 +32,7 @@ def build_model_info_tab(artifact_markdown: str, backend: str, path: str) -> dic
 
     with gr.Row(equal_height=True):
         backend_selector = gr.Dropdown(
-            choices=["pytorch", "mlx", "gguf", "vllm"],
+            choices=SERVE_BACKENDS,
             value=backend,
             label="Backend",
             info="Override auto-detected backend",

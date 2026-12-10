@@ -29,6 +29,9 @@ _SWARM_BACKENDS = {
     "onnx":        {"backend": "onnxruntime", "format": "onnx"},
 }
 
+# Quantisation methods the export tabs offer (ui-level names; GGUF/MLX read the q* ones).
+QUANT_METHOD_CHOICES = ["q4_k_m", "q5_k_m", "q8_0", "awq-4bit", "gptq-4bit", "exl2-4.0"]
+
 # Formats ticked when an export tab opens.
 DEFAULT_EXPORT_FORMATS = ["GGUF (llama.cpp)", "MLX", "Safetensors + HF Hub"]
 

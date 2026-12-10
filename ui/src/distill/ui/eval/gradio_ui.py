@@ -12,6 +12,7 @@ import os
 import sys
 from pathlib import Path
 
+from distill.compute.backend_choices import SERVE_BACKENDS
 from distill.compute.backends.universal_loader import UniversalModelLoader, detect_model_format, ModelFormat
 from distill.infra.artifact_detector import detect_artifacts, format_artifact_summary
 from distill.infra.config import cfg
@@ -49,7 +50,7 @@ def parse_args():
                    help="Path to model directory or GGUF file "
                         "(default: distilled-minillm, searched under $MODEL_PATH then cwd)")
     p.add_argument("--backend", type=str, default=None,
-                   choices=["pytorch", "mlx", "gguf", "vllm"],
+                   choices=SERVE_BACKENDS,
                    help="Force specific backend (auto-detects if not specified)")
     p.add_argument("--port", type=int, default=cfg.services.gradio_port)
     return p.parse_args()

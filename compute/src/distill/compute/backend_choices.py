@@ -6,3 +6,6 @@ TRAIN_BACKENDS = ["mlx", "pytorch", "unsloth"]
 
 # Inference backends the perplexity, benchmark and quality evals can use ("auto" picks the fastest).
 EVAL_BACKENDS = ["auto", "pytorch", "mlx", "gguf"]
+
+# Backends the model loader / eval dashboard can force when auto-detection is not wanted.
+SERVE_BACKENDS = ["pytorch", "mlx", "gguf", "vllm"]

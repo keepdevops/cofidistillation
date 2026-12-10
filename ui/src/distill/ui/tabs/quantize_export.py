@@ -11,7 +11,7 @@ import gradio as gr
 from pathlib import Path
 from distill.infra.config import cfg
 
-from distill.ui.tabs.swarm_utils import DEFAULT_EXPORT_FORMATS, detect_artifacts_summary, EXPORT_FORMATS
+from distill.ui.tabs.swarm_utils import DEFAULT_EXPORT_FORMATS, QUANT_METHOD_CHOICES, detect_artifacts_summary, EXPORT_FORMATS
 
 logger = logging.getLogger(__name__)
 
@@ -55,7 +55,7 @@ def build_tab() -> None:
     gr.Markdown("### 3. Quantization Settings")
     with gr.Row():
         quant_dd = gr.Dropdown(
-            choices=["q4_k_m", "q5_k_m", "q8_0", "awq-4bit", "gptq-4bit", "exl2-4.0"],
+            choices=QUANT_METHOD_CHOICES,
             value="q4_k_m", label="Method",
         )
         output_dir = gr.Textbox(label="Output Directory",
