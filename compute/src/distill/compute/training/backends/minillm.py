@@ -53,7 +53,7 @@ def parse_args():
     p.add_argument("--output_dir", type=str, default="./distilled-minillm")
     p.add_argument("--epochs", type=int, default=2)
     p.add_argument("--batch_size", type=int, default=cfg.training.batch_size, help="Physical batch size (default: 8, optimized for M3 Max)")
-    p.add_argument("--grad_acc", type=int, default=8, help="Gradient accumulation steps (default: 8, effective batch = 64)")
+    p.add_argument("--grad_acc", type=int, default=cfg.training.grad_accumulation_torch, help="Gradient accumulation steps (default: 8, effective batch = 64)")
     p.add_argument("--lora_r", type=int, default=cfg.training.lora_r)
     p.add_argument("--use_4bit_teacher", action="store_true")
     p.add_argument("--minillm_temp", type=float, default=cfg.training.kd_temperature, help="KD temperature")

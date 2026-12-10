@@ -19,6 +19,7 @@ from ..runner import (
     save_custom_domain,
     stop_run,
 )
+from .defaults import recipe_defaults
 from .wiring_data import wire_data_eval
 from .wiring_expert import wire_expert
 
@@ -37,21 +38,16 @@ def on_stage_change(s):
 
 def on_backend_change(b):
     is_mlx = b == "MLX"
-    if is_mlx:
-        return (
-            gr.update(visible=False),
-            gr.update(visible=True),
-            gr.update(value=2),
-            gr.update(value=8),
-            gr.update(value=16),
-        )
     return (
-        gr.update(visible=True),
-        gr.update(visible=False),
-        gr.update(value=8),
-        gr.update(value=8),
-        gr.update(value=16),
+        gr.update(visible=not is_mlx),
+        gr.update(visible=is_mlx),
     )
+
+
+def on_recipe_change(stage, backend):
+    """Reset the shared sliders to what the CLI uses for this stage and backend."""
+    d = recipe_defaults(stage, backend)
+    return tuple(gr.update(value=d[k]) for k in ("epochs", "batch_size", "grad_acc", "lora_r"))
 
 
 def _save_and_launch(domain_id, label, desc, prompts_text,
@@ -90,9 +86,13 @@ def wire_events(demo, widgets):
     )
     w["backend"].change(
         on_backend_change, w["backend"],
-        [w["minillm_group"], w["mlx_group"],
-         w["batch_size"], w["grad_acc"], w["lora_r"]],
+        [w["minillm_group"], w["mlx_group"]],
     )
+    for trigger in (w["stage"], w["backend"]):
+        trigger.change(
+            on_recipe_change, [w["stage"], w["backend"]],
+            [w["epochs"], w["batch_size"], w["grad_acc"], w["lora_r"]],
+        )
 
     w["refresh_teacher_btn"].click(
         fn=lambda: gr.update(choices=discover_teachers()),

@@ -54,18 +54,18 @@ def parse_args():
                    help="Use open Qwen2 models (no HF login)")
     p.add_argument("--dataset", type=str, default=cfg.models.default_dataset, help=DATASET_HELP)
     p.add_argument("--output_dir", type=str, default="./distilled-minillm")
-    p.add_argument("--epochs", type=int, default=1,
+    p.add_argument("--epochs", type=int, default=cfg.training.sft_epochs,
                    help="SFT warmup epochs (default: 1 — just one pass)")
     p.add_argument("--batch_size", type=int, default=cfg.training.batch_size, help="Physical batch size (default: 8, optimized for M3 Max)")
-    p.add_argument("--grad_acc", type=int, default=8, help="Gradient accumulation steps (default: 8, effective batch = 64)")
+    p.add_argument("--grad_acc", type=int, default=cfg.training.grad_accumulation_torch, help="Gradient accumulation steps (default: 8, effective batch = 64)")
     p.add_argument("--lora_r", type=int, default=cfg.training.lora_r)
     p.add_argument("--max_samples", type=int, default=2000)
-    p.add_argument("--max_new_tokens", type=int, default=256,
+    p.add_argument("--max_new_tokens", type=int, default=cfg.training.sft_max_new_tokens,
                    help="Max tokens teacher generates per prompt (default: 256; 128 truncated most "
                         "answers mid-sentence)")
     p.add_argument("--max_length", type=int, default=384,
                    help="Max token length for training sequences")
-    p.add_argument("--learning_rate", type=float, default=5e-5,
+    p.add_argument("--learning_rate", type=float, default=cfg.training.sft_learning_rate,
                    help="Learning rate (default: 5e-5; 2e-4 doubled WikiText-2 perplexity)")
     add_cache_and_offline(p)
     p.add_argument("--watchdog", action="store_true",

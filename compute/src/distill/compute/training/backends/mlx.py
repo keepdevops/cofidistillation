@@ -59,9 +59,9 @@ def parse_args():
     p.add_argument("--seed", type=int, default=42, help="Random seed (default: 42)")
     p.add_argument("--topk_logits", type=int, default=cfg.training.topk_logits,
                    help="Top-K teacher logits kept per token (default: 50, >99%% probability mass)")
-    p.add_argument("--grad_acc", type=int, default=4,
+    p.add_argument("--grad_acc", type=int, default=cfg.training.grad_accumulation,
                    help="Gradient accumulation steps (effective batch = batch_size x grad_acc, default: 4)")
-    p.add_argument("--ce_alpha", type=float, default=0.1,
+    p.add_argument("--ce_alpha", type=float, default=cfg.training.ce_alpha,
                    help="CE weight in mixed KD+CE loss (0=pure KD, 1=pure CE, default: 0.1)")
     p.add_argument("--resume", action="store_true", help="Resume from last epoch checkpoint")
     p.add_argument("--multi_turn_ratio", type=float, default=0.0,

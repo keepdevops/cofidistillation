@@ -146,7 +146,12 @@ class TrainingConfig:
     learning_rate: float = 2e-4
     epochs: int = 2
     max_samples: int = 2000
-    grad_accumulation: int = 4
+    grad_accumulation: int = 4          # MLX
+    grad_accumulation_torch: int = 8    # SFT and MiniLLM (PyTorch)
+    sft_epochs: int = 1
+    sft_learning_rate: float = 5e-5
+    sft_max_new_tokens: int = 256
+    ce_alpha: float = 0.1               # MLX: CE weight in the mixed KD+CE loss
     kd_temperature: float = 1.0
     topk_logits: int = 50
     lora_r: int = 8
