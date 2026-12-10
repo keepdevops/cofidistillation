@@ -67,13 +67,7 @@ def load_domain_registry(domains_file: Path) -> tuple[dict, dict]:
                 continue
             flt = val.get("filter", {})
             prompt_pools[key] = val.get("system_prompts", SYSTEM_PROMPTS)
-            filter_configs[key] = {
-                "min_resp_words":  flt.get("min_resp_words",  _DEFAULT_FILTER_CFG["min_resp_words"]),
-                "max_resp_words":  flt.get("max_resp_words",  _DEFAULT_FILTER_CFG["max_resp_words"]),
-                "min_d2":          flt.get("min_d2",          _DEFAULT_FILTER_CFG["min_d2"]),
-                "require_code":    flt.get("require_code",    False),
-                "require_numbers": flt.get("require_numbers", False),
-            }
+            filter_configs[key] = {name: flt.get(name, default) for name, default in _DEFAULT_FILTER_CFG.items()}
         LOG.info("Loaded %d domains from %s", len(prompt_pools), domains_file)
         return prompt_pools, filter_configs
     except (json.JSONDecodeError, KeyError, OSError) as e:

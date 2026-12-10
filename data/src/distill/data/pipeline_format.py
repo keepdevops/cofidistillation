@@ -18,31 +18,50 @@ def _detect_schema(example):
     return "alpaca"
 
 
+CHATML_END = "<|im_end|>"
+
+
+def chatml_open(role):
+    """Start of a ChatML turn; the model continues from here."""
+    return f"<|im_start|>{role}\n"
+
+
+def chatml_turn(role, text):
+    """One complete ChatML turn."""
+    return f"{chatml_open(role)}{text}{CHATML_END}"
+
+
+def _turns(example, schema):
+    """Yield ``(role, text)`` for each turn of a sharegpt or messages example (text stripped, read lazily).
+
+    ShareGPT roles are normalised to ``user`` / ``assistant``; ``messages`` roles are kept as they are.
+    """
+    if schema == "sharegpt":
+        for turn in example["conversations"]:
+            role = turn.get("from", turn.get("role", ""))
+            text = turn.get("value", turn.get("content", "")).strip()
+            if role in ("human", "user"):
+                role = "user"
+            elif role in ("gpt", "assistant"):
+                role = "assistant"
+            yield role, text
+    else:
+        for msg in example["messages"]:
+            yield msg.get("role", ""), msg.get("content", "").strip()
+
+
 def _extract_pair(example):
     """Return (prompt, response) strings for any supported schema."""
     schema = _detect_schema(example)
 
-    if schema == "sharegpt":
+    if schema in ("sharegpt", "messages"):
         prompt = response = ""
-        for turn in example["conversations"]:
-            role = turn.get("from", turn.get("role", ""))
-            value = turn.get("value", turn.get("content", "")).strip()
-            if role in ("human", "user") and not prompt:
-                prompt = value
-            elif role in ("gpt", "assistant") and not response:
-                response = value
-        return prompt, response
-
-    if schema == "messages":
-        prompt = response = ""
-        for msg in example["messages"]:
-            role = msg.get("role", "")
-            content = msg.get("content", "").strip()
+        for role, text in _turns(example, schema):
             if role == "user" and not prompt:
-                prompt = content
+                prompt = text
             elif role == "assistant" and not response:
-                response = content
-        if not prompt:
+                response = text
+        if schema == "messages" and not prompt:
             prompt = example.get("prompt", "").strip()
         return prompt, response
 
@@ -90,41 +109,17 @@ def format_multiturn_full(example, max_turns=4):
     """
     schema = _detect_schema(example)
 
-    if schema == "sharegpt":
+    if schema in ("sharegpt", "messages"):
         parts = []
         pair_count = 0
-        for turn in example.get("conversations", []):
+        for role, text in _turns(example, schema):
             if pair_count >= max_turns:
                 break
-            role = turn.get("from", turn.get("role", ""))
-            value = turn.get("value", turn.get("content", "")).strip()
-            if not value:
+            if not text:
                 continue
-            if role == "system":
-                parts.append(f"<|im_start|>system\n{value}<|im_end|>")
-            elif role in ("human", "user"):
-                parts.append(f"<|im_start|>user\n{value}<|im_end|>")
-            elif role in ("gpt", "assistant"):
-                parts.append(f"<|im_start|>assistant\n{value}<|im_end|>")
-                pair_count += 1
-        return "\n".join(parts)
-
-    if schema == "messages":
-        parts = []
-        pair_count = 0
-        for msg in example.get("messages", []):
-            if pair_count >= max_turns:
-                break
-            role = msg.get("role", "")
-            content = msg.get("content", "").strip()
-            if not content:
-                continue
-            if role == "system":
-                parts.append(f"<|im_start|>system\n{content}<|im_end|>")
-            elif role == "user":
-                parts.append(f"<|im_start|>user\n{content}<|im_end|>")
-            elif role == "assistant":
-                parts.append(f"<|im_start|>assistant\n{content}<|im_end|>")
+            if role in ("system", "user", "assistant"):
+                parts.append(chatml_turn(role, text))
+            if role == "assistant":
                 pair_count += 1
         return "\n".join(parts)
 

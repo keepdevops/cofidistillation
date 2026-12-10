@@ -34,6 +34,7 @@ import torch
 from datasets import Dataset
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
+from .filter_rules import REASON_DISTINCT2
 from .pipeline import distinct2, jaccard, load_dataset_split
 from ..infra.train_utils import get_device
 from .synth_helpers import (  # noqa: F401 — re-exported for callers
@@ -62,6 +63,14 @@ You are a helpful AI assistant. Answer the following instruction clearly and con
 Instruction: {instruction}
 
 Response:"""
+
+
+# Why a generated pair is dropped; the counters in the stats file and the log lines, in this order.
+REASON_DUPLICATE = "filtered_duplicate"
+REASON_PPL_LOW = "filtered_ppl_low"
+REASON_PPL_HIGH = "filtered_ppl_high"
+REASON_LENGTH = "filtered_length"
+SYNTH_FILTER_KEYS = (REASON_DUPLICATE, REASON_PPL_LOW, REASON_PPL_HIGH, REASON_LENGTH, REASON_DISTINCT2)
 
 
 def parse_args():
@@ -140,11 +149,7 @@ def main():
     stats = {
         "target": args.n_generate,
         "generated_instructions": 0,
-        "filtered_duplicate": 0,
-        "filtered_ppl_low": 0,
-        "filtered_ppl_high": 0,
-        "filtered_length": 0,
-        "filtered_distinct2": 0,
+        **dict.fromkeys(SYNTH_FILTER_KEYS, 0),
         "accepted": 0,
     }
 
@@ -181,7 +186,7 @@ def main():
                 for ex in existing_instructions[-200:]
             )
             if too_similar:
-                stats["filtered_duplicate"] += 1
+                stats[REASON_DUPLICATE] += 1
                 continue
 
             valid_instructions.append(instruction)
@@ -201,22 +206,22 @@ def main():
 
             resp_tokens = len(tokenizer.encode(response, add_special_tokens=False))
             if resp_tokens < args.min_response_tokens or resp_tokens > args.max_response_tokens:
-                stats["filtered_length"] += 1
+                stats[REASON_LENGTH] += 1
                 continue
 
             d2 = distinct2(response)
             if d2 < args.min_distinct2:
-                stats["filtered_distinct2"] += 1
+                stats[REASON_DISTINCT2] += 1
                 continue
 
             ppl = compute_perplexity(
                 model, tokenizer, resp_prompt, response, 768, device,
             )
             if ppl < args.ppl_low:
-                stats["filtered_ppl_low"] += 1
+                stats[REASON_PPL_LOW] += 1
                 continue
             if ppl > args.ppl_high:
-                stats["filtered_ppl_high"] += 1
+                stats[REASON_PPL_HIGH] += 1
                 continue
 
             accepted.append({
@@ -233,9 +238,7 @@ def main():
                 logger.info(
                     "  %d/%d accepted  (dup=%d, ppl_low=%d, ppl_high=%d, len=%d, d2=%d)",
                     len(accepted), args.n_generate,
-                    stats["filtered_duplicate"], stats["filtered_ppl_low"],
-                    stats["filtered_ppl_high"], stats["filtered_length"],
-                    stats["filtered_distinct2"],
+                    *(stats[key] for key in SYNTH_FILTER_KEYS),
                 )
 
             if len(accepted) >= args.n_generate:
@@ -247,9 +250,7 @@ def main():
     )
     logger.info(
         "Filtered: dup=%d  ppl_low=%d  ppl_high=%d  length=%d  distinct2=%d",
-        stats["filtered_duplicate"], stats["filtered_ppl_low"],
-        stats["filtered_ppl_high"], stats["filtered_length"],
-        stats["filtered_distinct2"],
+        *(stats[key] for key in SYNTH_FILTER_KEYS),
     )
 
     if not accepted:

@@ -22,6 +22,7 @@ from distill.infra.cli_common import add_cache_and_offline, apply_offline_env, m
 from distill.infra.config import cfg
 from distill.infra.paths import project_dir
 from distill.infra.train_utils import get_device
+from .pipeline_format import CHATML_END
 from distill.infra.logging_setup import setup_logging
 
 setup_logging()
@@ -129,10 +130,10 @@ def main():
         )
         model.eval()
 
-        im_end_id = tokenizer.convert_tokens_to_ids("<|im_end|>")
+        im_end_id = tokenizer.convert_tokens_to_ids(CHATML_END)
         if im_end_id == tokenizer.unk_token_id:
             im_end_id = tokenizer.eos_token_id
-            LOG.warning("Model does not use <|im_end|> — stop token set to eos_token_id")
+            LOG.warning("Model does not use %s — stop token set to eos_token_id", CHATML_END)
 
         def _generate(prompts, max_new_tokens, temperature):
             return generate_batch(model, tokenizer, prompts, max_new_tokens,

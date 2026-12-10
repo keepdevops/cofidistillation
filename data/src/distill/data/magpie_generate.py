@@ -7,21 +7,22 @@ from pathlib import Path
 from transformers import GenerationConfig
 
 from distill.infra.metrics_io import iter_jsonl
+from .pipeline_format import CHATML_END, chatml_open, chatml_turn
 
 LOG = logging.getLogger(__name__)
 
 
 def build_instruction_prefix(system_prompt: str) -> str:
     """Prefix ending just before user message — model generates the instruction."""
-    return f"<|im_start|>system\n{system_prompt}<|im_end|>\n<|im_start|>user\n"
+    return chatml_turn("system", system_prompt) + "\n" + chatml_open("user")
 
 
 def build_response_prefix(system_prompt: str, instruction: str) -> str:
     """Prefix ending just before assistant response."""
     return (
-        f"<|im_start|>system\n{system_prompt}<|im_end|>\n"
-        f"<|im_start|>user\n{instruction}<|im_end|>\n"
-        f"<|im_start|>assistant\n"
+        chatml_turn("system", system_prompt) + "\n"
+        + chatml_turn("user", instruction) + "\n"
+        + chatml_open("assistant")
     )
 
 
@@ -70,7 +71,7 @@ def generate_batch(model, tokenizer, prompts: list[str],
 
 def generate_batch_mlx(mlx_model, mlx_tokenizer, prompts: list[str],
                        max_new_tokens: int, temperature: float,
-                       stop_str: str = "<|im_end|>") -> list[str]:
+                       stop_str: str = CHATML_END) -> list[str]:
     """MLX-native generation — 2–4× faster than PyTorch MPS on Apple Silicon."""
     from mlx_lm import generate
     from mlx_lm.sample_utils import make_sampler
