@@ -33,7 +33,7 @@ def build_export_tab(path: str) -> dict:
 
     with gr.Accordion("\U0001f916 GGUF Export (llama.cpp)", open=True):
         gr.Markdown(
-            "Runs `scripts/export_student_gguf.sh <model_dir> [llama_cpp_dir]`. "
+            "Runs `python -m distill.compute.export.gguf <model_dir> --llama_dir <dir>`. "
             "Requires llama.cpp cloned locally. Output goes to `<model_dir>/`."
         )
         gguf_llama_dir = gr.Textbox(

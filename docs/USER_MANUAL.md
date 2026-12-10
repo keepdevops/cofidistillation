@@ -793,7 +793,7 @@ Example config with both rules:
 | Script | Output | When to use |
 |--------|--------|-------------|
 | `python -m distill.export_coreml` | `.mlpackage` | iOS/macOS apps, Apple Neural Engine |
-| `scripts/export_student_gguf.sh` | `.gguf` | Wrapper for llama.cpp conversion (auto-detects `/Users/Shared/llama`); auto-launches in tmux session `distill-export` |
+| `scripts/export_student_gguf.sh` | `.gguf` | Wrapper for llama.cpp conversion (auto-detects `/opt/llama`); auto-launches in tmux session `distill-export` |
 | `/Users/Shared/llama/convert_hf_to_gguf.py` | `.gguf` | llama-server, cross-platform inference |
 | `mlx_lm.convert` (built-in) | `mlx_q4/` dir | MLX inference, smallest on Apple Silicon |
 

@@ -48,7 +48,7 @@ python -m distill.distill_minillm \
 # Agent handles this automatically with --export gguf
 python -m distill.run_distillation_agent --open --backend mlx --export gguf
 
-# Or manually (llama.cpp at /Users/Shared/llama):
+# Or manually (llama.cpp at /opt/llama):
 ./scripts/export_student_gguf.sh ./distilled-mlx
 ```
 

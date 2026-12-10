@@ -6,6 +6,7 @@ import logging
 import sys
 from pathlib import Path
 
+from distill.compute.backends.cpp_utils import get_binary
 from distill.infra.config import cfg
 from distill.infra.paths import hf_home, hub_dir_name
 from .subprocess_runner import run_cmd, find_llama_cpp
@@ -123,6 +124,15 @@ def _mlx_weights_to_hf_dir(output_dir: Path) -> Path:
     return hf_dir
 
 
+def _find_binary(name: str) -> str | None:
+    """Path of a llama.cpp binary (searched where the build puts it), or None."""
+    try:
+        return get_binary(name)
+    except FileNotFoundError as exc:
+        LOG.warning("%s", exc)
+        return None
+
+
 def export_gguf(output_dir: Path, project_root: Path, outtype: str) -> None:
     """Export trained model to GGUF using llama.cpp.
 
@@ -161,31 +171,18 @@ def export_gguf(output_dir: Path, project_root: Path, outtype: str) -> None:
     )
     LOG.info("GGUF saved: %s", out_file)
 
-    llama_server_bin = (
-        str(cfg.paths.llama_cpp_root / "llama-server")
-        if cfg.paths.llama_cpp_root is not None
-        else "llama-server"
-    )
+    llama_server_bin = _find_binary("llama-server") or "llama-server"
     server_port = cfg.services.llama_server_port
     if outtype in ("f16", "bf16", "f32"):
-        quantize_bin = (
-            cfg.paths.llama_cpp_root / "llama-quantize"
-            if cfg.paths.llama_cpp_root is not None
-            else None
-        )
-        if quantize_bin is None or not quantize_bin.exists():
-            quantize_bin = llama_cpp / "llama-quantize"
-        if quantize_bin.exists():
+        quantize_bin = _find_binary("llama-quantize")
+        if quantize_bin is not None:
             q4_file = gguf_dir / (output_dir.name + "-Q4_K_M.gguf")
             LOG.info("Running llama-quantize → Q4_K_M: %s", q4_file)
-            run_cmd([str(quantize_bin), str(out_file), str(q4_file), "Q4_K_M"], project_root)
+            run_cmd([quantize_bin, str(out_file), str(q4_file), "Q4_K_M"], project_root)
             LOG.info("Q4_K_M saved: %s (deploy this one)", q4_file)
             LOG.info("Serve with: %s --port %d -m %s", llama_server_bin, server_port, q4_file)
         else:
-            LOG.warning(
-                "llama-quantize not found at %s — skipping Q4_K_M quantization.",
-                quantize_bin,
-            )
+            LOG.warning("llama-quantize not found under %s — skipping Q4_K_M quantization.", llama_cpp)
             LOG.info("Serve with: %s --port %d -m %s", llama_server_bin, server_port, out_file)
     else:
         LOG.info("Serve with: %s --port %d -m %s", llama_server_bin, server_port, out_file)

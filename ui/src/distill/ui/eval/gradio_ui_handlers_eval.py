@@ -189,14 +189,12 @@ def make_load_bench_results_fn():
 
 
 def make_gguf_export_fn():
-    """Return a streaming generator for ``scripts/export_student_gguf.sh``."""
+    """Return a streaming generator for ``distill.compute.export.gguf``."""
 
     def gguf_export_fn(model_dir: str, llama_dir: str):
-        script = Path(_PROJECT_ROOT) / "scripts" / "export_student_gguf.sh"
-        if not script.exists():
-            yield f"\u274c Script not found: {script}"
-            return
-        cmd = ["bash", str(script), model_dir.strip(), llama_dir.strip()]
+        cmd = [sys.executable, "-m", "distill.compute.export.gguf", model_dir.strip()]
+        if llama_dir.strip():
+            cmd += ["--llama_dir", llama_dir.strip()]
         yield from _stream_subprocess(cmd)
 
     return gguf_export_fn
