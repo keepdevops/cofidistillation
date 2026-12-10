@@ -52,6 +52,11 @@ def check_quality_gates(response: str, instruction: str = "") -> tuple[bool, str
     return True, "passed", flags
 
 
+def count_categories(categories: list[str]) -> dict[str, int]:
+    """How many samples fall in each category."""
+    return {cat: categories.count(cat) for cat in set(categories)}
+
+
 def detect_category(instruction: str, response: str = "") -> str:
     """Classify instruction into: math, code, creative, reasoning, qa, other."""
     text = (instruction + " " + response).lower()

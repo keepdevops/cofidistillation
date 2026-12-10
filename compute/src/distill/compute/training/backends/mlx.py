@@ -21,6 +21,7 @@ import numpy as np
 
 from distill.compute.backend_choices import Q_BITS_CHOICES
 from distill.infra.cli_common import add_cache_and_offline, apply_offline_env
+from distill.infra.paths import remove_existing_quant_dir
 from .mlx_lora import resolve_mlx_path as _resolve_mlx_path, check_mlx as _check_mlx
 from .mlx_trainer_state import write_trainer_state as _write_trainer_state
 from .mlx_loss import kd_loss
@@ -210,12 +211,9 @@ def main():  # noqa: C901
     if not args.no_export:
         LOG.info("Quantizing with mlx_lm.convert (q_bits=%d)...", args.q_bits)
         try:
-            import shutil
             from mlx_lm import convert as mlx_convert
             quant_dir = output_dir / f"mlx_q{args.q_bits}"
-            if quant_dir.exists():
-                LOG.info("Removing existing quantized dir: %s", quant_dir)
-                shutil.rmtree(quant_dir)
+            remove_existing_quant_dir(quant_dir)
             mlx_convert(args.student, quantize=True, q_bits=args.q_bits, mlx_path=str(quant_dir))
             LOG.info("Quantized model saved: %s", quant_dir)
         except Exception as e:

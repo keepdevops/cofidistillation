@@ -12,6 +12,12 @@ from distill.infra.config import cfg
 LOG = logging.getLogger(__name__)
 
 
+def add_open_student(cmd: list, args) -> None:
+    """Under ``--open``, point the subprocess at the open student model."""
+    if args.open:
+        cmd += ["--student", cfg.models.open_student]
+
+
 def _build_distill_cmd(
     args,
     output_dir: Path,

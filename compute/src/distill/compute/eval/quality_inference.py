@@ -10,7 +10,7 @@ import torch
 import torch.nn.functional as F
 from transformers import GenerationConfig
 
-from .quality_metrics import JUDGE_PROMPT
+from .quality_metrics import JUDGE_PROMPT, count_categories
 
 logger = logging.getLogger(__name__)
 
@@ -97,7 +97,7 @@ def create_umap_visualization(embeddings, categories, output_path):
             {"x": float(embedding_2d[i, 0]), "y": float(embedding_2d[i, 1]), "category": categories[i]}
             for i in range(len(embedding_2d))
         ],
-        "category_counts": {cat: categories.count(cat) for cat in set(categories)},
+        "category_counts": count_categories(categories),
     }
     with open(output_path, "w") as f:
         json.dump(viz_data, f, indent=2)

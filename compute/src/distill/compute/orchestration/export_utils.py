@@ -9,7 +9,7 @@ from pathlib import Path
 from distill.compute.backends.cpp_utils import get_binary
 from distill.compute.backend_choices import COREML_QUANT_CHOICES
 from distill.infra.config import cfg
-from distill.infra.paths import hf_home, hub_dir_name
+from distill.infra.paths import hf_home, hub_dir_name, remove_existing_quant_dir
 from .subprocess_runner import run_cmd, find_llama_cpp
 from distill.infra.artifacts import DISTILL_CONFIG_FILE, HF_CONFIG_FILE, MLX_WEIGHTS_FILE
 
@@ -208,12 +208,9 @@ def export_coreml(output_dir: Path, project_root: Path, quantize: str | None) ->
 def export_mlx_quant(output_dir: Path, project_root: Path, q_bits: int) -> None:
     """Quantize a HF-format model directory via mlx_lm.convert."""
     try:
-        import shutil
         from mlx_lm import convert as mlx_convert
         quant_dir = output_dir / f"mlx_q{q_bits}"
-        if quant_dir.exists():
-            LOG.info("Removing existing quantized dir: %s", quant_dir)
-            shutil.rmtree(quant_dir)
+        remove_existing_quant_dir(quant_dir)
         LOG.info("MLX quantization → %s", quant_dir)
         mlx_convert(str(output_dir), quantize=True, q_bits=q_bits, q_group_size=64, mlx_path=str(quant_dir))
         LOG.info("MLX quantized model saved: %s", quant_dir)

@@ -2,15 +2,13 @@
 import logging
 
 from distill.data.pipeline import (
-    load_dataset_split,
+    load_validated_dataset,
     format_prompt_full,
     format_multiturn_full,
     pretokenize,
-    validate_dataset_schema,
 )
 from .mlx_memory import memory_safe_precomp_bs
 from .mlx_precompute import precompute_teacher_logits
-from distill.infra.cli_common import datasets_cache_dir
 
 LOG = logging.getLogger(__name__)
 
@@ -22,11 +20,9 @@ def prepare_dataset(args, teacher_model, teacher_tokenizer):
               all_teacher_topk_indices, n_samples, seq_len, K).
     """
     import random as _random
-    ds_cache = datasets_cache_dir(args)
     LOG.info("Loading dataset: %s", args.dataset)
-    train_split = load_dataset_split(args.dataset, args.max_samples, ds_cache, args.offline)
+    train_split = load_validated_dataset(args, args.offline, LOG)
     LOG.info("Train samples: %d", len(train_split))
-    validate_dataset_schema(train_split, args.dataset, logger=LOG)
 
     if args.multi_turn_ratio > 0.0:
         texts = []

@@ -14,7 +14,7 @@ import textwrap
 from pathlib import Path
 from typing import Any
 
-from .hf_generate import generate_greedy
+from .hf_generate import generate_greedy, load_eval_model
 
 logger = logging.getLogger(__name__)
 
@@ -62,18 +62,12 @@ def run_mmlu(
     n_shot: int = 0,
 ) -> dict[str, Any]:
     """Run MMLU evaluation."""
-    from transformers import AutoModelForCausalLM, AutoTokenizer
-    import torch
 
     out = Path(output_dir)
     out.mkdir(parents=True, exist_ok=True)
 
     try:
-        tokenizer = AutoTokenizer.from_pretrained(model_path)
-        model = AutoModelForCausalLM.from_pretrained(
-            model_path, torch_dtype=torch.float16, device_map="auto"
-        )
-        model.eval()
+        tokenizer, model = load_eval_model(model_path)
     except Exception as exc:
         logger.warning("run_mmlu: %s: %s", type(exc).__name__, exc)
         return {"error": str(exc), "accuracy": 0.0, "results": []}
@@ -116,18 +110,12 @@ def run_humaneval(
     fast: bool = True,
 ) -> dict[str, Any]:
     """Run HumanEval code generation benchmark."""
-    from transformers import AutoModelForCausalLM, AutoTokenizer
-    import torch
 
     out = Path(output_dir)
     out.mkdir(parents=True, exist_ok=True)
 
     try:
-        tokenizer = AutoTokenizer.from_pretrained(model_path)
-        model = AutoModelForCausalLM.from_pretrained(
-            model_path, torch_dtype=torch.float16, device_map="auto"
-        )
-        model.eval()
+        tokenizer, model = load_eval_model(model_path)
     except Exception as exc:
         logger.warning("run_humaneval: %s: %s", type(exc).__name__, exc)
         return {"error": str(exc), "pass_at_1": 0.0, "results": []}

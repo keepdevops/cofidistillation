@@ -13,13 +13,15 @@ from pathlib import Path
 
 
 import torch
-from peft import LoraConfig, get_peft_model
+from peft import get_peft_model
 
-from distill.data.pipeline import load_dataset_for_args, split_train_val, format_prompt_only, validate_dataset_schema
+from distill.data.pipeline import load_validated_dataset, split_train_val, format_prompt_only
 from distill.infra.cli_common import add_cache_and_offline, apply_offline_env, model_cache_dir
 from distill.infra.config import cfg
-from distill.compute.lora_targets import LORA_ATTENTION_MODULES
-from .cli_args import add_common_train_args, add_epochs_arg, add_model_args, add_torch_train_args, resolve_open_models
+from distill.compute.lora_targets import attention_lora_config
+from .cli_args import (
+    add_common_train_args, add_epochs_arg, add_model_args, add_pause_callback, add_torch_train_args, resolve_open_models,
+)
 from distill.infra.train_utils import get_device, keep_awake
 from transformers import (
     AutoModelForCausalLM,
@@ -124,14 +126,7 @@ def main():
         local_files_only=offline,
     )
 
-    peft_config = LoraConfig(
-        r=args.lora_r,
-        lora_alpha=args.lora_r * 2,
-        target_modules=LORA_ATTENTION_MODULES,
-        lora_dropout=0.0,
-        bias="none",
-        task_type="CAUSAL_LM",
-    )
+    peft_config = attention_lora_config(args.lora_r)
     student = get_peft_model(student, peft_config)
     student.print_trainable_parameters()
     from transformers import GenerationConfig
@@ -153,8 +148,7 @@ def main():
     else:
         print("torch.compile() not available (requires PyTorch 2.0+)")
 
-    dataset = load_dataset_for_args(args, offline)
-    validate_dataset_schema(dataset, args.dataset, logger=LOG)
+    dataset = load_validated_dataset(args, offline, LOG)
     dataset = dataset.map(
         lambda ex: {"prompt": format_prompt_only(ex)},
         remove_columns=dataset.column_names,
@@ -220,9 +214,7 @@ def main():
     callbacks = []
     from distill.infra.watchdog_callbacks import MetricsCallback
     callbacks.append(MetricsCallback(args.output_dir))
-    if args.watchdog:
-        from distill.infra.watchdog_callbacks import PauseFlagCallback
-        callbacks.append(PauseFlagCallback(args.output_dir))
+    add_pause_callback(callbacks, args)
 
     from distill.infra.early_stopping_callback import EarlyStoppingCallback
     callbacks.append(EarlyStoppingCallback(

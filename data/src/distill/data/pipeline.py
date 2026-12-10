@@ -101,6 +101,13 @@ def load_dataset_for_args(args, offline: bool):
     return load_dataset_split(args.dataset, args.max_samples, datasets_cache_dir(args), offline)
 
 
+def load_validated_dataset(args, offline: bool, logger):
+    """``load_dataset_for_args`` followed by the schema check every trainer runs on its training split."""
+    dataset = load_dataset_for_args(args, offline)
+    validate_dataset_schema(dataset, args.dataset, logger=logger)
+    return dataset
+
+
 def load_dataset_split(dataset_path, max_samples=None, cache_dir=None, offline=False):
     """Load HF dataset train split. Handles local disk, HF hub, and offline/air-gap mode.
 

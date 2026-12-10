@@ -12,6 +12,7 @@ from pathlib import Path
 
 from distill.infra.config import cfg
 
+from .cmd_builder import add_open_student
 from .subprocess_runner import run_cmd
 from distill.infra.artifacts import FILTERED_DATA_DIR, SFT_CHECKPOINT_DIR
 
@@ -117,8 +118,7 @@ def run_eval_step(
         return
     LOG.info("Running perplexity eval...")
     eval_cmd = [sys.executable, "-m", "distill.compute.eval.perplexity", str(output_dir)]
-    if args.open:
-        eval_cmd += ["--student", cfg.models.open_student]
+    add_open_student(eval_cmd, args)
     if args.offline:
         eval_cmd += ["--offline"]
     if args.compare_teacher:
@@ -140,8 +140,7 @@ def run_quality_step(
     """Run diversity + LLM-as-judge quality eval on the winning model."""
     LOG.info("Running quality eval (diversity + judge) on winning model...")
     quality_cmd = [sys.executable, "-m", "distill.compute.eval.quality", str(output_dir)]
-    if args.open:
-        quality_cmd += ["--student", cfg.models.open_student]
+    add_open_student(quality_cmd, args)
     if args.offline:
         quality_cmd += ["--offline"]
     if args.backend == "mlx":
@@ -161,8 +160,7 @@ def run_benchmark_step(
     """Run WikiText-2 perplexity benchmark."""
     LOG.info("Running WikiText-2 benchmark...")
     bench_cmd = [sys.executable, "-m", "distill.compute.eval.benchmarks", str(output_dir)]
-    if args.open:
-        bench_cmd += ["--student", cfg.models.open_student]
+    add_open_student(bench_cmd, args)
     if args.offline:
         bench_cmd += ["--offline"]
     if args.baseline_dir:

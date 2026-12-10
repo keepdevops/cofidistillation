@@ -18,6 +18,7 @@ from .quality_metrics import (
     MAX_RESPONSE_TOKENS,
     TARGET_MIN_TOKENS,
     check_quality_gates,
+    count_categories,
     detect_category,
     diversity_metrics,
     compute_ngram_entropy,
@@ -156,7 +157,7 @@ def run_quality_gate_phase(
     if refusal_rate > 5.0:
         logger.warning("Refusal rate %.1f%% exceeds 5%% threshold!", refusal_rate)
 
-    category_counts = {cat: categories.count(cat) for cat in set(categories)}
+    category_counts = count_categories(categories)
     logger.info("")
     logger.info("Category Distribution:")
     for cat in sorted(category_counts.keys()):

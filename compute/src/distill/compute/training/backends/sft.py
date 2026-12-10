@@ -25,13 +25,15 @@ from pathlib import Path
 
 import torch
 from datasets import Dataset
-from peft import LoraConfig, get_peft_model
+from peft import get_peft_model
 
-from distill.data.pipeline import load_dataset_for_args, format_prompt_only, validate_dataset_schema
+from distill.data.pipeline import load_validated_dataset, format_prompt_only
 from distill.infra.cli_common import add_cache_and_offline, apply_offline_env, model_cache_dir
 from distill.infra.config import cfg
-from distill.compute.lora_targets import LORA_ATTENTION_MODULES
-from .cli_args import add_common_train_args, add_model_args, add_torch_train_args, resolve_open_models
+from distill.compute.lora_targets import attention_lora_config
+from .cli_args import (
+    add_common_train_args, add_model_args, add_pause_callback, add_torch_train_args, resolve_open_models,
+)
 from distill.infra.train_utils import get_device, keep_awake
 from .training_record import write_training_run
 from .sft_dataset import (  # noqa: F401 — re-exported for callers
@@ -97,8 +99,7 @@ def main():
     tokenizer.padding_side = "left"
 
     logger.info("Loading dataset: %s", args.dataset)
-    train_ds = load_dataset_for_args(args, offline)
-    validate_dataset_schema(train_ds, args.dataset, logger=logger)
+    train_ds = load_validated_dataset(args, offline, logger)
     prompts = [format_prompt_only(row) for row in train_ds]
     logger.info("Training prompts: %d", len(prompts))
 
@@ -129,14 +130,7 @@ def main():
         args.student, torch_dtype=torch.bfloat16, device_map="auto",
         cache_dir=cache_dir, local_files_only=offline,
     )
-    peft_cfg = LoraConfig(
-        r=args.lora_r,
-        lora_alpha=args.lora_r * 2,
-        target_modules=LORA_ATTENTION_MODULES,
-        lora_dropout=0.0,
-        bias="none",
-        task_type="CAUSAL_LM",
-    )
+    peft_cfg = attention_lora_config(args.lora_r)
     student = get_peft_model(student, peft_cfg)
     student.print_trainable_parameters()
 
@@ -170,9 +164,7 @@ def main():
     )
 
     callbacks = []
-    if args.watchdog:
-        from distill.infra.watchdog_callbacks import PauseFlagCallback
-        callbacks.append(PauseFlagCallback(str(sft_dir)))
+    add_pause_callback(callbacks, args, str(sft_dir))
 
     trainer = Trainer(
         model=student,

@@ -34,6 +34,7 @@ from ..backends.cpp_utils import find_gguf
 from distill.infra.config import cfg
 
 from .quality_backend import select_backend, load_student_backend
+from .quality_metrics import count_categories
 from .quality_pipeline import run_generation_phase, run_quality_gate_phase, run_embedding_phase
 from .quality_teacher_eval import run_teacher_eval
 from distill.infra.artifacts import QUALITY_METRICS_FILE
@@ -125,7 +126,7 @@ def main():
     n_passed = len(samples)
     n_rejected = n - n_passed
     refusal_rate = rejected["refusal"] / n * 100
-    category_counts = {cat: categories.count(cat) for cat in set(categories)}
+    category_counts = count_categories(categories)
     category_pcts = {cat: count / len(categories) * 100 for cat, count in category_counts.items()}
 
     result = {

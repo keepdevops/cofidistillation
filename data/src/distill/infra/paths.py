@@ -9,12 +9,20 @@ from __future__ import annotations
 
 import logging
 import os
+import shutil
 from functools import lru_cache
 from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
 _ROOT_MARKER = "pixi.toml"
+
+
+def remove_existing_quant_dir(path: Path) -> None:
+    """Delete a previous quantised output folder so the new one starts clean."""
+    if path.exists():
+        logger.info("Removing existing quantized dir: %s", path)
+        shutil.rmtree(path)
 
 
 def package_dir() -> Path:

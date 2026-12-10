@@ -32,6 +32,13 @@ def add_watchdog_arg(p: argparse.ArgumentParser) -> None:
     p.add_argument("--watchdog", action="store_true", help="Enable pause.flag callback for watchdog")
 
 
+def add_pause_callback(callbacks: list, args: argparse.Namespace, output_dir=None) -> None:
+    """Under ``--watchdog``, stop training when the thermal watchdog writes pause.flag in ``output_dir`` (default ``--output_dir``)."""
+    if args.watchdog:
+        from distill.infra.watchdog_callbacks import PauseFlagCallback
+        callbacks.append(PauseFlagCallback(args.output_dir if output_dir is None else output_dir))
+
+
 def add_epochs_arg(p: argparse.ArgumentParser) -> None:
     p.add_argument("--epochs", type=int, default=cfg.training.epochs)
 

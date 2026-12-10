@@ -11,7 +11,7 @@ import logging
 from pathlib import Path
 from typing import Any
 
-from .hf_generate import generate_greedy
+from .hf_generate import generate_greedy, load_eval_model
 
 logger = logging.getLogger(__name__)
 
@@ -78,19 +78,13 @@ def run_mt_bench(
     Returns:
         dict with scores per category, overall average, output_path.
     """
-    from transformers import AutoModelForCausalLM, AutoTokenizer
-    import torch
 
     out = Path(output_dir)
     out.mkdir(parents=True, exist_ok=True)
 
     try:
         logger.info("Loading model for MT-Bench: %s", model_path)
-        tokenizer = AutoTokenizer.from_pretrained(model_path)
-        model = AutoModelForCausalLM.from_pretrained(
-            model_path, torch_dtype=torch.float16, device_map="auto"
-        )
-        model.eval()
+        tokenizer, model = load_eval_model(model_path)
     except Exception as exc:
         logger.error("Model load failed: %s", exc)
         return {"error": str(exc), "scores": {}, "average": 0.0}

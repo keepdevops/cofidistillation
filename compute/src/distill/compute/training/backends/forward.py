@@ -22,7 +22,7 @@ from transformers import (
 from torch.utils.data import Dataset
 from distill.infra.cli_common import model_cache_dir, datasets_cache_dir
 from distill.infra.train_utils import get_device, keep_awake
-from .cli_args import add_watchdog_arg
+from .cli_args import add_pause_callback, add_watchdog_arg
 
 
 def parse_args():
@@ -119,9 +119,7 @@ def main():
     )
 
     callbacks = []
-    if args.watchdog:
-        from distill.infra.watchdog_callbacks import PauseFlagCallback
-        callbacks.append(PauseFlagCallback(args.output_dir))
+    add_pause_callback(callbacks, args)
 
     trainer = DistillationTrainer(
         teacher_model=teacher,
