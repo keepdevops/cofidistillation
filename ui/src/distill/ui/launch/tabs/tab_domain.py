@@ -1,6 +1,8 @@
 """Domain Synthesis tab widget layout."""
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 import gradio as gr
 
 from distill.infra.paths import project_dir
@@ -12,6 +14,98 @@ PROJECT_DIR = project_dir()
 def _domain_out(name: str) -> str:
     """Default output folder for a domain's synthesized data."""
     return str(PROJECT_DIR / "domain_data" / name)
+
+
+@dataclass(frozen=True)
+class _Domain:
+    """One built-in domain panel: the text and the two slider defaults are all that differ."""
+    prefix: str      # widget-name prefix the wiring looks up ({prefix}_n, _target, _outdir, _btn)
+    key: str         # domain id; also the output sub-folder
+    title: str
+    blurb: str
+    button: str
+    n: int
+    target: int
+    n_info: str | None = None
+
+
+_DOMAIN_PANELS = [
+    _Domain(
+        prefix='med',
+        key='medical',
+        title='🏥  Medical',
+        blurb='Generates clinical education Q&A: symptoms, diagnosis reasoning, pharmacology, pathophysiology, anatomy, public health, and medical ethics. **Filter:** responses ≥40 words, distinct-2 ≥0.30. Output tagged `domain=medical` for easy mixing with other datasets.',
+        button='Generate Medical Dataset',
+        n=3000,
+        target=1500,
+        n_info=None,
+    ),
+    _Domain(
+        prefix='math',
+        key='math',
+        title='📐  Mathematics',
+        blurb='Generates math problem-solution pairs: calculus, linear algebra, statistics, discrete math, number theory, and competition math. **Filter:** response must contain at least one number/equation, distinct-2 ≥0.25.',
+        button='Generate Math Dataset',
+        n=3000,
+        target=1500,
+        n_info=None,
+    ),
+    _Domain(
+        prefix='legal',
+        key='legal',
+        title='⚖️  Legal / Law',
+        blurb='Generates legal education Q&A: contracts, torts, constitutional law, criminal law, property, corporate, IP, civil procedure, and legal reasoning. **Filter:** responses ≥50 words (legal explanations are inherently longer), distinct-2 ≥0.30. All outputs include an educational disclaimer.',
+        button='Generate Legal Dataset',
+        n=3000,
+        target=1500,
+        n_info=None,
+    ),
+    _Domain(
+        prefix='tax',
+        key='tax',
+        title='🧾  Tax / IRS',
+        blurb='Generates U.S. tax education Q&A: individual filing, business taxes, capital gains, retirement accounts, self-employment, SALT, estate/gift tax, and audits. **Filter:** responses ≥40 words, must contain numbers (tax rules involve figures), distinct-2 ≥0.28.',
+        button='Generate Tax Dataset',
+        n=3000,
+        target=1500,
+        n_info=None,
+    ),
+    _Domain(
+        prefix='code',
+        key='coding',
+        title='💻  Coding / Programming',
+        blurb='Generates programming Q&A with working code: Python, JavaScript, C/C++, Rust, Go, SQL, shell scripting, algorithms, ML engineering, DevOps, and API design. **Filter:** response must contain at least one code fence (``` block or inline `code`), distinct-2 ≥0.20 (code is naturally repetitive).',
+        button='Generate Coding Dataset',
+        n=4000,
+        target=2000,
+        n_info='Generate more — code filter is stricter (~30-40% pass rate)',
+    ),
+    _Domain(
+        prefix='fin',
+        key='finance',
+        title='💰  Finance / Investing',
+        blurb='Generates finance education Q&A: personal finance, investing, corporate finance, derivatives, fixed income, macroeconomics, risk management, and financial modeling. **Filter:** responses ≥30 words, must contain numbers (finance involves figures), distinct-2 ≥0.28.',
+        button='Generate Finance Dataset',
+        n=3000,
+        target=1500,
+        n_info=None,
+    ),
+]
+
+
+def _domain_panel(spec: _Domain) -> dict:
+    """Build one domain accordion and return its widgets under the names the wiring expects."""
+    with gr.Accordion(spec.title, open=False):
+        gr.Markdown(spec.blurb)
+        with gr.Row():
+            n = gr.Slider(500, 20000, value=spec.n, step=500,
+                          label="Pairs to generate (before filter)", info=spec.n_info)
+            target = gr.Slider(200, 10000, value=spec.target, step=200,
+                               label="Target keep after filter")
+            outdir = gr.Textbox(value=_domain_out(spec.key), label="Output directory", scale=3)
+        btn = gr.Button(spec.button, variant="primary")
+    return {f"{spec.prefix}_n": n, f"{spec.prefix}_target": target,
+            f"{spec.prefix}_outdir": outdir, f"{spec.prefix}_btn": btn}
 
 
 def build_tab_domain(teachers):
@@ -60,113 +154,10 @@ def build_tab_domain(teachers):
 
         gr.Markdown("---")
 
-        with gr.Accordion("🏥  Medical", open=False):
-            gr.Markdown(
-                "Generates clinical education Q&A: symptoms, diagnosis reasoning, pharmacology, "
-                "pathophysiology, anatomy, public health, and medical ethics. "
-                "**Filter:** responses ≥40 words, distinct-2 ≥0.30. "
-                "Output tagged `domain=medical` for easy mixing with other datasets."
-            )
-            with gr.Row():
-                med_n      = gr.Slider(500, 20000, value=3000, step=500,
-                                       label="Pairs to generate (before filter)")
-                med_target = gr.Slider(200, 10000, value=1500, step=200,
-                                       label="Target keep after filter")
-                med_outdir = gr.Textbox(
-                    value=_domain_out("medical"),
-                    label="Output directory", scale=3,
-                )
-            med_btn = gr.Button("Generate Medical Dataset", variant="primary")
+        widgets: dict = {}
+        for spec in _DOMAIN_PANELS:
+            widgets.update(_domain_panel(spec))
 
-        with gr.Accordion("📐  Mathematics", open=False):
-            gr.Markdown(
-                "Generates math problem-solution pairs: calculus, linear algebra, statistics, "
-                "discrete math, number theory, and competition math. "
-                "**Filter:** response must contain at least one number/equation, distinct-2 ≥0.25."
-            )
-            with gr.Row():
-                math_n      = gr.Slider(500, 20000, value=3000, step=500,
-                                        label="Pairs to generate (before filter)")
-                math_target = gr.Slider(200, 10000, value=1500, step=200,
-                                        label="Target keep after filter")
-                math_outdir = gr.Textbox(
-                    value=_domain_out("math"),
-                    label="Output directory", scale=3,
-                )
-            math_btn = gr.Button("Generate Math Dataset", variant="primary")
-
-        with gr.Accordion("⚖️  Legal / Law", open=False):
-            gr.Markdown(
-                "Generates legal education Q&A: contracts, torts, constitutional law, criminal law, "
-                "property, corporate, IP, civil procedure, and legal reasoning. "
-                "**Filter:** responses ≥50 words (legal explanations are inherently longer), distinct-2 ≥0.30. "
-                "All outputs include an educational disclaimer."
-            )
-            with gr.Row():
-                legal_n      = gr.Slider(500, 20000, value=3000, step=500,
-                                         label="Pairs to generate (before filter)")
-                legal_target = gr.Slider(200, 10000, value=1500, step=200,
-                                         label="Target keep after filter")
-                legal_outdir = gr.Textbox(
-                    value=_domain_out("legal"),
-                    label="Output directory", scale=3,
-                )
-            legal_btn = gr.Button("Generate Legal Dataset", variant="primary")
-
-        with gr.Accordion("🧾  Tax / IRS", open=False):
-            gr.Markdown(
-                "Generates U.S. tax education Q&A: individual filing, business taxes, capital gains, "
-                "retirement accounts, self-employment, SALT, estate/gift tax, and audits. "
-                "**Filter:** responses ≥40 words, must contain numbers (tax rules involve figures), "
-                "distinct-2 ≥0.28."
-            )
-            with gr.Row():
-                tax_n      = gr.Slider(500, 20000, value=3000, step=500,
-                                       label="Pairs to generate (before filter)")
-                tax_target = gr.Slider(200, 10000, value=1500, step=200,
-                                       label="Target keep after filter")
-                tax_outdir = gr.Textbox(
-                    value=_domain_out("tax"),
-                    label="Output directory", scale=3,
-                )
-            tax_btn = gr.Button("Generate Tax Dataset", variant="primary")
-
-        with gr.Accordion("💻  Coding / Programming", open=False):
-            gr.Markdown(
-                "Generates programming Q&A with working code: Python, JavaScript, C/C++, Rust, Go, "
-                "SQL, shell scripting, algorithms, ML engineering, DevOps, and API design. "
-                "**Filter:** response must contain at least one code fence (``` block or inline `code`), "
-                "distinct-2 ≥0.20 (code is naturally repetitive)."
-            )
-            with gr.Row():
-                code_n      = gr.Slider(500, 20000, value=4000, step=500,
-                                        label="Pairs to generate (before filter)",
-                                        info="Generate more — code filter is stricter (~30-40% pass rate)")
-                code_target = gr.Slider(200, 10000, value=2000, step=200,
-                                        label="Target keep after filter")
-                code_outdir = gr.Textbox(
-                    value=_domain_out("coding"),
-                    label="Output directory", scale=3,
-                )
-            code_btn = gr.Button("Generate Coding Dataset", variant="primary")
-
-        with gr.Accordion("💰  Finance / Investing", open=False):
-            gr.Markdown(
-                "Generates finance education Q&A: personal finance, investing, corporate finance, "
-                "derivatives, fixed income, macroeconomics, risk management, and financial modeling. "
-                "**Filter:** responses ≥30 words, must contain numbers (finance involves figures), "
-                "distinct-2 ≥0.28."
-            )
-            with gr.Row():
-                fin_n      = gr.Slider(500, 20000, value=3000, step=500,
-                                       label="Pairs to generate (before filter)")
-                fin_target = gr.Slider(200, 10000, value=1500, step=200,
-                                       label="Target keep after filter")
-                fin_outdir = gr.Textbox(
-                    value=_domain_out("finance"),
-                    label="Output directory", scale=3,
-                )
-            fin_btn = gr.Button("Generate Finance Dataset", variant="primary")
 
         with gr.Accordion("✏️  Custom Domain Builder", open=False):
             gr.Markdown(
@@ -242,30 +233,7 @@ def build_tab_domain(teachers):
         "dom_batch": dom_batch,
         "dom_status": dom_status,
         "domain_progress": domain_progress,
-        "med_n": med_n,
-        "med_target": med_target,
-        "med_outdir": med_outdir,
-        "med_btn": med_btn,
-        "math_n": math_n,
-        "math_target": math_target,
-        "math_outdir": math_outdir,
-        "math_btn": math_btn,
-        "legal_n": legal_n,
-        "legal_target": legal_target,
-        "legal_outdir": legal_outdir,
-        "legal_btn": legal_btn,
-        "tax_n": tax_n,
-        "tax_target": tax_target,
-        "tax_outdir": tax_outdir,
-        "tax_btn": tax_btn,
-        "code_n": code_n,
-        "code_target": code_target,
-        "code_outdir": code_outdir,
-        "code_btn": code_btn,
-        "fin_n": fin_n,
-        "fin_target": fin_target,
-        "fin_outdir": fin_outdir,
-        "fin_btn": fin_btn,
+        **widgets,
         "custom_id": custom_id,
         "custom_label": custom_label,
         "custom_desc": custom_desc,

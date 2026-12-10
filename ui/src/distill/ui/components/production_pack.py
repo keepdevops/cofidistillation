@@ -133,7 +133,7 @@ class ProductionPack:
         with gr.Row():
             model_path = gr.Textbox(
                 label="Model Checkpoint Path",
-                placeholder="/Users/Shared/llama/models/my-distilled-model",
+                placeholder="/opt/llama/models/my-distilled-model",
                 scale=3,
             )
             scan_btn = gr.Button("🔍 Scan", variant="secondary", scale=0)

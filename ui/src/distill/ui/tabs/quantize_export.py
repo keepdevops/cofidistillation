@@ -8,8 +8,10 @@ from __future__ import annotations
 import logging
 
 import gradio as gr
+from pathlib import Path
+from distill.infra.config import cfg
 
-from distill.ui.tabs.swarm_utils import detect_artifacts_summary, EXPORT_FORMATS
+from distill.ui.tabs.swarm_utils import DEFAULT_EXPORT_FORMATS, detect_artifacts_summary, EXPORT_FORMATS
 
 logger = logging.getLogger(__name__)
 
@@ -45,7 +47,7 @@ def build_tab() -> None:
     gr.Markdown("### 2. Export Formats")
     format_cb = gr.CheckboxGroup(
         choices=EXPORT_FORMATS,
-        value=["GGUF (llama.cpp)", "MLX", "Safetensors + HF Hub"],
+        value=DEFAULT_EXPORT_FORMATS,
         label="Target Formats",
     )
     _render_format_compatibility_table()
@@ -57,7 +59,7 @@ def build_tab() -> None:
             value="q4_k_m", label="Method",
         )
         output_dir = gr.Textbox(label="Output Directory",
-                                value="/Users/Shared/llama/models/exports")
+                                value=str((cfg.paths.llama_models_dir or Path(".")) / "exports"))
 
     with gr.Accordion("HF Hub Push (Safetensors only)", open=False):
         hub_repo = gr.Textbox(label="Repo ID", placeholder="keepdevops/my-distilled-model")

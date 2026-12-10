@@ -36,6 +36,7 @@ import os
 import sys
 from pathlib import Path
 
+from distill.infra.config import cfg
 from distill.infra.paths import project_dir
 
 logging.basicConfig(
@@ -47,7 +48,7 @@ LOG = logging.getLogger(__name__)
 
 PROJECT_DIR = project_dir()
 
-GGUF_MODEL_DIR = Path("/Users/Shared/llama/models")
+GGUF_MODEL_DIR = cfg.paths.llama_models_dir
 
 from distill.data.expert_domains import DOMAIN_SYSTEM_PROMPTS, DEFAULT_SYSTEM_PROMPT  # noqa: E402
 from distill.data.expert_cmds import (  # noqa: F401 — re-exported for callers

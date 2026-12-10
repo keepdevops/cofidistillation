@@ -6,6 +6,7 @@ Provides GGUF (via llama.cpp) and CoreML (.mlpackage) export controls.
 from __future__ import annotations
 
 import gradio as gr
+from distill.infra.config import cfg
 
 
 def build_export_tab(path: str) -> dict:
@@ -37,7 +38,7 @@ def build_export_tab(path: str) -> dict:
         )
         gguf_llama_dir = gr.Textbox(
             label="llama.cpp directory",
-            value="/Users/Shared/llama",
+            value=str(cfg.paths.llama_cpp_root or ""),
             placeholder="/path/to/llama.cpp",
         )
         gguf_run_btn = gr.Button(

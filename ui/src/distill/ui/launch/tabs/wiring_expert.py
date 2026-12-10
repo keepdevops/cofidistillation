@@ -9,6 +9,7 @@ from pathlib import Path
 import gradio as gr
 
 from ..runner import _build_cmd, _ep_start_proc, stop_run
+from ..discovery import discover_gguf_teachers
 from distill.infra.paths import project_dir
 
 logger = logging.getLogger(__name__)
@@ -88,8 +89,7 @@ def _ep_load_system_prompt(domain: str):
 
 def _ep_teacher_refresh():
     try:
-        choices = sorted(str(p) for p in Path("/Users/Shared/llama/models").glob("*.gguf")) \
-            if Path("/Users/Shared/llama/models").exists() else []
+        choices = discover_gguf_teachers()
     except Exception as exc:
         logger.error("_ep_teacher_refresh error: %s", exc)
         choices = []

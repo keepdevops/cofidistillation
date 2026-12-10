@@ -4,6 +4,7 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
+from distill.infra.config import cfg
 from distill.config.presets import KNOWN_DATASETS, KNOWN_STUDENTS, KNOWN_TEACHERS
 from distill.infra.paths import hf_home, project_dir, scripts_dir
 from distill.ui.hf_cache import is_hf_model_dir, scan_hf_hub_cache
@@ -55,6 +56,14 @@ def _scan_local_checkpoints(search_root: Path, _max_depth: int = 5) -> list[str]
     except (PermissionError, OSError) as exc:
         logger.warning("_scan_local_checkpoints: %s: %s", type(exc).__name__, exc)
     return results
+
+
+def discover_gguf_teachers() -> list[str]:
+    """GGUF files in the llama models folder (cfg.paths.llama_models_dir), for the expert teacher list."""
+    models = cfg.paths.llama_models_dir
+    if models is None or not models.exists():
+        return []
+    return sorted(str(p) for p in models.glob("*.gguf"))
 
 
 def discover_teachers() -> list[str]:

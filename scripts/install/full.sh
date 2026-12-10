@@ -43,7 +43,7 @@ _install_brew_tools() {
     ok "mactop: already installed"
   fi
 
-  if [[ ! -d "/Users/Shared/llama" ]]; then
+  if [[ ! -d "/opt/llama" ]]; then
     if brew list llama.cpp &>/dev/null 2>&1; then
       ok "llama.cpp: already installed via brew"
     else
@@ -51,7 +51,7 @@ _install_brew_tools() {
       brew install llama.cpp && ok "llama.cpp installed" || warn "llama.cpp install failed (non-fatal)"
     fi
   else
-    ok "llama.cpp: found at /Users/Shared/llama"
+    ok "llama.cpp: found at /opt/llama"
   fi
 }
 

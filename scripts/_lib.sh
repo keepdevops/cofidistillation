@@ -4,7 +4,7 @@
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
-DEFAULT_LLAMA_ROOT="/Users/Shared/llama"
+DEFAULT_LLAMA_ROOT="/opt/llama"
 
 # distill_session [suffix] — tmux session name. DISTILL_TMUX_SESSION wins over
 # DISTILL_TMUX_PREFIX; every script (start/stop/services/run/gradio) goes through here.

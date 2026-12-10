@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
+from distill.infra.config import cfg
 from typing import Any
 
 logger = logging.getLogger(__name__)
@@ -23,8 +24,11 @@ EXPORT_FORMATS = [
     "ONNX",
 ]
 
+# Formats ticked when an export tab opens.
+DEFAULT_EXPORT_FORMATS = ["GGUF (llama.cpp)", "MLX", "Safetensors + HF Hub"]
+
 _SCAN_ROOTS = [
-    Path("/Users/Shared/llama/models"),
+    *([cfg.paths.llama_models_dir] if cfg.paths.llama_models_dir else []),
     Path.home() / "distilled",
     Path.home() / "distill" / "outputs",
     Path.cwd() / "outputs",

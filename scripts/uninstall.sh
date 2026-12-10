@@ -11,8 +11,8 @@
 #   ./scripts/uninstall.sh --model-dirs   # also remove shared model directories (destructive)
 #
 # Config:
-#   --model-path PATH    override MODEL_PATH  (default: /Users/Shared/llama/models)
-#   --llama-root PATH    override LLAMA_CPP_ROOT (default: /Users/Shared/llama)
+#   --model-path PATH    override MODEL_PATH  (default: /opt/llama/models)
+#   --llama-root PATH    override LLAMA_CPP_ROOT (default: /opt/llama)
 
 set -euo pipefail
 
@@ -24,7 +24,7 @@ DO_THERMAL=false; DO_ZSHRC=false; DO_PIXI=false
 DO_BREW=false; DO_MODEL_DIRS=false
 EXPLICIT=false; NONINTERACTIVE=false
 
-MODEL_PATH="${MODEL_PATH:-/Users/Shared/llama/models}"
+MODEL_PATH="${MODEL_PATH:-/opt/llama/models}"
 LLAMA_CPP_ROOT="${LLAMA_CPP_ROOT:-$DEFAULT_LLAMA_ROOT}"
 
 while [[ $# -gt 0 ]]; do

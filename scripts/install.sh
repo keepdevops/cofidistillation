@@ -10,8 +10,8 @@
 #   ./scripts/install.sh --full                       # full install, skip wizard
 #
 # Config flags (usable with any mode):
-#   --model-path PATH    override MODEL_PATH  (default: /Users/Shared/llama/models)
-#   --llama-root PATH    override LLAMA_CPP_ROOT (default: /Users/Shared/llama)
+#   --model-path PATH    override MODEL_PATH  (default: /opt/llama/models)
+#   --llama-root PATH    override LLAMA_CPP_ROOT (default: /opt/llama)
 #   --threshold N        thermal pause threshold °C  (default: 85)
 #   --interval N         thermal poll interval sec   (default: 30)
 
@@ -24,7 +24,7 @@ set -euo pipefail
 DO_FULL=false; DO_SHARED=false; DO_THERMAL=false; DO_VLLM=false
 EXPLICIT=false; NONINTERACTIVE=false
 
-MODEL_PATH="${MODEL_PATH:-/Users/Shared/llama/models}"
+MODEL_PATH="${MODEL_PATH:-/opt/llama/models}"
 LLAMA_CPP_ROOT="${LLAMA_CPP_ROOT:-$DEFAULT_LLAMA_ROOT}"
 THRESHOLD=85; INTERVAL=30
 

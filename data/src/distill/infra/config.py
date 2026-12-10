@@ -57,6 +57,7 @@ def _resolve_llama_root() -> Path | None:
             return p
         LOG.warning("LLAMA_CPP_ROOT=%s does not exist", env)
     candidates = [
+        Path("/opt/llama"),
         Path("/Users/Shared/llama"),
         Path.home() / "llama.cpp",
         Path.cwd() / "llama.cpp",

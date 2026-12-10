@@ -10,8 +10,10 @@ import logging
 from pathlib import Path
 
 import gradio as gr
+from distill.infra.config import cfg
 
 from distill.ui.tabs.swarm_utils import (
+    DEFAULT_EXPORT_FORMATS,
     detect_artifacts_summary,
     generate_swarm_config,
     EXPORT_FORMATS,
@@ -36,7 +38,7 @@ def build_tab() -> None:
     with gr.Row():
         format_cb = gr.CheckboxGroup(
             choices=EXPORT_FORMATS,
-            value=["GGUF (llama.cpp)", "MLX", "Safetensors + HF Hub"],
+            value=DEFAULT_EXPORT_FORMATS,
             label="Target Formats",
         )
 
@@ -58,7 +60,7 @@ def build_tab() -> None:
         )
         output_dir = gr.Textbox(
             label="Output Directory",
-            value="/Users/Shared/llama/models",
+            value=str(cfg.paths.llama_models_dir or ""),
         )
 
     gr.Markdown("### 4. Generate & Download")

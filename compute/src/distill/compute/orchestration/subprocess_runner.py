@@ -8,6 +8,8 @@ import re
 import subprocess
 from pathlib import Path
 
+from distill.infra.config import cfg
+
 LOG = logging.getLogger(__name__)
 
 _STEP_RE    = re.compile(r"(?<!\w)step=(\d+)")
@@ -96,8 +98,9 @@ def run_cmd(cmd: list[str], cwd: Path, env: dict | None = None,
 
 def find_llama_cpp(project_root: Path) -> Path | None:
     """Locate the llama.cpp directory relative to the project root."""
+    root = cfg.paths.llama_cpp_root
     candidates = [
-        Path("/Users/Shared/llama"),
+        *([root, root / "llama.cpp"] if root else []),
         project_root / "llama.cpp",
         project_root.parent / "llama.cpp",
     ]

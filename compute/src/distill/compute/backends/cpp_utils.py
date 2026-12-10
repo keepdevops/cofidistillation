@@ -45,7 +45,7 @@ def _llama_bin_candidates() -> list[Path]:
         raise FileNotFoundError(
             "llama.cpp root directory not found. "
             "Set the LLAMA_CPP_ROOT environment variable to the directory "
-            "containing your llama.cpp binaries (e.g. /Users/Shared/llama)."
+            "containing your llama.cpp binaries (e.g. /opt/llama)."
         )
     return [
         root,

@@ -8,6 +8,7 @@ from pathlib import Path
 from distill.infra.paths import project_dir
 from distill.config.presets import KNOWN_STUDENTS
 from distill.infra.config import cfg
+from ..discovery import discover_gguf_teachers
 
 PROJECT_DIR = project_dir()
 
@@ -103,9 +104,7 @@ def build_tab_expert(students):
             ep_remap_btn = gr.Button("Remap & Save Dataset", variant="primary")
 
         with gr.Accordion("Step 2 — GGUF Teacher", open=False):
-            _gguf_choices = sorted(
-                [str(p) for p in Path("/Users/Shared/llama/models").glob("*.gguf")]
-            ) if Path("/Users/Shared/llama/models").exists() else []
+            _gguf_choices = discover_gguf_teachers()
             with gr.Row():
                 ep_teacher = gr.Dropdown(
                     choices=_gguf_choices,
