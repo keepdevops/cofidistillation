@@ -24,6 +24,7 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
+from distill.infra.config import cfg  # noqa: E402
 from .thermal_agent_class import ThermalAgent  # noqa: E402
 
 
@@ -59,7 +60,7 @@ def daemonize():
     os.dup2(se.fileno(), sys.stderr.fileno())
 
 
-def main():
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Autonomous thermal control agent for Apple Silicon",
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -79,15 +80,15 @@ Metrics:
     )
     parser.add_argument("--watch", nargs="+", required=True,
                         help="Output directories to monitor (can specify multiple)")
-    parser.add_argument("--threshold", type=float, default=85.0,
-                        help="Temperature threshold in °C (default: 85°C)")
+    parser.add_argument("--threshold", type=float, default=cfg.thermal.threshold_celsius,
+                        help="Temperature threshold in °C (default: cfg.thermal, 85°C)")
     parser.add_argument("--metric",
                         choices=["soc_temp_c", "cpu_temp_c", "gpu_temp_c", "total_power_w"],
                         default="soc_temp_c", help="Metric to monitor (default: soc_temp_c)")
     parser.add_argument("--hysteresis", type=float, default=5.0,
                         help="Temperature delta for auto-resume (default: 5°C)")
-    parser.add_argument("--interval", type=int, default=30,
-                        help="Poll interval in seconds (default: 30)")
+    parser.add_argument("--interval", type=int, default=cfg.thermal.interval_seconds,
+                        help="Poll interval in seconds (default: cfg.thermal, 30)")
     parser.add_argument("--log", type=str, default=None,
                         help="Log file for thermal events (JSONL format)")
     parser.add_argument("--daemon", action="store_true",
@@ -97,6 +98,11 @@ Metrics:
     parser.add_argument("--show-popup", action="store_true",
                         help="Show fan control GUI popup when temperature exceeds threshold")
 
+    return parser
+
+
+def main():
+    parser = build_parser()
     args = parser.parse_args()
 
     if args.threshold <= 0:

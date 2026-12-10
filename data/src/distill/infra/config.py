@@ -152,6 +152,8 @@ class TrainingConfig:
     sft_learning_rate: float = 5e-5
     sft_max_new_tokens: int = 256
     ce_alpha: float = 0.1               # MLX: CE weight in the mixed KD+CE loss
+    seed: int = 42
+    sft_max_length: int = 384
     q_bits: int = 4                     # MLX / Unsloth quantization bits
     eval_steps: int = 20                # PyTorch (MiniLLM): evaluate every N steps
     eval_steps_mlx: int = 50            # MLX / Unsloth
@@ -176,6 +178,8 @@ class EvalConfig:
     max_new_tokens: int = 256           # quality eval generation length
     max_val_samples: int = 200          # perplexity eval validation set
     regression_threshold_pct: float = 15.0  # benchmarks: flag a perplexity regression above this
+    val_size: float = 0.02              # held-out fraction; training and every eval must use the same
+    val_split_seed: int = 42
 
 
 @dataclass

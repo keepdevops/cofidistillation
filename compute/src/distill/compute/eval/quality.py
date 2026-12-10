@@ -23,7 +23,7 @@ from pathlib import Path
 
 import torch
 
-from distill.data.pipeline import load_dataset_split, format_prompt_only
+from distill.data.pipeline import load_dataset_split, split_train_val, format_prompt_only
 from .eval_provenance import backend_name
 from distill.infra.cli_common import (
     add_cache_and_offline, apply_offline_env, datasets_cache_dir, model_cache_dir,
@@ -50,7 +50,7 @@ def parse_args():
                    help="Teacher model for LLM-as-judge and perplexity scoring")
     p.add_argument("--dataset", type=str, default=cfg.models.default_dataset)
     p.add_argument("--max_samples", type=int, default=cfg.training.max_samples)
-    p.add_argument("--val_size", type=float, default=0.02)
+    p.add_argument("--val_size", type=float, default=cfg.eval.val_size)
     p.add_argument("--n_samples", type=int, default=cfg.eval.n_samples,
                    help="Number of samples to generate responses for (default: 100)")
     p.add_argument("--max_new_tokens", type=int, default=cfg.eval.max_new_tokens)
@@ -93,7 +93,7 @@ def main():
         },
         remove_columns=dataset.column_names,
     )
-    split = dataset.train_test_split(test_size=args.val_size, seed=42)
+    split = split_train_val(dataset, args.val_size)
     val_ds = split["test"]
 
     n = min(args.n_samples, len(val_ds))
@@ -137,7 +137,7 @@ def main():
             "backend": backend_name(use_gguf, use_mlx),
             "dataset": args.dataset,
             "n_samples_requested": args.n_samples,
-            "val_split_seed": 42,
+            "val_split_seed": cfg.eval.val_split_seed,
             "val_size": args.val_size,
             "max_new_tokens": args.max_new_tokens,
             "temperature": args.temperature,

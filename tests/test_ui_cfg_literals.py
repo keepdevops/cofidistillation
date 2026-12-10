@@ -40,6 +40,7 @@ MANAGED = {
     "seed examples per prompt": "cfg.datagen.synth_seed_examples",
     "instruction temp": "cfg.datagen.magpie_inst_temp",
     "response temp": "cfg.datagen.magpie_resp_temp",
+    "max sequence length": "cfg.training.sft_max_length",
 }
 
 # (file, label) -> why this control has its own default

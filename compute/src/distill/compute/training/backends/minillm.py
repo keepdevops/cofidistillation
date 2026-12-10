@@ -15,7 +15,7 @@ from pathlib import Path
 import torch
 from peft import LoraConfig, get_peft_model
 
-from distill.data.pipeline import load_dataset_split, format_prompt_only, validate_dataset_schema
+from distill.data.pipeline import load_dataset_split, split_train_val, format_prompt_only, validate_dataset_schema
 from distill.infra.cli_common import add_cache_and_offline, apply_offline_env, datasets_cache_dir, model_cache_dir
 from distill.infra.config import cfg
 from .cli_args import add_model_args, resolve_open_models
@@ -64,10 +64,10 @@ def parse_args():
                         "a run with beta=0 doubled WikiText-2 perplexity and halved distinct-1")
     p.add_argument("--save_steps", type=int, default=20,
                    help="Save a checkpoint every N steps (default: 20) so quality can be evaluated mid-run")
-    p.add_argument("--eval_split", type=float, default=0.02, help="Eval dataset size as fraction of train (default: 0.02 = 2%%)")
+    p.add_argument("--eval_split", type=float, default=cfg.eval.val_size, help="Eval dataset size as fraction of train (default: 0.02 = 2%%)")
     add_cache_and_offline(p)
     p.add_argument("--watchdog", action="store_true", help="Enable pause.flag callback for watchdog")
-    p.add_argument("--seed", type=int, default=42, help="Random seed for reproducibility (default: 42)")
+    p.add_argument("--seed", type=int, default=cfg.training.seed, help="Random seed for reproducibility (default: 42)")
     return p.parse_args()
 
 
@@ -164,7 +164,7 @@ def main():
         lambda ex: {"prompt": format_prompt_only(ex)},
         remove_columns=dataset.column_names,
     )
-    dataset = dataset.train_test_split(test_size=args.eval_split, seed=42)
+    dataset = split_train_val(dataset, args.eval_split)
 
     try:
         from trl import MiniLLMTrainer, MiniLLMConfig

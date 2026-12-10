@@ -60,14 +60,14 @@ def parse_args():
     p.add_argument("--max_new_tokens", type=int, default=cfg.training.sft_max_new_tokens,
                    help="Max tokens teacher generates per prompt (default: 256; 128 truncated most "
                         "answers mid-sentence)")
-    p.add_argument("--max_length", type=int, default=384,
+    p.add_argument("--max_length", type=int, default=cfg.training.sft_max_length,
                    help="Max token length for training sequences")
     p.add_argument("--learning_rate", type=float, default=cfg.training.sft_learning_rate,
                    help="Learning rate (default: 5e-5; 2e-4 doubled WikiText-2 perplexity)")
     add_cache_and_offline(p)
     p.add_argument("--watchdog", action="store_true",
                    help="Enable pause.flag callback for watchdog")
-    p.add_argument("--seed", type=int, default=42, help="Random seed for reproducibility (default: 42)")
+    p.add_argument("--seed", type=int, default=cfg.training.seed, help="Random seed for reproducibility (default: 42)")
     return p.parse_args()
 
 

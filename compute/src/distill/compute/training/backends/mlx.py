@@ -53,7 +53,7 @@ def parse_args():
     add_cache_and_offline(p)
     p.add_argument("--watchdog", action="store_true", help="Enable pause.flag monitoring")
     p.add_argument("--no_export", action="store_true", help="Skip MLX quantization export")
-    p.add_argument("--seed", type=int, default=42, help="Random seed (default: 42)")
+    p.add_argument("--seed", type=int, default=cfg.training.seed, help="Random seed (default: 42)")
     p.add_argument("--topk_logits", type=int, default=cfg.training.topk_logits,
                    help="Top-K teacher logits kept per token (default: 50, >99%% probability mass)")
     p.add_argument("--grad_acc", type=int, default=cfg.training.grad_accumulation,

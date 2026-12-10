@@ -54,12 +54,12 @@ def parse_args():
                    help="Student load quantization (4-bit or 8-bit via Unsloth)")
     p.add_argument("--offline", action="store_true", help="Air-gapped: local cache only")
     p.add_argument("--watchdog", action="store_true", help="Enable pause.flag monitoring")
-    p.add_argument("--seed", type=int, default=42, help="Random seed for reproducibility (default: 42)")
+    p.add_argument("--seed", type=int, default=cfg.training.seed, help="Random seed for reproducibility (default: 42)")
     p.add_argument("--topk_logits", type=int, default=cfg.training.topk_logits,
                    help="Top-K teacher logits for distillation (default: 50). ~300 MB vs 311 GB full vocab.")
-    p.add_argument("--grad_acc", type=int, default=4,
+    p.add_argument("--grad_acc", type=int, default=cfg.training.grad_accumulation,
                    help="Gradient accumulation steps (default: 4, effective batch = batch_size × grad_acc)")
-    p.add_argument("--ce_alpha", type=float, default=0.1,
+    p.add_argument("--ce_alpha", type=float, default=cfg.training.ce_alpha,
                    help="CE loss weight mixed with KD loss (default: 0.1). 0=pure KD, 1=pure CE.")
     return p.parse_args()
 

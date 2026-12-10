@@ -16,7 +16,7 @@ import math
 from pathlib import Path
 
 from distill.infra.cli_common import add_cache_and_offline, apply_offline_env, datasets_cache_dir, model_cache_dir
-from distill.data.pipeline import load_dataset_split, format_prompt_full
+from distill.data.pipeline import load_dataset_split, split_train_val, format_prompt_full
 from ..backends.cpp_utils import find_gguf
 from distill.infra.config import cfg
 from .perplexity_utils import (  # noqa: F401 — re-exported for callers
@@ -39,7 +39,7 @@ def parse_args():
                    help="Base model id (for tokenizer if checkpoint has none)")
     p.add_argument("--dataset", type=str, default=cfg.models.default_dataset)
     p.add_argument("--max_samples", type=int, default=cfg.training.max_samples)
-    p.add_argument("--val_size", type=float, default=0.02)
+    p.add_argument("--val_size", type=float, default=cfg.eval.val_size)
     p.add_argument("--max_val_samples", type=int, default=cfg.eval.max_val_samples,
                    help="Cap validation samples to keep eval fast")
     p.add_argument("--max_length", type=int, default=cfg.eval.max_length)
@@ -87,7 +87,7 @@ def main():
         lambda ex: {"text": format_prompt_full(ex)},
         remove_columns=dataset.column_names,
     )
-    split = dataset.train_test_split(test_size=args.val_size, seed=42)
+    split = split_train_val(dataset, args.val_size)
     val_ds = split["test"]
 
     if args.max_val_samples and len(val_ds) > args.max_val_samples:
@@ -159,7 +159,7 @@ def main():
         "max_length": args.max_length,
         "backend": backend_name(use_gguf, use_mlx),
         "dataset": args.dataset,
-        "val_split_seed": 42,
+        "val_split_seed": cfg.eval.val_split_seed,
         "checkpoint": str(checkpoint_dir),
         "timestamp": utc_now_iso(),
     })

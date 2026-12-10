@@ -110,7 +110,7 @@ def build_tab_configure(teachers, students, datasets, out_dirs, defaults):
                 sft_lr             = gr.Number(value=t.sft_learning_rate, label="Learning rate", precision=6)
                 max_new_tokens_sft = gr.Slider(64, 512, value=t.sft_max_new_tokens, step=32,
                                                label="Teacher max new tokens")
-                max_length         = gr.Slider(128, 1024, value=384, step=64,
+                max_length         = gr.Slider(128, 1024, value=t.sft_max_length, step=64,
                                                label="Max sequence length")
 
         with gr.Group(visible=False) as minillm_group:

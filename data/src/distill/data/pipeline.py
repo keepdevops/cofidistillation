@@ -5,6 +5,7 @@ Centralises dataset loading, prompt formatting, tokenization, and quality
 filtering so that all scripts behave consistently.
 """
 
+from distill.infra.config import cfg
 from distill.infra.paths import project_dir
 import os
 import re
@@ -68,6 +69,14 @@ def jaccard(a: str, b: str, n: int = 3) -> float:
     if not na or not nb:
         return 0.0
     return len(na & nb) / len(na | nb)
+
+
+def split_train_val(dataset, val_size: float | None = None):
+    """Hold out the validation rows. Training and every eval call this, so they agree on the rows."""
+    return dataset.train_test_split(
+        test_size=cfg.eval.val_size if val_size is None else val_size,
+        seed=cfg.eval.val_split_seed,
+    )
 
 
 def load_dataset_split(dataset_path, max_samples=None, cache_dir=None, offline=False):

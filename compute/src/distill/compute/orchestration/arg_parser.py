@@ -118,7 +118,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
                     help="SFT warmup epochs (default: 1)")
     ap.add_argument("--synthetic_data", action="store_true",
                     help="Generate synthetic data before distillation")
-    ap.add_argument("--n_synthetic", type=int, default=2000,
+    ap.add_argument("--n_synthetic", type=int, default=cfg.datagen.synth_n_generate,
                     help="Number of synthetic pairs to generate (default: 2000)")
     ap.add_argument("--benchmarks", action="store_true",
                     help="Run WikiText-2 perplexity benchmark after eval")
@@ -134,7 +134,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
                     help="Estimate memory usage before starting and warn if near 36GB")
     ap.add_argument("--n_trials", type=int, default=1,
                     help="Run N independent trials; best by eval_perplexity wins (default: 1)")
-    ap.add_argument("--seed", type=int, default=42,
+    ap.add_argument("--seed", type=int, default=cfg.training.seed,
                     help="Random seed passed to all training scripts (default: 42)")
     ap.add_argument("--auto_name", action="store_true",
                     help="Auto-generate output_dir name from config hash + timestamp")
