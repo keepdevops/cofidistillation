@@ -104,7 +104,7 @@ def discover_datasets() -> list[str]:
         if v not in seen:
             seen.add(v); result.append(v)
 
-    for ds in _scan_datasets_cache(Path(hf_home) / "datasets"):
+    for ds in _scan_datasets_cache(hf_home() / "datasets"):
         add(ds)
     for ds in _scan_datasets_cache(SCRIPTS_DIR / "datasets_cache"):
         add(ds)
