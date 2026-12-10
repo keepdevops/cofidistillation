@@ -26,7 +26,10 @@
     "batch_size": 8,
     "temperature": 0.7,
     "max_length": 512,
-    "n_sequences": 500
+    "n_sequences": 500,
+    "max_new_tokens": 256,
+    "max_val_samples": 200,
+    "regression_threshold_pct": 15.0
   },
   "filter": {
     "target_samples": 10000,

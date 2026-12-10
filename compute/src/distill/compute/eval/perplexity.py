@@ -40,7 +40,7 @@ def parse_args():
     p.add_argument("--dataset", type=str, default=cfg.models.default_dataset)
     p.add_argument("--max_samples", type=int, default=cfg.training.max_samples)
     p.add_argument("--val_size", type=float, default=0.02)
-    p.add_argument("--max_val_samples", type=int, default=200,
+    p.add_argument("--max_val_samples", type=int, default=cfg.eval.max_val_samples,
                    help="Cap validation samples to keep eval fast")
     p.add_argument("--max_length", type=int, default=cfg.eval.max_length)
     p.add_argument("--batch_size", type=int, default=cfg.eval.batch_size, help="Batch size for evaluation (default: 8)")

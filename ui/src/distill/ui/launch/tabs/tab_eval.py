@@ -74,7 +74,7 @@ def build_tab_eval(teachers, students, datasets, out_dirs,
             "Appends `eval_loss` and `perplexity` to `metrics.jsonl`."
         )
         with gr.Row():
-            ppl_max_val = gr.Slider(10, 1000, value=200, step=10,
+            ppl_max_val = gr.Slider(10, 1000, value=cfg.eval.max_val_samples, step=10,
                                     label="Max validation samples")
             ppl_batch   = gr.Slider(1, 32, value=cfg.eval.batch_size, step=1,
                                     label="Batch size")
@@ -130,7 +130,7 @@ def build_tab_eval(teachers, students, datasets, out_dirs,
                                         label="Sequences to evaluate")
             bench_batch     = gr.Slider(1, 32, value=cfg.eval.batch_size, step=1,
                                         label="Batch size")
-            bench_threshold = gr.Slider(5.0, 50.0, value=15.0, step=1.0,
+            bench_threshold = gr.Slider(5.0, 50.0, value=cfg.eval.regression_threshold_pct, step=1.0,
                                         label="Max regression % vs baseline")
         with gr.Row():
             bench_baseline = gr.Textbox(

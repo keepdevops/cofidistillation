@@ -72,7 +72,7 @@ def build_generate_tab() -> dict:
 
     with gr.Row(elem_classes="generate-row"):
         max_tokens_slider = gr.Slider(32, 2048, value=256, step=32, label="Max tokens", scale=3)
-        temperature_slider = gr.Slider(0.0, 2.0, value=0.7, step=0.05, label="Temperature", scale=3)
+        temperature_slider = gr.Slider(0.0, 2.0, value=cfg.eval.temperature, step=0.05, label="Temperature", scale=3)
         generate_btn = gr.Button(
             "\U0001f680 Generate",
             variant="primary",

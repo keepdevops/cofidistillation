@@ -111,3 +111,18 @@ def test_output_folder_default_matches_the_cli(recipe, monkeypatch):
     from distill.ui.launch.tabs.defaults import default_output_dir
     cli = _cli_defaults(RECIPES[recipe], monkeypatch)
     assert default_output_dir(*recipe).rstrip("/").split("/")[-1] == cli["output_dir"].lstrip("./")
+
+
+def test_eval_clis_match_cfg(monkeypatch):
+    """quality / perplexity / benchmarks take their defaults from cfg.eval, which the eval tabs also read."""
+    import importlib
+    from distill.infra.config import cfg
+    want = {
+        "distill.compute.eval.quality": {"max_new_tokens": cfg.eval.max_new_tokens, "n_samples": cfg.eval.n_samples},
+        "distill.compute.eval.perplexity": {"max_val_samples": cfg.eval.max_val_samples, "max_samples": cfg.training.max_samples},
+        "distill.compute.eval.benchmarks": {"threshold": cfg.eval.regression_threshold_pct, "n_sequences": cfg.eval.n_sequences},
+    }
+    for module, expected in want.items():
+        monkeypatch.setattr(sys, "argv", ["prog", "out"])
+        ns = vars(importlib.import_module(module).parse_args())
+        assert {k: ns[k] for k in expected} == expected, module

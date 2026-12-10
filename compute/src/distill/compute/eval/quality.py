@@ -53,7 +53,7 @@ def parse_args():
     p.add_argument("--val_size", type=float, default=0.02)
     p.add_argument("--n_samples", type=int, default=cfg.eval.n_samples,
                    help="Number of samples to generate responses for (default: 100)")
-    p.add_argument("--max_new_tokens", type=int, default=256)
+    p.add_argument("--max_new_tokens", type=int, default=cfg.eval.max_new_tokens)
     p.add_argument("--temperature", type=float, default=cfg.eval.temperature)
     p.add_argument("--batch_size", type=int, default=cfg.eval.batch_size)
     p.add_argument("--backend", type=str, default="auto",

@@ -23,6 +23,16 @@ MANAGED = {
     "n sequences": "cfg.eval.n_sequences",
     "min response words": "cfg.filter.min_response_words",
     "min distinct-2": "cfg.filter.min_distinct2",
+    "generations per prompt": "cfg.training.num_generations",
+    "max completion length (tokens)": "cfg.training.max_new_tokens",
+    "eval every n steps": "cfg.training.eval_steps / eval_steps_mlx",
+    "temperature": "cfg.eval.temperature",
+    "max new tokens": "cfg.eval.max_new_tokens",
+    "max val samples": "cfg.eval.max_val_samples",
+    "max validation samples": "cfg.eval.max_val_samples",
+    "max dataset samples": "cfg.training.max_samples",
+    "regression threshold %": "cfg.eval.regression_threshold_pct",
+    "max regression % vs baseline": "cfg.eval.regression_threshold_pct",
 }
 
 # (file, label) -> why this control has its own default

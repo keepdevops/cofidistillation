@@ -173,6 +173,9 @@ class EvalConfig:
     temperature: float = 0.7
     max_length: int = 512
     n_sequences: int = 500
+    max_new_tokens: int = 256           # quality eval generation length
+    max_val_samples: int = 200          # perplexity eval validation set
+    regression_threshold_pct: float = 15.0  # benchmarks: flag a perplexity regression above this
 
 
 @dataclass

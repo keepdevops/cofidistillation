@@ -51,7 +51,7 @@ def parse_args():
     p.add_argument("--batch_size", type=int, default=cfg.eval.batch_size, help="Batch size for evaluation (default: 8)")
     p.add_argument("--baseline_dir", type=str, default=None,
                    help="Previous run dir to compare against (regression detection)")
-    p.add_argument("--threshold", type=float, default=15.0,
+    p.add_argument("--threshold", type=float, default=cfg.eval.regression_threshold_pct,
                    help="Max allowed perplexity regression %% vs baseline (default: 15.0)")
     p.add_argument("--step", type=int, default=None,
                    help="Step number to record (default: auto-detect)")

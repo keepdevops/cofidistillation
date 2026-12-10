@@ -49,8 +49,8 @@ def build_run_evals_ui(runs_dir: str, pipeline_dirs: list[str]):
             "Appends `eval_loss` + `eval_perplexity` to `metrics.jsonl`."
         )
         with gr.Row():
-            ppl_max_samples = gr.Slider(500, 10000, value=2000, step=500, label="Max dataset samples")
-            ppl_max_val = gr.Slider(50, 500, value=200, step=50, label="Max val samples")
+            ppl_max_samples = gr.Slider(500, 10000, value=cfg.training.max_samples, step=500, label="Max dataset samples")
+            ppl_max_val = gr.Slider(50, 500, value=cfg.eval.max_val_samples, step=50, label="Max val samples")
             ppl_batch = gr.Slider(4, 32, value=cfg.eval.batch_size, step=4, label="Batch size")
         with gr.Row():
             ppl_compare_teacher = gr.Checkbox(label="Compare teacher perplexity", value=False)
@@ -111,7 +111,7 @@ def build_run_evals_ui(runs_dir: str, pipeline_dirs: list[str]):
                 placeholder="./previous-run",
                 scale=3,
             )
-            wt2_threshold = gr.Slider(5, 30, value=15, step=5, label="Regression threshold %", scale=1)
+            wt2_threshold = gr.Slider(5, 30, value=cfg.eval.regression_threshold_pct, step=5, label="Regression threshold %", scale=1)
         wt2_run_btn = gr.Button("▶  Run WikiText-2 Benchmark", variant="primary")
         wt2_progress = gr.HTML(value="")
         wt2_out = gr.Textbox(label="Output", lines=14, interactive=False, max_lines=200)
@@ -151,7 +151,7 @@ def build_run_evals_ui(runs_dir: str, pipeline_dirs: list[str]):
         )
         with gr.Row():
             qual_n = gr.Slider(10, 200, value=cfg.eval.n_samples, step=10, label="N samples")
-            qual_tokens = gr.Slider(64, 1024, value=256, step=64, label="Max new tokens")
+            qual_tokens = gr.Slider(64, 1024, value=cfg.eval.max_new_tokens, step=64, label="Max new tokens")
             qual_batch = gr.Slider(2, 16, value=cfg.eval.batch_size, step=2, label="Batch / parallel slots")
         with gr.Row():
             qual_judge = gr.Checkbox(label="LLM-as-judge scoring", value=False)

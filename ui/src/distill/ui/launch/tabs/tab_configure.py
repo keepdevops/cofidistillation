@@ -120,13 +120,13 @@ def build_tab_configure(teachers, students, datasets, out_dirs, defaults):
                                                   label="KD temperature")
                 minillm_lr            = gr.Number(value=t.learning_rate, label="Learning rate",
                                                   precision=6)
-                num_generations       = gr.Slider(2, 16, value=4, step=1,
+                num_generations       = gr.Slider(2, 16, value=t.num_generations, step=1,
                                                   label="Generations per prompt",
                                                   info="4+ gives GRPO enough reward variance for non-zero advantage")
-                max_completion_length = gr.Slider(64, 512, value=256, step=32,
+                max_completion_length = gr.Slider(64, 512, value=t.max_new_tokens, step=32,
                                                   label="Max completion length (tokens)",
                                                   info="256 gives completions room to terminate naturally; clipping check follows this value")
-                eval_steps            = gr.Slider(1, 50, value=20, step=1,
+                eval_steps            = gr.Slider(1, 50, value=t.eval_steps, step=1,
                                                   label="Eval every N steps")
 
         with gr.Group(visible=True) as mlx_group:
@@ -140,7 +140,7 @@ def build_tab_configure(teachers, students, datasets, out_dirs, defaults):
                 mlx_kd_temp   = gr.Slider(0.5, 2.0, value=t.kd_temperature, step=0.1,
                                           label="KD temperature")
                 mlx_lr        = gr.Number(value=t.learning_rate, label="Learning rate", precision=6)
-                mlx_eval_steps = gr.Slider(1, 100, value=50, step=1,
+                mlx_eval_steps = gr.Slider(1, 100, value=t.eval_steps_mlx, step=1,
                                            label="Eval every N steps")
             with gr.Row():
                 mlx_ce_alpha  = gr.Slider(0.0, 1.0, value=t.ce_alpha, step=0.05,

@@ -180,7 +180,7 @@ def build_eval_ui(runs_dir, model_state):
         prompt_in = gr.Textbox(label="Prompt", placeholder="Enter your prompt...", lines=3)
     with gr.Row():
         max_tok = gr.Slider(32, 512, value=128, step=32, label="Max tokens")
-        temp = gr.Slider(0.1, 1.5, value=0.7, step=0.1, label="Temperature")
+        temp = gr.Slider(0.1, 1.5, value=cfg.eval.temperature, step=0.1, label="Temperature")
     gen_btn = gr.Button("Generate")
     output_box = gr.Textbox(label="Generated", lines=6)
     diversity_box = gr.Textbox(label="Diversity metrics", interactive=False)
