@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import logging
 
+from distill.infra.train_utils import clear_device_cache, get_device
+
 logger = logging.getLogger(__name__)
 
 
@@ -39,7 +41,7 @@ def score_with_teacher(items: list, teacher_id: str, batch_size: int = 8) -> lis
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
-    device = "mps" if torch.backends.mps.is_available() else "cpu"
+    device = str(get_device())
     logger.info("Loading teacher '%s' for scoring on %s (batch_size=%d)...",
                 teacher_id, device, batch_size)
 
@@ -85,6 +87,5 @@ def score_with_teacher(items: list, teacher_id: str, batch_size: int = 8) -> lis
             logger.info("Teacher scoring: %d / %d", batch_start + len(batch), len(items))
 
     del model
-    if torch.backends.mps.is_available():
-        torch.mps.empty_cache()
+    clear_device_cache(get_device())
     return nlls

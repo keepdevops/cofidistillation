@@ -9,8 +9,11 @@ from typing import Optional
 
 import torch
 
+from distill.infra.train_utils import clear_device_cache, get_device, load_student_model
+
+from ..backends.cpp_inference import compute_gguf_perplexity
 from ..backends.cpp_utils import find_gguf, is_cpp_available
-from ..backends.mlx_utils import is_mlx_available
+from ..backends.mlx_utils import compute_mlx_perplexity, is_mlx_available, load_mlx_model
 
 logger = logging.getLogger(__name__)
 
@@ -141,6 +144,57 @@ def eval_model_at_path(model_id_or_path, tokenizer, texts, max_length, batch_siz
     m.to(device)
     loss = eval_loss(m, tokenizer, texts, max_length, batch_size, device)
     del m
-    if device.type == "mps":
-        torch.mps.empty_cache()
+    clear_device_cache(device)
     return loss
+
+
+def _native_loss(path, texts, *, use_gguf, use_mlx, max_length, batch_size, student_name=None):
+    """Loss via llama.cpp (GGUF) or MLX. Returns ``(True, loss)``, or ``(False, None)`` for PyTorch."""
+    if use_gguf:
+        gguf_path = find_gguf(str(path))
+        if gguf_path is None:
+            raise FileNotFoundError(f"No .gguf file found in {path}")
+        logger.info("GGUF model: %s", gguf_path)
+        return True, compute_gguf_perplexity(gguf_path, texts, ctx_size=max_length)
+    if use_mlx:
+        model, tokenizer = load_mlx_model(str(path), student_name=student_name)
+        loss = compute_mlx_perplexity(model, tokenizer, texts, max_length, batch_size)
+        del model
+        import mlx.core as mx
+        mx.clear_cache()
+        return True, loss
+    return False, None
+
+
+def eval_student_checkpoint(path, texts, *, use_gguf, use_mlx, student, max_length, batch_size,
+                            cache_dir=None, offline=False):
+    """Eval the student checkpoint with the resolved backend: ``(loss, tokenizer, device)``.
+
+    ``tokenizer`` and ``device`` are None for GGUF / MLX; PyTorch returns them so a teacher or
+    quantized model can be evaluated with the same tokenizer afterwards.
+    """
+    try:
+        done, loss = _native_loss(path, texts, use_gguf=use_gguf, use_mlx=use_mlx,
+                                  max_length=max_length, batch_size=batch_size, student_name=student)
+    except FileNotFoundError as exc:
+        logger.error("%s", exc)
+        raise SystemExit(str(exc)) from exc
+    if done:
+        return loss, None, None
+    device = get_device()
+    model, tokenizer = load_student_model(path, student, cache_dir, offline, device)
+    loss = eval_loss(model, tokenizer, texts, max_length, batch_size, device)
+    del model
+    clear_device_cache(device)
+    return loss, tokenizer, device
+
+
+def eval_other_model(path, texts, *, use_gguf, use_mlx, max_length, batch_size, tokenizer, device,
+                     cache_dir=None, offline=False) -> Optional[float]:
+    """Eval a teacher or quantized model against the same texts, reusing the student's tokenizer."""
+    done, loss = _native_loss(path, texts, use_gguf=use_gguf, use_mlx=use_mlx,
+                              max_length=max_length, batch_size=batch_size)
+    if done:
+        return loss
+    return eval_model_at_path(str(path), tokenizer, texts, max_length, batch_size, device,
+                              cache_dir=cache_dir, offline=offline)

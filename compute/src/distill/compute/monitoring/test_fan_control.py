@@ -98,16 +98,9 @@ def show_current_temps():
     """Show current temperatures from mactop."""
     print("\nCurrent temperatures:")
     try:
-        import json
-        result = subprocess.run(
-            ["mactop", "--headless", "--format", "json", "--count", "1"],
-            capture_output=True,
-            text=True,
-            timeout=10,
-        )
-        if result.returncode == 0:
-            data = json.loads(result.stdout)
-            m = data[0]["soc_metrics"]
+        from distill.compute.monitoring.mactop import read_soc_metrics
+        m = read_soc_metrics()
+        if m:
             print(f"  CPU: {m.get('cpu_temp', 'N/A'):.1f}°C")
             print(f"  GPU: {m.get('gpu_temp', 'N/A'):.1f}°C")
             print(f"  SOC: {m.get('soc_temp', 'N/A'):.1f}°C")

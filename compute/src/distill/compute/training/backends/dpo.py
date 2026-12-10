@@ -7,44 +7,11 @@ from __future__ import annotations
 
 import argparse
 import logging
-from pathlib import Path
 from typing import Any
 
+from .alignment_common import TRAINER_COMMON, run_alignment
+
 logger = logging.getLogger(__name__)
-
-
-def _load_preference_dataset(dataset_path: str) -> Any:
-    """Load preference data from a JSONL file or HF dataset ID."""
-    from datasets import load_dataset, Dataset
-    p = Path(dataset_path)
-    if p.exists() and p.suffix == ".jsonl":
-        import json
-        rows = []
-        for line in p.read_text().splitlines():
-            line = line.strip()
-            if line:
-                try:
-                    rows.append(json.loads(line))
-                except json.JSONDecodeError as exc:
-                    logger.warning("_load_preference_dataset: %s: %s", type(exc).__name__, exc)
-                    continue
-        return Dataset.from_list(rows)
-    if dataset_path == "__flywheel__":
-        from distill.data.flywheel import get_flywheel_dataset
-        return get_flywheel_dataset()
-    ds = load_dataset(dataset_path, split="train")
-    return ds
-
-
-def _validate_preference_dataset(ds: Any) -> None:
-    """Raise ValueError if required columns are missing."""
-    required = {"prompt", "chosen", "rejected"}
-    missing = required - set(ds.column_names)
-    if missing:
-        raise ValueError(
-            f"Preference dataset missing columns: {missing}. "
-            f"Got: {ds.column_names}"
-        )
 
 
 def run_dpo(
@@ -80,91 +47,26 @@ def run_dpo(
     Returns:
         dict with output_path, metrics, error.
     """
-    import torch
-    from transformers import AutoModelForCausalLM, AutoTokenizer, TrainingArguments
-    from peft import LoraConfig, get_peft_model, TaskType
     try:
         from trl import DPOTrainer, DPOConfig  # type: ignore[import]
     except ImportError as exc:
         logger.info("run_dpo: optional import unavailable: %s", exc)
         return {"output_path": "", "error": "trl not installed. Run: pip install trl>=0.10"}
 
-    out = Path(output_dir)
-    out.mkdir(parents=True, exist_ok=True)
-
-    if device == "auto":
-        if torch.backends.mps.is_available():
-            device = "mps"
-        elif torch.cuda.is_available():
-            device = "cuda"
-        else:
-            device = "cpu"
-
-    try:
-        logger.info("Loading model for DPO: %s", model_path)
-        model = AutoModelForCausalLM.from_pretrained(
-            model_path,
-            torch_dtype=torch.bfloat16 if device != "cpu" else torch.float32,
-            device_map=device,
+    def make_trainer(out, model, tokenizer, dataset, ref_model):
+        args = DPOConfig(
+            output_dir=str(out), num_train_epochs=epochs, per_device_train_batch_size=batch_size,
+            gradient_accumulation_steps=grad_accum, learning_rate=lr, beta=beta,
+            max_length=max_length, remove_unused_columns=False, **TRAINER_COMMON,
         )
-        ref_model = AutoModelForCausalLM.from_pretrained(
-            model_path,
-            torch_dtype=torch.bfloat16 if device != "cpu" else torch.float32,
-            device_map=device,
-        )
-        tokenizer = AutoTokenizer.from_pretrained(model_path)
-        if tokenizer.pad_token is None:
-            tokenizer.pad_token = tokenizer.eos_token
+        return DPOTrainer(model=model, ref_model=ref_model, args=args,
+                          train_dataset=dataset, tokenizer=tokenizer)
 
-        lora_cfg = LoraConfig(
-            task_type=TaskType.CAUSAL_LM,
-            r=lora_rank,
-            lora_alpha=lora_alpha,
-            target_modules=["q_proj", "v_proj"],
-        )
-        model = get_peft_model(model, lora_cfg)
-
-        dataset = _load_preference_dataset(dataset_path)
-        _validate_preference_dataset(dataset)
-
-        training_args = DPOConfig(
-            output_dir=str(out),
-            num_train_epochs=epochs,
-            per_device_train_batch_size=batch_size,
-            gradient_accumulation_steps=grad_accum,
-            learning_rate=lr,
-            beta=beta,
-            max_length=max_length,
-            logging_steps=10,
-            save_steps=100,
-            report_to="none",
-            remove_unused_columns=False,
-        )
-
-        trainer = DPOTrainer(
-            model=model,
-            ref_model=ref_model,
-            args=training_args,
-            train_dataset=dataset,
-            tokenizer=tokenizer,
-        )
-
-        logger.info("Starting DPO training (beta=%.2f, epochs=%d)...", beta, epochs)
-        train_result = trainer.train()
-
-        trainer.save_model(str(out))
-        tokenizer.save_pretrained(out)
-
-        metrics = {
-            "dpo_loss":    train_result.training_loss,
-            "train_steps": train_result.global_step,
-        }
-        logger.info("DPO complete: %s | loss=%.4f", out, metrics["dpo_loss"])
-        return {"output_path": str(out), "metrics": metrics, "error": ""}
-
-    except Exception as exc:
-        logger.error("DPO training failed: %s", exc, exc_info=True)
-        return {"output_path": "", "metrics": {}, "error": str(exc)}
+    return run_alignment(
+        "DPO", "dpo", make_trainer, model_path=model_path, dataset_path=dataset_path,
+        output_dir=output_dir, device=device, lora_rank=lora_rank, lora_alpha=lora_alpha,
+        settings=f"beta={beta:.2f}, epochs={epochs}", with_ref=True,
+    )
 
 
 def parse_args() -> argparse.Namespace:

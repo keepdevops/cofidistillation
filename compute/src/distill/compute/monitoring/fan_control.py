@@ -11,22 +11,22 @@ Usage:
 """
 
 import argparse
-import json
 import logging
 import os
+import shutil
 import subprocess
 import sys
 import tkinter as tk
 from tkinter import ttk
 from pathlib import Path
 
-from distill.infra.config import cfg
+from distill.infra.log_once import warn_once
+
+from .mactop import MACTOP_BIN, MactopError, read_soc_metrics
 
 logger = logging.getLogger(__name__)
 
 MFC_CLI = "/Applications/Macs Fan Control.app/Contents/MacOS/Macs Fan Control"
-
-MACTOP_BIN = cfg.paths.mactop_bin
 
 
 def is_mfc_app_running():
@@ -157,25 +157,16 @@ class FanControlGUI:
 
     def get_temps(self):
         """Get current temperatures from mactop."""
-        if MACTOP_BIN is None:
-            return None
         try:
-            proc = subprocess.run(
-                [MACTOP_BIN, "--headless", "--format", "json", "--count", "1"],
-                capture_output=True, text=True, timeout=10,
-            )
-            if proc.returncode != 0:
-                return None
-            data = json.loads(proc.stdout)
-            m = data[0]["soc_metrics"]
+            m = read_soc_metrics()
             return {
                 "cpu_temp": m.get("cpu_temp", 0.0),
                 "gpu_temp": m.get("gpu_temp", 0.0),
                 "soc_temp": m.get("soc_temp", 0.0),
                 "total_power": m.get("total_power", 0.0),
             }
-        except Exception as exc:
-            logger.error("get_temps failed: %s", exc)
+        except MactopError as exc:
+            warn_once(logger, "fan_control.get_temps", "get_temps failed: %s", exc)
             return None
 
     def update_temps(self):
@@ -246,8 +237,8 @@ def main():
     )
     args = parser.parse_args()
 
-    if MACTOP_BIN is None:
-        print("ERROR: mactop not found. Install with: brew install mactop")
+    if shutil.which(MACTOP_BIN) is None:
+        print(f"ERROR: mactop not found at {MACTOP_BIN!r}. Install with: brew install mactop")
         sys.exit(1)
 
     root = tk.Tk()

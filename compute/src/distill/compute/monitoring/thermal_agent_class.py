@@ -11,6 +11,8 @@ from typing import List, Dict, Optional
 
 from distill.infra.log_once import warn_once
 
+from .mactop import MactopError, read_soc_metrics
+
 logger = logging.getLogger(__name__)
 
 
@@ -74,16 +76,8 @@ class ThermalAgent:
         }
         mactop_key = key_map.get(self.metric, "soc_temp")
         try:
-            proc = subprocess.run(
-                ["mactop", "--headless", "--format", "json", "--count", "1"],
-                capture_output=True, text=True, timeout=10,
-            )
-            if proc.returncode != 0:
-                return None
-            data = json.loads(proc.stdout)
-            return data[0]["soc_metrics"].get(mactop_key)
-        except (subprocess.TimeoutExpired, FileNotFoundError, OSError,
-                json.JSONDecodeError, KeyError, IndexError) as e:
+            return read_soc_metrics().get(mactop_key)
+        except MactopError as e:
             warn_once(logger, "thermal_agent.read_thermal", "read_thermal failed: %s", e)
             return None
 

@@ -14,21 +14,16 @@ import json
 import logging
 import math
 import os
-import sys
 from pathlib import Path
-
-import torch
 
 from distill.infra.cli_common import add_cache_and_offline
 from distill.data.pipeline import load_dataset_split, format_prompt_full
-from distill.infra.train_utils import get_device, load_student_model
-from ..backends.mlx_utils import load_mlx_model, compute_mlx_perplexity
-from ..backends.cpp_inference import compute_gguf_perplexity
 from ..backends.cpp_utils import find_gguf
 from distill.infra.config import cfg
 from .perplexity_utils import (  # noqa: F401 — re-exported for callers
     resolve_eval_backend,
     detect_step, last_step_in_jsonl, eval_loss, eval_model_at_path, append_row_if_new,
+    eval_student_checkpoint, eval_other_model,
 )
 from .eval_provenance import backend_name, utc_now_iso, write_json
 
@@ -104,26 +99,11 @@ def main():
     logger.info("Validation samples: %d", len(val_ds))
     texts = list(val_ds["text"])
 
-    if use_gguf:
-        gguf_path = find_gguf(str(checkpoint_dir))
-        if gguf_path is None:
-            raise SystemExit(f"No .gguf file found in {checkpoint_dir}")
-        logger.info("GGUF model: %s", gguf_path)
-        loss = compute_gguf_perplexity(gguf_path, texts, ctx_size=args.max_length)
-    elif use_mlx:
-        model, tokenizer = load_mlx_model(str(checkpoint_dir))
-        loss = compute_mlx_perplexity(model, tokenizer, texts, args.max_length, args.batch_size)
-        del model
-        import mlx.core as mx
-        mx.clear_cache()
-    else:
-        logger.info("Loading model from %s", checkpoint_dir)
-        device = get_device()
-        model, tokenizer = load_student_model(checkpoint_dir, args.student, cache_dir, offline, device)
-        loss = eval_loss(model, tokenizer, texts, args.max_length, args.batch_size, device)
-        del model
-        if device.type == "mps":
-            torch.mps.empty_cache()
+    logger.info("Loading model from %s", checkpoint_dir)
+    loss, tokenizer, device = eval_student_checkpoint(
+        checkpoint_dir, texts, use_gguf=use_gguf, use_mlx=use_mlx, student=args.student,
+        max_length=args.max_length, batch_size=args.batch_size, cache_dir=cache_dir, offline=offline,
+    )
 
     if loss is None:
         logger.error("Could not compute eval loss (no tokens)")
@@ -136,65 +116,39 @@ def main():
 
     if args.compare_teacher:
         logger.info("Evaluating teacher: %s", args.teacher)
-        try:
-            if use_gguf:
-                t_gguf = find_gguf(args.teacher)
-                if t_gguf is None:
-                    raise FileNotFoundError(f"No .gguf found for teacher: {args.teacher}")
-                t_loss = compute_gguf_perplexity(t_gguf, texts, ctx_size=args.max_length)
-            elif use_mlx:
-                t_model, t_tok = load_mlx_model(args.teacher)
-                t_loss = compute_mlx_perplexity(t_model, t_tok, texts, args.max_length, args.batch_size)
-                del t_model
-                import mlx.core as mx; mx.clear_cache()
-            else:
-                t_loss = eval_model_at_path(
-                    args.teacher, tokenizer, texts, args.max_length, args.batch_size, device,
-                    cache_dir=cache_dir, offline=offline,
-                )
-            t_ppl = math.exp(min(t_loss, 20))
-            gap_pct = (perplexity - t_ppl) / t_ppl * 100
-            logger.info("teacher: eval_loss=%.4f  perplexity=%.2f  ppl_gap=+%.1f%%",
-                        t_loss, t_ppl, gap_pct)
-            row.update({
-                "teacher_eval_loss": t_loss,
-                "teacher_eval_perplexity": t_ppl,
-                "ppl_gap_pct": gap_pct,
-            })
-        except Exception:
-            raise
+        t_loss = eval_other_model(
+            args.teacher, texts, use_gguf=use_gguf, use_mlx=use_mlx, max_length=args.max_length,
+            batch_size=args.batch_size, tokenizer=tokenizer, device=device,
+            cache_dir=cache_dir, offline=offline,
+        )
+        t_ppl = math.exp(min(t_loss, 20))
+        gap_pct = (perplexity - t_ppl) / t_ppl * 100
+        logger.info("teacher: eval_loss=%.4f  perplexity=%.2f  ppl_gap=+%.1f%%",
+                    t_loss, t_ppl, gap_pct)
+        row.update({
+            "teacher_eval_loss": t_loss,
+            "teacher_eval_perplexity": t_ppl,
+            "ppl_gap_pct": gap_pct,
+        })
 
     if args.quant_dir:
         qpath = Path(args.quant_dir)
         if qpath.exists():
             logger.info("Evaluating quantized model: %s", qpath)
-            try:
-                if use_gguf or find_gguf(str(qpath)):
-                    q_gguf = find_gguf(str(qpath))
-                    if q_gguf is None:
-                        raise FileNotFoundError(f"No .gguf found in: {qpath}")
-                    q_loss = compute_gguf_perplexity(q_gguf, texts, ctx_size=args.max_length)
-                elif use_mlx:
-                    q_model, q_tok = load_mlx_model(str(qpath))
-                    q_loss = compute_mlx_perplexity(q_model, q_tok, texts, args.max_length, args.batch_size)
-                    del q_model
-                    import mlx.core as mx; mx.clear_cache()
-                else:
-                    q_loss = eval_model_at_path(
-                        str(qpath), tokenizer, texts, args.max_length, args.batch_size, device,
-                        cache_dir=None, offline=True,
-                    )
-                q_ppl = math.exp(min(q_loss, 20))
-                q_gap_pct = (q_ppl - perplexity) / perplexity * 100
-                logger.info("quant:  eval_loss=%.4f  perplexity=%.2f  gap_vs_fp16=+%.1f%%",
-                            q_loss, q_ppl, q_gap_pct)
-                row.update({
-                    "quant_eval_loss": q_loss,
-                    "quant_eval_perplexity": q_ppl,
-                    "quant_ppl_gap_pct": q_gap_pct,
-                })
-            except Exception:
-                raise
+            q_loss = eval_other_model(
+                qpath, texts, use_gguf=use_gguf or find_gguf(str(qpath)) is not None, use_mlx=use_mlx,
+                max_length=args.max_length, batch_size=args.batch_size, tokenizer=tokenizer,
+                device=device, cache_dir=None, offline=True,
+            )
+            q_ppl = math.exp(min(q_loss, 20))
+            q_gap_pct = (q_ppl - perplexity) / perplexity * 100
+            logger.info("quant:  eval_loss=%.4f  perplexity=%.2f  gap_vs_fp16=+%.1f%%",
+                        q_loss, q_ppl, q_gap_pct)
+            row.update({
+                "quant_eval_loss": q_loss,
+                "quant_eval_perplexity": q_ppl,
+                "quant_ppl_gap_pct": q_gap_pct,
+            })
         else:
             logger.warning("--quant_dir not found: %s", args.quant_dir)
 

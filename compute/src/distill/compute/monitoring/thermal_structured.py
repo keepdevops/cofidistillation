@@ -5,17 +5,15 @@ UI and C++ bridge can consume without pulling in the full agent machinery.
 """
 from __future__ import annotations
 
-import json
 import logging
-import subprocess
 from dataclasses import dataclass, field
 from typing import Optional
 
 from distill.infra.thermal_risk import risk_for_peak
 
-logger = logging.getLogger(__name__)
+from .mactop import MactopError, read_soc_metrics
 
-MACTOP_BIN = "/opt/homebrew/bin/mactop"
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -63,20 +61,7 @@ def read_thermals() -> ThermalSnapshot:
     Falls back gracefully if mactop is not installed or returns no data.
     """
     try:
-        result = subprocess.run(
-            [MACTOP_BIN, "--headless", "--format", "json", "--count", "1"],
-            capture_output=True,
-            text=True,
-            timeout=5,
-        )
-        if result.returncode != 0:
-            raise RuntimeError(result.stderr.strip())
-
-        data = json.loads(result.stdout)
-        if not data:
-            raise ValueError("mactop returned empty JSON")
-
-        soc = data[0].get("soc_metrics", {})
+        soc = read_soc_metrics(timeout=5)
         return ThermalSnapshot(
             cpu_temp=float(soc.get("cpu_temp", 0.0)),
             gpu_temp=float(soc.get("gpu_temp", 0.0)),
@@ -86,14 +71,10 @@ def read_thermals() -> ThermalSnapshot:
             total_power=float(soc.get("total_power", 0.0)),
             available=True,
         )
-
-    except FileNotFoundError:
-        logger.warning("mactop not found at %s", MACTOP_BIN)
-        return ThermalSnapshot(error="mactop not installed")
-    except subprocess.TimeoutExpired:
-        logger.warning("mactop timed out")
-        return ThermalSnapshot(error="mactop timeout")
-    except (json.JSONDecodeError, KeyError, ValueError, RuntimeError) as exc:
+    except MactopError as exc:
+        logger.warning("thermal read failed: %s", exc)
+        return ThermalSnapshot(error={"missing": "mactop not installed", "timeout": "mactop timeout"}.get(exc.kind, str(exc)))
+    except (TypeError, ValueError) as exc:
         logger.error("thermal read failed: %s", exc)
         return ThermalSnapshot(error=str(exc))
 

@@ -66,11 +66,8 @@ def merge_lora_into_base(
 
     del model
     try:
-        import torch
-        if torch.backends.mps.is_available():
-            torch.mps.empty_cache()
-        elif torch.cuda.is_available():
-            torch.cuda.empty_cache()
+        from distill.infra.train_utils import clear_device_cache, get_device
+        clear_device_cache(get_device())
     except Exception as exc:
         logger.warning("merge_lora_into_base: %s: %s", type(exc).__name__, exc)
 

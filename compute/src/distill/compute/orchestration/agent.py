@@ -235,12 +235,9 @@ def _log_experiment(
     """Build and append an experiment log entry."""
     try:
         from distill.data.experiments.experiment_collect import build_entry, make_run_id
-        import torch as _torch
+        from distill.infra.train_utils import get_device
 
-        hardware = (
-            "mps" if _torch.backends.mps.is_available() else
-            "cuda" if _torch.cuda.is_available() else "cpu"
-        )
+        hardware = str(get_device())
         teacher_id = ("Qwen/Qwen2-1.5B-Instruct" if args.open
                       else "meta-llama/Llama-3.2-8B-Instruct")
         student_id = ("Qwen/Qwen2-0.5B-Instruct" if args.open

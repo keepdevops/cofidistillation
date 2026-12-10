@@ -8,8 +8,9 @@ from __future__ import annotations
 
 import argparse
 import logging
-from pathlib import Path
 from typing import Any
+
+from .alignment_common import TRAINER_COMMON, run_alignment
 
 logger = logging.getLogger(__name__)
 
@@ -35,77 +36,25 @@ def run_orpo(
     Args:
         lambda_: Relative weight of the odds-ratio loss (0.1 typical).
     """
-    import torch
-    from transformers import AutoModelForCausalLM, AutoTokenizer
-    from peft import LoraConfig, get_peft_model, TaskType
     try:
         from trl import ORPOTrainer, ORPOConfig  # type: ignore[import]
     except ImportError as exc:
         logger.info("run_orpo: optional import unavailable: %s", exc)
         return {"output_path": "", "error": "trl>=0.15 required for ORPOTrainer"}
 
-    out = Path(output_dir)
-    out.mkdir(parents=True, exist_ok=True)
-
-    if device == "auto":
-        if torch.backends.mps.is_available():   device = "mps"
-        elif torch.cuda.is_available():          device = "cuda"
-        else:                                    device = "cpu"
-
-    try:
-        logger.info("Loading model for ORPO: %s", model_path)
-        dtype = torch.bfloat16 if device != "cpu" else torch.float32
-        model = AutoModelForCausalLM.from_pretrained(
-            model_path, torch_dtype=dtype, device_map=device
+    def make_trainer(out, model, tokenizer, dataset, ref_model):
+        args = ORPOConfig(
+            output_dir=str(out), num_train_epochs=epochs, per_device_train_batch_size=batch_size,
+            gradient_accumulation_steps=grad_accum, learning_rate=lr, lambda_=lambda_,
+            max_length=max_length, remove_unused_columns=False, **TRAINER_COMMON,
         )
-        tokenizer = AutoTokenizer.from_pretrained(model_path)
-        if tokenizer.pad_token is None:
-            tokenizer.pad_token = tokenizer.eos_token
+        return ORPOTrainer(model=model, args=args, train_dataset=dataset, tokenizer=tokenizer)
 
-        lora_cfg = LoraConfig(
-            task_type=TaskType.CAUSAL_LM,
-            r=lora_rank, lora_alpha=lora_rank * 2,
-            target_modules=["q_proj", "v_proj"],
-        )
-        model = get_peft_model(model, lora_cfg)
-
-        from distill.compute.training.backends.dpo import _load_preference_dataset, _validate_preference_dataset
-        dataset = _load_preference_dataset(dataset_path)
-        _validate_preference_dataset(dataset)
-
-        training_args = ORPOConfig(
-            output_dir=str(out),
-            num_train_epochs=epochs,
-            per_device_train_batch_size=batch_size,
-            gradient_accumulation_steps=grad_accum,
-            learning_rate=lr,
-            lambda_=lambda_,
-            max_length=max_length,
-            logging_steps=10,
-            save_steps=100,
-            report_to="none",
-            remove_unused_columns=False,
-        )
-
-        trainer = ORPOTrainer(
-            model=model,
-            args=training_args,
-            train_dataset=dataset,
-            tokenizer=tokenizer,
-        )
-
-        logger.info("Starting ORPO (lambda=%.3f, epochs=%d)...", lambda_, epochs)
-        result = trainer.train()
-        trainer.save_model(str(out))
-        tokenizer.save_pretrained(out)
-
-        metrics = {"orpo_loss": result.training_loss, "train_steps": result.global_step}
-        logger.info("ORPO complete: loss=%.4f", metrics["orpo_loss"])
-        return {"output_path": str(out), "metrics": metrics, "error": ""}
-
-    except Exception as exc:
-        logger.error("ORPO failed: %s", exc, exc_info=True)
-        return {"output_path": "", "metrics": {}, "error": str(exc)}
+    return run_alignment(
+        "ORPO", "orpo", make_trainer, model_path=model_path, dataset_path=dataset_path,
+        output_dir=output_dir, device=device, lora_rank=lora_rank, lora_alpha=lora_rank * 2,
+        settings=f"lambda={lambda_:.3f}, epochs={epochs}",
+    )
 
 
 def run_simpo(
@@ -127,74 +76,26 @@ def run_simpo(
     SimPO uses length-normalised sequence likelihood without a ref model.
     gamma controls the target reward margin; beta is the inverse temperature.
     """
-    import torch
-    from transformers import AutoModelForCausalLM, AutoTokenizer
-    from peft import LoraConfig, get_peft_model, TaskType
     try:
         from trl import CPOTrainer, CPOConfig
     except ImportError as exc:
         logger.info("run_simpo: optional import unavailable: %s", exc)
         return {"output_path": "", "error": "trl>=0.10 required for SimPO (via CPOTrainer)"}
 
-    out = Path(output_dir)
-    out.mkdir(parents=True, exist_ok=True)
-
-    if device == "auto":
-        if torch.backends.mps.is_available():   device = "mps"
-        elif torch.cuda.is_available():          device = "cuda"
-        else:                                    device = "cpu"
-
-    try:
-        dtype = torch.bfloat16 if device != "cpu" else torch.float32
-        model = AutoModelForCausalLM.from_pretrained(
-            model_path, torch_dtype=dtype, device_map=device
+    def make_trainer(out, model, tokenizer, dataset, ref_model):
+        args = CPOConfig(
+            output_dir=str(out), loss_type="simpo", simpo_gamma=gamma, beta=beta,
+            num_train_epochs=epochs, per_device_train_batch_size=batch_size,
+            gradient_accumulation_steps=grad_accum, learning_rate=lr, max_length=max_length,
+            **TRAINER_COMMON,
         )
-        tokenizer = AutoTokenizer.from_pretrained(model_path)
-        if tokenizer.pad_token is None:
-            tokenizer.pad_token = tokenizer.eos_token
+        return CPOTrainer(model=model, args=args, train_dataset=dataset, tokenizer=tokenizer)
 
-        lora_cfg = LoraConfig(
-            task_type=TaskType.CAUSAL_LM,
-            r=lora_rank, lora_alpha=lora_rank * 2,
-            target_modules=["q_proj", "v_proj"],
-        )
-        model = get_peft_model(model, lora_cfg)
-
-        from distill.compute.training.backends.dpo import _load_preference_dataset, _validate_preference_dataset
-        dataset = _load_preference_dataset(dataset_path)
-        _validate_preference_dataset(dataset)
-
-        training_args = CPOConfig(
-            output_dir=str(out),
-            loss_type="simpo",
-            simpo_gamma=gamma,
-            beta=beta,
-            num_train_epochs=epochs,
-            per_device_train_batch_size=batch_size,
-            gradient_accumulation_steps=grad_accum,
-            learning_rate=lr,
-            max_length=max_length,
-            logging_steps=10,
-            save_steps=100,
-            report_to="none",
-        )
-
-        trainer = CPOTrainer(
-            model=model, args=training_args,
-            train_dataset=dataset, tokenizer=tokenizer,
-        )
-
-        logger.info("Starting SimPO (gamma=%.2f, beta=%.2f)...", gamma, beta)
-        result = trainer.train()
-        trainer.save_model(str(out))
-        tokenizer.save_pretrained(out)
-
-        metrics = {"simpo_loss": result.training_loss, "train_steps": result.global_step}
-        return {"output_path": str(out), "metrics": metrics, "error": ""}
-
-    except Exception as exc:
-        logger.error("SimPO failed: %s", exc, exc_info=True)
-        return {"output_path": "", "metrics": {}, "error": str(exc)}
+    return run_alignment(
+        "SimPO", "simpo", make_trainer, model_path=model_path, dataset_path=dataset_path,
+        output_dir=output_dir, device=device, lora_rank=lora_rank, lora_alpha=lora_rank * 2,
+        settings=f"gamma={gamma:.2f}, beta={beta:.2f}",
+    )
 
 
 def parse_args() -> argparse.Namespace:

@@ -8,6 +8,7 @@ from pathlib import Path
 import gradio as gr
 
 from distill.compute.backends.cpp_utils import find_gguf
+from distill.infra.train_utils import get_device
 from distill.compute.backends.mlx_utils import is_mlx_available, load_mlx_model, mlx_generate_responses
 from distill.compute.backends.universal_loader import UniversalModelLoader
 from distill.compute.eval.quality_metrics import diversity_metrics
@@ -79,10 +80,9 @@ def build_eval_ui(runs_dir, model_state):
                 )
                 jt = AutoTokenizer.from_pretrained(path)
                 jt.pad_token = jt.eos_token
-                if torch.backends.mps.is_available():
-                    jm = jm.to("mps")
-                elif torch.cuda.is_available():
-                    jm = jm.to("cuda")
+                device = get_device()
+                if device.type != "cpu":
+                    jm = jm.to(device)
                 judge_state[0], judge_state[1], judge_state[2] = jm, jt, "pytorch"
                 log.info("Loaded judge (PyTorch): %s", path)
                 return f"Judge loaded (PyTorch): {path}"

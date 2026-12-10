@@ -20,6 +20,7 @@ import sys
 from pathlib import Path
 
 from distill.infra.paths import project_dir
+from distill.infra.train_utils import get_device
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 LOG = logging.getLogger(__name__)
@@ -89,12 +90,7 @@ def main():
             backend = "mlx"
         except ImportError as exc:
             LOG.info("main: optional import unavailable: %s", exc)
-            if torch.backends.mps.is_available():
-                backend = "mps"
-            elif torch.cuda.is_available():
-                backend = "cuda"
-            else:
-                backend = "cpu"
+            backend = str(get_device())
     LOG.info("Backend: %s", backend)
 
     LOG.info("Loading teacher: %s", args.teacher)

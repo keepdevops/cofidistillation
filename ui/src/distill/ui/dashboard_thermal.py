@@ -1,7 +1,6 @@
 """
 Dashboard thermal tab: CPU/GPU temperature and fan control widgets.
 """
-import json
 import logging
 import os
 import subprocess
@@ -9,6 +8,7 @@ from pathlib import Path
 
 import gradio as gr
 
+from distill.compute.monitoring.mactop import MactopError, read_soc_metrics
 from distill.infra.config import cfg
 from .dashboard_thermal_log import load_thermal
 
@@ -16,24 +16,6 @@ logger = logging.getLogger(__name__)
 
 _MFC_CLI = "/Applications/Macs Fan Control.app/Contents/MacOS/Macs Fan Control"
 
-
-
-def _parse_mactop(stdout: str) -> dict:
-    """Parse mactop JSON output. Handles both list+soc_metrics and flat formats."""
-    for line in reversed(stdout.strip().splitlines()):
-        line = line.strip()
-        if not line:
-            continue
-        try:
-            data = json.loads(line)
-            if isinstance(data, list) and data and "soc_metrics" in data[0]:
-                return data[0]["soc_metrics"]
-            if isinstance(data, dict):
-                return data
-        except (json.JSONDecodeError, KeyError, IndexError) as exc:
-            logger.error("Failed to parse mactop line: %s", exc)
-            continue
-    return {}
 
 
 def _fmt_t(v):
@@ -54,16 +36,15 @@ def _fmt_w(v):
 
 
 def read_mactop():
-    _mactop_bin = cfg.paths.mactop_bin
     _pause_threshold = cfg.thermal.threshold_celsius
     try:
-        result = subprocess.run(
-            [_mactop_bin, "--headless", "--format", "json", "--count", "1"],
-            capture_output=True, text=True, timeout=10,
-        )
-        m = _parse_mactop(result.stdout)
-        if not m:
-            return f"Could not parse mactop output:\n{result.stdout[:200]}"
+        m = read_soc_metrics()
+    except MactopError as exc:
+        logger.error("read_mactop: %s", exc)
+        if exc.kind == "unparseable":
+            return f"Could not parse mactop output:\n{exc.stdout[:200]}"
+        return f"Error: {exc}"
+    try:
         cpu_t = m.get("cpu_temp", m.get("cpu_temp_c", "?"))
         gpu_t = m.get("gpu_temp", m.get("gpu_temp_c", "?"))
         soc_t = m.get("soc_temp", m.get("soc_temp_c", "?"))
@@ -81,9 +62,6 @@ def read_mactop():
             except (TypeError, ValueError):
                 logger.error("read_mactop: non-numeric temp value for %s: %r", label, val)
         return "\n".join(lines)
-    except FileNotFoundError:
-        logger.error("read_mactop: mactop not found at %r", _mactop_bin)
-        return f"mactop not found at {_mactop_bin!r}"
     except Exception as exc:
         logger.error("read_mactop error: %s", exc)
         return f"Error: {exc}"

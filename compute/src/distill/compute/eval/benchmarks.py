@@ -20,18 +20,14 @@ import json
 import logging
 import math
 import os
-import sys
 from pathlib import Path
 
-import torch
 from datasets import load_dataset
 
-from .perplexity import eval_loss, detect_step, last_step_in_jsonl
-from .perplexity_utils import append_row_if_new, resolve_eval_backend
+from .perplexity import detect_step, last_step_in_jsonl
+from .perplexity_utils import append_row_if_new, eval_student_checkpoint, resolve_eval_backend
 from .eval_provenance import backend_name, utc_now_iso
-from distill.infra.train_utils import get_device, load_student_model
-from ..backends.mlx_utils import load_mlx_model, compute_mlx_perplexity
-from ..backends.cpp_utils import find_gguf, compute_gguf_perplexity
+from distill.infra.train_utils import get_device
 from distill.infra.config import cfg
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
@@ -124,25 +120,10 @@ def main():
     logger.info("Evaluating on %d sequences (max_length=%d)...", len(texts), args.max_length)
 
     logger.info("Loading model from %s", checkpoint_dir)
-    if use_gguf:
-        gguf_path = find_gguf(str(checkpoint_dir))
-        if gguf_path is None:
-            raise SystemExit(f"No .gguf file found in {checkpoint_dir}")
-        logger.info("GGUF model: %s", gguf_path)
-        loss = compute_gguf_perplexity(gguf_path, texts, ctx_size=args.max_length)
-    elif use_mlx:
-        model, tokenizer = load_mlx_model(str(checkpoint_dir), student_name=args.student)
-        loss = compute_mlx_perplexity(model, tokenizer, texts, args.max_length, args.batch_size)
-        del model
-        import mlx.core as mx
-        mx.clear_cache()
-    else:
-        device = get_device()
-        model, tokenizer = load_student_model(checkpoint_dir, args.student, cache_dir, offline, device)
-        loss = eval_loss(model, tokenizer, texts, args.max_length, args.batch_size, device)
-        del model
-        if device.type == "mps":
-            torch.mps.empty_cache()
+    loss, _, _ = eval_student_checkpoint(
+        checkpoint_dir, texts, use_gguf=use_gguf, use_mlx=use_mlx, student=args.student,
+        max_length=args.max_length, batch_size=args.batch_size, cache_dir=cache_dir, offline=offline,
+    )
 
     if loss is None:
         logger.error("Could not compute loss (no tokens)")

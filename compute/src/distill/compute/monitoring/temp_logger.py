@@ -14,7 +14,6 @@ Usage:
 """
 
 import argparse
-import json
 import logging
 import os
 import subprocess
@@ -22,30 +21,23 @@ import time
 from datetime import datetime
 
 from distill.infra.config import cfg
+from distill.infra.log_once import warn_once
+
+from .mactop import MACTOP_BIN, MactopError, run_mactop
 
 logger = logging.getLogger(__name__)
 
 MFC_CLI = "/Applications/Macs Fan Control.app/Contents/MacOS/Macs Fan Control"
-
-MACTOP_BIN = cfg.paths.mactop_bin
 
 FAN_CURVE = [tuple(pair) for pair in cfg.thermal.fan_curve]
 
 
 def sample_metrics():
     """Return dict with temps, power, and memory usage. Returns None on failure."""
-    if not os.path.isfile(MACTOP_BIN) or not os.access(MACTOP_BIN, os.X_OK):
-        return None
     try:
-        proc = subprocess.run(
-            [MACTOP_BIN, "--headless", "--format", "json", "--count", "1"],
-            capture_output=True, text=True, timeout=10,
-        )
-        if proc.returncode != 0:
-            return None
-        data = json.loads(proc.stdout)
-        m = data[0]["soc_metrics"]
-        mem = data[0].get("memory", {})
+        sample = run_mactop()
+        m = sample["soc_metrics"]
+        mem = sample.get("memory", {})
         mem_used_gb  = mem.get("used",  0) / 1e9
         mem_total_gb = mem.get("total", 0) / 1e9
         return {
@@ -58,9 +50,8 @@ def sample_metrics():
             "mem_used_gb":  round(mem_used_gb,  1),
             "mem_total_gb": round(mem_total_gb, 1),
         }
-    except (subprocess.TimeoutExpired, FileNotFoundError, OSError,
-            json.JSONDecodeError, KeyError, IndexError) as exc:
-        logger.error("sample_metrics failed: %s", exc)
+    except MactopError as exc:
+        warn_once(logger, "temp_logger.sample_metrics", "sample_metrics failed: %s", exc)
         return None
 
 

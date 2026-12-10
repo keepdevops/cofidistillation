@@ -24,9 +24,8 @@ _PLATFORM_COLORS = {
 def _detect_platform() -> str:
     """Return 'mps', 'cuda', or 'cpu' for the current machine."""
     try:
-        import torch
-        if torch.backends.mps.is_available():  return "mps"
-        if torch.cuda.is_available():           return "cuda"
+        from distill.infra.train_utils import get_device
+        return str(get_device())
     except ImportError as exc:
         logger.info("_detect_platform: optional import unavailable: %s", exc)
         import platform
