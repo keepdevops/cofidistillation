@@ -47,6 +47,9 @@ from .filter_score import (  # noqa: F401 — re-exported for callers
     minhash_dedup, score_with_teacher,
 )
 
+STAT_DEDUP = "filtered_dedup"        # stats key: samples dropped as near-duplicates
+TEACHER_NLL_KEY = "_teacher_nll"     # per-item scratch field, removed before saving
+
 
 def parse_args():
     p = argparse.ArgumentParser(description="Filter dataset to high-quality subset")
@@ -96,7 +99,7 @@ def main():
         "source": args.dataset,
         "n_loaded": len(ds),
         **dict.fromkeys(FILTER_REASONS, 0),
-        "filtered_dedup": 0,
+        STAT_DEDUP: 0,
         "n_passed": 0,
         "n_final": 0,
     }
@@ -142,7 +145,7 @@ def main():
             result = minhash_dedup(passed, threshold=args.jaccard_threshold)
             if result is not None:
                 deduped, n_removed = result
-                stats["filtered_dedup"] = n_removed
+                stats[STAT_DEDUP] = n_removed
                 logger.info(
                     "Pass 2 complete: %d / %d after MinHash dedup (removed %d near-dups)",
                     len(deduped), len(passed), n_removed,
@@ -175,13 +178,13 @@ def main():
                         is_dup = True
                         break
                 if is_dup:
-                    stats["filtered_dedup"] += 1
+                    stats[STAT_DEDUP] += 1
                 else:
                     deduped.append(item)
                     accepted_ngs.append(item_ng)
             logger.info(
                 "Pass 2 complete: %d / %d after dedup (removed %d near-dups)",
-                len(deduped), len(passed), stats["filtered_dedup"],
+                len(deduped), len(passed), stats[STAT_DEDUP],
             )
     else:
         deduped = passed
@@ -195,8 +198,8 @@ def main():
         try:
             nlls = score_with_teacher(deduped, args.teacher, args.teacher_batch_size)
             for item, nll in zip(deduped, nlls):
-                item["_teacher_nll"] = nll
-            deduped.sort(key=lambda x: x.get("_teacher_nll", float("inf")))
+                item[TEACHER_NLL_KEY] = nll
+            deduped.sort(key=lambda x: x.get(TEACHER_NLL_KEY, float("inf")))
             valid_nlls = [n for n in nlls if n != float("inf")]
             if valid_nlls:
                 logger.info(
@@ -217,7 +220,7 @@ def main():
 
     for item in deduped:
         item.pop("_score", None)
-        item.pop("_teacher_nll", None)
+        item.pop(TEACHER_NLL_KEY, None)
 
     stats["n_final"] = len(deduped)
     logger.info("Final dataset: %d samples", len(deduped))

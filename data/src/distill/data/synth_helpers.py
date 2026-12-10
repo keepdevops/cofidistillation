@@ -7,6 +7,16 @@ import torch
 from transformers import GenerationConfig
 
 
+def _sampling_config(tokenizer, temperature: float) -> GenerationConfig:
+    """Sampling settings both synthetic-data generators use."""
+    return GenerationConfig(
+        do_sample=True,
+        temperature=temperature,
+        pad_token_id=tokenizer.eos_token_id,
+        repetition_penalty=1.1,
+    )
+
+
 @torch.no_grad()
 def generate_text(model, tokenizer, prompt: str, max_new_tokens: int,
                   temperature: float, device) -> str:
@@ -15,12 +25,7 @@ def generate_text(model, tokenizer, prompt: str, max_new_tokens: int,
     out = model.generate(
         **inputs,
         max_new_tokens=max_new_tokens,
-        generation_config=GenerationConfig(
-            do_sample=True,
-            temperature=temperature,
-            pad_token_id=tokenizer.eos_token_id,
-            repetition_penalty=1.1,
-        ),
+        generation_config=_sampling_config(tokenizer, temperature),
     )
     return tokenizer.decode(out[0][inputs["input_ids"].shape[1]:], skip_special_tokens=True).strip()
 
@@ -35,12 +40,7 @@ def batch_generate_texts(model, tokenizer, prompts: list[str], max_new_tokens: i
     outputs = model.generate(
         **inputs,
         max_new_tokens=max_new_tokens,
-        generation_config=GenerationConfig(
-            do_sample=True,
-            temperature=temperature,
-            pad_token_id=tokenizer.eos_token_id,
-            repetition_penalty=1.1,
-        ),
+        generation_config=_sampling_config(tokenizer, temperature),
     )
     results = []
     for j, out in enumerate(outputs):

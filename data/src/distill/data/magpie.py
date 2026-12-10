@@ -38,6 +38,11 @@ from .magpie_generate import (  # noqa: E402
 )
 from distill.infra.artifacts import HF_DATASET_DIR, MAGPIE_RAW_FILE
 
+# Keys of the per-run counters logged while generating.
+STAT_EMPTY_INSTR = "empty_instr"   # generations that produced no instruction
+STAT_EMPTY_RESP = "empty_resp"     # instructions whose response came back empty
+STAT_FILTERED = "filtered"         # pairs the quality filter rejected
+
 
 def parse_args():
     p = argparse.ArgumentParser(description="Magpie self-synthesis for distillation")
@@ -165,7 +170,7 @@ def main():
     else:
         n_generated = 0
         n_kept      = n_already
-        stats = {"empty_instr": 0, "empty_resp": 0, "filtered": 0}
+        stats = dict.fromkeys((STAT_EMPTY_INSTR, STAT_EMPTY_RESP, STAT_FILTERED), 0)
 
         with open(jsonl_path, "a", buffering=1) as fout:
             sys_cycle = 0
@@ -191,7 +196,7 @@ def main():
                     continue
 
                 valid = [(sp, instr) for sp, instr in zip(sys_prompts, instructions) if instr]
-                stats["empty_instr"] += batch - len(valid)
+                stats[STAT_EMPTY_INSTR] += batch - len(valid)
 
                 if not valid:
                     n_generated += batch
@@ -216,10 +221,10 @@ def main():
 
                 for instr, resp in zip(valid_instr, responses):
                     if not resp:
-                        stats["empty_resp"] += 1
+                        stats[STAT_EMPTY_RESP] += 1
                         continue
                     if not passes_filter(instr, resp, filter_cfg):
-                        stats["filtered"] += 1
+                        stats[STAT_FILTERED] += 1
                         continue
                     fout.write(json.dumps({"instruction": instr, "input": "", "output": resp, "domain": domain}))
                     fout.write("\n")
@@ -233,7 +238,7 @@ def main():
                         "Progress: generated=%d/%d  kept=%d  pass_rate=%.1f%%  "
                         "(empty_instr=%d empty_resp=%d filtered=%d)",
                         n_generated, n_to_generate, n_kept, pass_rate,
-                        stats["empty_instr"], stats["empty_resp"], stats["filtered"],
+                        stats[STAT_EMPTY_INSTR], stats[STAT_EMPTY_RESP], stats[STAT_FILTERED],
                     )
                     fout.flush()
 
