@@ -97,12 +97,15 @@ class PathConfig:
 
 @dataclass
 class ServiceConfig:
+    ui_host: str = "127.0.0.1"      # bind address of every Gradio app; loopback unless DISTILL_UI_HOST says otherwise
     gradio_port: int = 7860
     llama_server_port: int = 8089
     llama_teacher_port: int = 8090
     tmux_session: str = "distill"
 
     def __post_init__(self) -> None:
+        if env := _env("ui_host"):
+            self.ui_host = env
         if env := _env("port"):
             self.gradio_port = int(env)
         if env := _env("llama_server_port"):

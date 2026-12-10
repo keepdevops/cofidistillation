@@ -3,7 +3,7 @@
 Universal Gradio UI for evaluating distilled models.
 Supports PyTorch, MLX, GGUF, and vLLM backends.
 Auto-detects model format and available artifacts.
-Runs locally on 127.0.0.1 only (no public share).
+Runs locally (cfg.services.ui_host, loopback by default; no public share).
 """
 
 import argparse
@@ -81,7 +81,7 @@ def main():
     backend = args.backend if args.backend else detected_format
 
     print(f"\nBackend: {backend}")
-    print(f"Starting Gradio UI on http://127.0.0.1:{args.port}")
+    print(f"Starting Gradio UI on http://{cfg.services.ui_host}:{args.port}")
 
     loader = UniversalModelLoader()
     model_loaded = {"loaded": False, "message": "No model loaded"}
@@ -251,7 +251,7 @@ def main():
             )
 
     iface.launch(
-        server_name="127.0.0.1",
+        server_name=cfg.services.ui_host,
         server_port=args.port,
         share=False,
         css=CUSTOM_CSS,

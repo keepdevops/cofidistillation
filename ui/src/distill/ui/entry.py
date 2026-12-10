@@ -41,7 +41,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Wow Sausage Maker — LLM Distillation UI")
     parser.add_argument("--port", type=int, default=cfg.services.gradio_port,
                         help="Port to serve the UI on (default from config)")
-    parser.add_argument("--host", type=str, default="127.0.0.1")
+    parser.add_argument("--host", type=str, default=cfg.services.ui_host)
     parser.add_argument("--share", action="store_true", help="Create a public Gradio share link")
     args = parser.parse_args()
 

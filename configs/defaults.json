@@ -1,6 +1,7 @@
 {
   "_comment": "Default values for all distill subsystems. Override per-machine in configs/overrides.json (git-ignored).",
   "services": {
+    "ui_host": "127.0.0.1",
     "gradio_port": 7860,
     "llama_server_port": 8089,
     "llama_teacher_port": 8090,

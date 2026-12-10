@@ -13,6 +13,7 @@ from pathlib import Path
 
 import gradio as gr
 
+from distill.ui.eval_cmds import benchmarks_cmd, perplexity_cmd, quality_cmd
 from distill.ui.streaming import stream_command
 from distill.infra.artifacts import BENCHMARK_RESULTS_FILE, METRICS_FILE, QUALITY_METRICS_FILE
 
@@ -36,16 +37,7 @@ def make_quality_fn():
         teacher: str,
         backend: str,
     ):
-        cmd = [
-            sys.executable, "-m", "distill.compute.eval.quality",
-            model_dir.strip(),
-            "--n_samples", str(int(n_samples)),
-            "--backend", backend,
-        ]
-        if judge:
-            cmd.append("--judge")
-            if teacher.strip():
-                cmd += ["--teacher", teacher.strip()]
+        cmd = quality_cmd(model_dir, backend=backend, n_samples=n_samples, judge=judge, teacher=teacher)
         yield from _stream_subprocess(cmd)
 
     return quality_fn
@@ -56,11 +48,7 @@ def make_perplexity_fn():
     """Return a streaming generator for ``distill.compute.eval.perplexity``."""
 
     def perplexity_fn(model_dir: str, backend: str):
-        cmd = [
-            sys.executable, "-m", "distill.compute.eval.perplexity",
-            model_dir.strip(),
-            "--backend", backend,
-        ]
+        cmd = perplexity_cmd(model_dir, backend=backend)
         yield from _stream_subprocess(cmd)
 
     return perplexity_fn
@@ -76,14 +64,7 @@ def make_benchmarks_fn():
         baseline_dir: str,
         backend: str,
     ):
-        cmd = [
-            sys.executable, "-m", "distill.compute.eval.benchmarks",
-            model_dir.strip(),
-            "--n_sequences", str(int(n_sequences)),
-            "--backend", backend,
-        ]
-        if baseline_dir.strip():
-            cmd += ["--baseline_dir", baseline_dir.strip()]
+        cmd = benchmarks_cmd(model_dir, backend=backend, n_sequences=n_sequences, baseline_dir=baseline_dir)
         yield from _stream_subprocess(cmd)
 
     return benchmarks_fn

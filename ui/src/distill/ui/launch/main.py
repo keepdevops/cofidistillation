@@ -30,7 +30,7 @@ from distill.infra.config import cfg
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--port", type=int, default=cfg.services.gradio_port)
-    p.add_argument("--host", type=str, default="127.0.0.1")
+    p.add_argument("--host", type=str, default=cfg.services.ui_host)
     args = p.parse_args()
     free_port(args.port)
     demo = build_ui()

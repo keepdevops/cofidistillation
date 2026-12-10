@@ -101,7 +101,7 @@ def main() -> None:
 
     p = argparse.ArgumentParser(description="Wow Sausage Maker UI")
     p.add_argument("--port", type=int, default=cfg.services.gradio_port)
-    p.add_argument("--host", type=str, default="127.0.0.1")
+    p.add_argument("--host", type=str, default=cfg.services.ui_host)
     p.add_argument("--share", action="store_true")
     args = p.parse_args()
 

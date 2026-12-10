@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Unified Gradio dashboard: training plots + model evaluation.
-Runs locally on 127.0.0.1. Air-gapped friendly.
+Runs locally (cfg.services.ui_host, loopback by default). Air-gapped friendly.
 Supports PyTorch, MLX, GGUF, and vLLM backends.
 """
 
@@ -104,7 +104,7 @@ def main():
                 build_experiments_tab(args.runs_dir, pipeline_dirs)
 
     app.queue()
-    app.launch(server_name="127.0.0.1", server_port=args.port)
+    app.launch(server_name=cfg.services.ui_host, server_port=args.port)
 
 
 if __name__ == "__main__":

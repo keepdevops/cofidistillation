@@ -1,12 +1,12 @@
 """Gradio run-evaluations UI for the distillation dashboard."""
 from __future__ import annotations
 
-import sys
 
 import gradio as gr
 
 from .dashboard_streaming import _run_streaming, _parse_progress_from_log, _progress_bar_html, _is_streaming_done
 from distill.infra.config import cfg
+from .eval_cmds import benchmarks_cmd, perplexity_cmd, quality_cmd
 
 def build_run_evals_ui(runs_dir: str, pipeline_dirs: list[str]):
     """
@@ -73,16 +73,9 @@ def build_run_evals_ui(runs_dir: str, pipeline_dirs: list[str]):
             if not path:
                 yield "⚠ No model path specified.", ""
                 return
-            cmd = [
-                sys.executable, "-m", "distill.compute.eval.perplexity",
-                path,
-                "--backend", backend,
-                "--max_samples", str(int(max_s)),
-                "--max_val_samples", str(int(max_v)),
-                "--batch_size", str(int(batch)),
-            ]
-            if cmp_teacher and teacher.strip():
-                cmd += ["--compare_teacher", "--teacher", teacher.strip()]
+            cmd = perplexity_cmd(path, backend=backend, max_samples=max_s, max_val_samples=max_v,
+                                 batch_size=batch, compare_teacher=bool(cmp_teacher and teacher.strip()),
+                                 teacher=teacher)
             for text in _run_streaming(cmd):
                 done = _is_streaming_done(text)
                 frac, label = _parse_progress_from_log(text)
@@ -121,17 +114,8 @@ def build_run_evals_ui(runs_dir: str, pipeline_dirs: list[str]):
             if not path:
                 yield "⚠ No model path specified.", ""
                 return
-            cmd = [
-                sys.executable, "-m", "distill.compute.eval.benchmarks",
-                path,
-                "--backend", backend,
-                "--n_sequences", str(int(n_seq)),
-                "--max_length", str(int(max_len)),
-                "--batch_size", str(int(batch)),
-                "--threshold", str(float(threshold)),
-            ]
-            if (baseline or "").strip():
-                cmd += ["--baseline_dir", baseline.strip()]
+            cmd = benchmarks_cmd(path, backend=backend, n_sequences=n_seq, max_length=max_len,
+                                 batch_size=batch, baseline_dir=baseline, threshold=threshold)
             for text in _run_streaming(cmd):
                 done = _is_streaming_done(text)
                 frac, label = _parse_progress_from_log(text)
@@ -170,20 +154,8 @@ def build_run_evals_ui(runs_dir: str, pipeline_dirs: list[str]):
             if not path:
                 yield "⚠ No model path specified.", ""
                 return
-            cmd = [
-                sys.executable, "-m", "distill.compute.eval.quality",
-                path,
-                "--backend", backend,
-                "--n_samples", str(int(n)),
-                "--max_new_tokens", str(int(tokens)),
-                "--batch_size", str(int(batch)),
-            ]
-            if judge:
-                cmd.append("--judge")
-            if tppl:
-                cmd.append("--judge-teacher-ppl")
-            if (judge or tppl) and teacher.strip():
-                cmd += ["--teacher", teacher.strip()]
+            cmd = quality_cmd(path, backend=backend, n_samples=n, max_new_tokens=tokens,
+                              batch_size=batch, judge=judge, teacher_ppl=tppl, teacher=teacher)
             for text in _run_streaming(cmd):
                 done = _is_streaming_done(text)
                 frac, label = _parse_progress_from_log(text)

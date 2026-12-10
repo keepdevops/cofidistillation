@@ -1,34 +1,21 @@
 """Training curve plotting utilities for the distillation dashboard."""
 from __future__ import annotations
 
-import math
 from pathlib import Path
 
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
+from .plot_training import extract_series
+
 def plot_from_state(state, title="Training"):
     if not state or not state.get("log_history"):
         return None
-    log_history = state["log_history"]
-    steps, loss_vals, eval_steps, eval_loss_vals = [], [], [], []
-    lr_data = []
-    for e in log_history:
-        step = e.get("step")
-        if step is None:
-            continue
-        if "loss" in e:
-            steps.append(step)
-            loss_vals.append(e["loss"])
-        if "learning_rate" in e:
-            lr_data.append((step, e["learning_rate"]))
-        if "eval_loss" in e:
-            eval_steps.append(step)
-            eval_loss_vals.append(e["eval_loss"])
-    lr_data.sort(key=lambda x: x[0])
-    lr_steps = [x[0] for x in lr_data]
-    lr_vals = [x[1] for x in lr_data]
+    series = extract_series(state["log_history"])
+    steps, loss_vals = series["train_loss"]
+    eval_steps, eval_loss_vals = series["eval_loss"]
+    lr_steps, lr_vals = series["lr"]
 
     fig, axes = plt.subplots(2, 1, figsize=(8, 5), sharex=True)
     fig.suptitle(title, fontsize=11)
@@ -50,7 +37,7 @@ def plot_from_state(state, title="Training"):
 def on_run_select(run_path):
     if not run_path:
         return None
-    from .plot_training import extract_series, load_metrics
+    from .plot_training import load_metrics
     import math
     rows = load_metrics(run_path)
     if not rows:

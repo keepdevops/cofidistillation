@@ -34,10 +34,8 @@ from .runner_launch import (
     build_magpie_cmd,
     build_filter_cmd,
     build_synth_cmd,
-    build_eval_perplexity_cmd,
-    build_eval_quality_cmd,
-    build_eval_benchmark_cmd,
 )
+from ..eval_cmds import benchmarks_cmd, perplexity_cmd, quality_cmd
 
 logger = logging.getLogger(__name__)
 
@@ -270,20 +268,22 @@ def launch_synth(teacher, use_open, output_dir, n_generate, batch_size, temperat
 
 def launch_eval_perplexity(output_dir, checkpoint, student, dataset, max_val_samples,
                            batch_size, compare_teacher, teacher, offline):
-    cmd = build_eval_perplexity_cmd(output_dir, checkpoint, student, dataset, max_val_samples,
-                                    batch_size, compare_teacher, teacher, offline)
+    cmd = perplexity_cmd(output_dir, checkpoint=checkpoint, student=student, dataset=dataset,
+                         max_val_samples=max_val_samples, batch_size=batch_size,
+                         compare_teacher=compare_teacher, teacher=teacher, offline=offline)
     return _start_proc(cmd)
 
 
 def launch_eval_quality(output_dir, checkpoint, student, dataset, n_samples,
                         judge, judge_teacher, offline):
-    cmd = build_eval_quality_cmd(output_dir, checkpoint, student, dataset, n_samples,
-                                 judge, judge_teacher, offline)
+    cmd = quality_cmd(output_dir, checkpoint=checkpoint, student=student, dataset=dataset,
+                      n_samples=n_samples, judge=judge, teacher=judge_teacher, offline=offline)
     return _start_proc(cmd)
 
 
 def launch_eval_benchmark(output_dir, checkpoint, student, n_sequences, batch_size,
                           baseline_dir, threshold, offline):
-    cmd = build_eval_benchmark_cmd(output_dir, checkpoint, student, n_sequences, batch_size,
-                                   baseline_dir, threshold, offline)
+    cmd = benchmarks_cmd(output_dir, checkpoint=checkpoint, student=student, n_sequences=n_sequences,
+                         batch_size=batch_size, baseline_dir=baseline_dir, threshold=threshold,
+                         offline=offline)
     return _start_proc(cmd)
