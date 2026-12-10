@@ -41,6 +41,14 @@ def validate_preference_dataset(ds: Any) -> None:
         )
 
 
+def alignment_result(output_path: Any = "", error: str = "", metrics: dict | None = None) -> dict[str, Any]:
+    """``{"output_path", "error"}`` plus ``"metrics"`` when the caller has them."""
+    result: dict[str, Any] = {"output_path": str(output_path) if output_path else "", "error": error}
+    if metrics is not None:
+        result["metrics"] = metrics
+    return result
+
+
 def run_alignment(
     label: str,
     metric: str,
@@ -97,8 +105,8 @@ def run_alignment(
 
         metrics = {f"{metric}_loss": result.training_loss, "train_steps": result.global_step}
         logger.info("%s complete: %s | loss=%.4f", label, out, metrics[f"{metric}_loss"])
-        return {"output_path": str(out), "metrics": metrics, "error": ""}
+        return alignment_result(out, metrics=metrics)
 
     except Exception as exc:
         logger.error("%s failed: %s", label, exc, exc_info=True)
-        return {"output_path": "", "metrics": {}, "error": str(exc)}
+        return alignment_result(error=str(exc), metrics={})

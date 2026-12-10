@@ -10,7 +10,7 @@ import argparse
 import logging
 from typing import Any
 
-from .alignment_common import TRAINER_COMMON, run_alignment
+from .alignment_common import TRAINER_COMMON, alignment_result, run_alignment
 
 logger = logging.getLogger(__name__)
 
@@ -40,7 +40,7 @@ def run_orpo(
         from trl import ORPOTrainer, ORPOConfig  # type: ignore[import]
     except ImportError as exc:
         logger.info("run_orpo: optional import unavailable: %s", exc)
-        return {"output_path": "", "error": "trl>=0.15 required for ORPOTrainer"}
+        return alignment_result(error="trl>=0.15 required for ORPOTrainer")
 
     def make_trainer(out, model, tokenizer, dataset, ref_model):
         args = ORPOConfig(
@@ -80,7 +80,7 @@ def run_simpo(
         from trl import CPOTrainer, CPOConfig
     except ImportError as exc:
         logger.info("run_simpo: optional import unavailable: %s", exc)
-        return {"output_path": "", "error": "trl>=0.10 required for SimPO (via CPOTrainer)"}
+        return alignment_result(error="trl>=0.10 required for SimPO (via CPOTrainer)")
 
     def make_trainer(out, model, tokenizer, dataset, ref_model):
         args = CPOConfig(

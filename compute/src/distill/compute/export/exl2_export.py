@@ -15,6 +15,8 @@ from typing import Any
 from distill.infra.optional_deps import module_available
 from ._cuda import cuda_available
 
+from .result import export_result
+
 logger = logging.getLogger(__name__)
 
 
@@ -42,12 +44,12 @@ def export_exl2(
     if not cuda_available():
         msg = "EXL2 quantization requires a CUDA GPU."
         logger.warning(msg)
-        return {"output_path": "", "format": "exl2", "error": msg}
+        return export_result("exl2", error=msg)
 
     if not module_available("exllamav2"):
         msg = "exllamav2 not installed. Run: pip install exllamav2"
         logger.error(msg)
-        return {"output_path": "", "format": "exl2", "error": msg}
+        return export_result("exl2", error=msg)
 
     try:
         import exllamav2
@@ -78,11 +80,11 @@ def export_exl2(
             raise RuntimeError(result.stderr[-2000:])
 
         logger.info("EXL2 export complete: %s", out)
-        return {"output_path": str(out), "format": "exl2", "error": ""}
+        return export_result("exl2", out)
 
     except Exception as exc:
         logger.error("EXL2 export failed: %s", exc)
-        return {"output_path": "", "format": "exl2", "error": str(exc)}
+        return export_result("exl2", error=str(exc))
 
 
 def exl2_bits_presets() -> dict[str, float]:

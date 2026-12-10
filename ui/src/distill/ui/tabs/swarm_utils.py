@@ -7,22 +7,27 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
+from distill.compute.export.export_matrix import LABEL_TO_KEY
 from distill.infra.config import cfg
 from typing import Any
 
 logger = logging.getLogger(__name__)
 
-EXPORT_FORMATS = [
-    "GGUF (llama.cpp)",
-    "MLX",
-    "CoreML",
-    "Safetensors + HF Hub",
-    "AWQ (4-bit GPU)",
-    "GPTQ (4-bit GPU)",
-    "EXL2 (high-perf GPU)",
-    "vLLM config",
-    "ONNX",
-]
+# The labels (and their order) come from the export matrix, which owns the formats.
+EXPORT_FORMATS = list(LABEL_TO_KEY)
+
+# Swarm backend and file format per export format key (see LABEL_TO_KEY for the UI labels).
+_SWARM_BACKENDS = {
+    "gguf":        {"backend": "llama_cpp",   "format": "gguf"},
+    "mlx":         {"backend": "mlx",         "format": "mlx_weights"},
+    "coreml":      {"backend": "coreml",      "format": "mlpackage"},
+    "safetensors": {"backend": "pytorch",     "format": "safetensors"},
+    "awq":         {"backend": "awq",         "format": "awq_safetensors"},
+    "gptq":        {"backend": "gptq",        "format": "gptq_safetensors"},
+    "exl2":        {"backend": "exllama2",    "format": "exl2"},
+    "vllm_config": {"backend": "vllm",        "format": "safetensors"},
+    "onnx":        {"backend": "onnxruntime", "format": "onnx"},
+}
 
 # Formats ticked when an export tab opens.
 DEFAULT_EXPORT_FORMATS = ["GGUF (llama.cpp)", "MLX", "Safetensors + HF Hub"]
@@ -86,21 +91,9 @@ def generate_swarm_config(
     """Generate a matrix swarm deployment config dict."""
     backends: list[dict] = []
 
-    fmt_map = {
-        "GGUF (llama.cpp)": {"backend": "llama_cpp", "format": "gguf"},
-        "MLX":              {"backend": "mlx",        "format": "mlx_weights"},
-        "CoreML":           {"backend": "coreml",     "format": "mlpackage"},
-        "Safetensors + HF Hub": {"backend": "pytorch", "format": "safetensors"},
-        "AWQ (4-bit GPU)":  {"backend": "awq",        "format": "awq_safetensors"},
-        "GPTQ (4-bit GPU)": {"backend": "gptq",       "format": "gptq_safetensors"},
-        "EXL2 (high-perf GPU)": {"backend": "exllama2", "format": "exl2"},
-        "vLLM config":      {"backend": "vllm",       "format": "safetensors"},
-        "ONNX":             {"backend": "onnxruntime", "format": "onnx"},
-    }
-
     for fmt in formats:
-        if fmt in fmt_map:
-            entry = fmt_map[fmt].copy()
+        if LABEL_TO_KEY.get(fmt) in _SWARM_BACKENDS:
+            entry = _SWARM_BACKENDS[LABEL_TO_KEY[fmt]].copy()
             entry["model_path"] = str(Path(output_dir) / Path(model_path).name)
             entry["quant_method"] = quant_method
             backends.append(entry)

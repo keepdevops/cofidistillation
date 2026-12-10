@@ -14,6 +14,8 @@ from typing import Any
 
 from ._cuda import cuda_available
 
+from .result import export_result
+
 logger = logging.getLogger(__name__)
 
 
@@ -36,7 +38,7 @@ def export_awq(
         msg = ("AWQ calibration requires a CUDA GPU. "
                "On Apple Silicon, use MLX (mlx_q4/) or GGUF instead.")
         logger.warning(msg)
-        return {"output_path": "", "format": "awq", "error": msg}
+        return export_result("awq", error=msg)
 
     try:
         from awq import AutoAWQForCausalLM  # type: ignore[import]
@@ -57,15 +59,15 @@ def export_awq(
         model.save_quantized(str(out))
         tokenizer.save_pretrained(out)
         logger.info("AWQ export complete: %s", out)
-        return {"output_path": str(out), "format": "awq", "error": ""}
+        return export_result("awq", out)
 
     except ImportError:
         msg = "autoawq not installed. Run: pip install autoawq"
         logger.error(msg)
-        return {"output_path": "", "format": "awq", "error": msg}
+        return export_result("awq", error=msg)
     except Exception as exc:
         logger.error("AWQ export failed: %s", exc)
-        return {"output_path": "", "format": "awq", "error": str(exc)}
+        return export_result("awq", error=str(exc))
 
 
 def export_gptq(
@@ -87,7 +89,7 @@ def export_gptq(
         msg = ("GPTQ calibration requires CUDA. "
                "On Apple Silicon, use GGUF (Q4_K_M) or MLX instead.")
         logger.warning(msg)
-        return {"output_path": "", "format": "gptq", "error": msg}
+        return export_result("gptq", error=msg)
 
     try:
         from auto_gptq import AutoGPTQForCausalLM, BaseQuantizeConfig  # type: ignore[import]
@@ -108,15 +110,15 @@ def export_gptq(
         model.save_quantized(str(out), use_safetensors=True)
         tokenizer.save_pretrained(out)
         logger.info("GPTQ export complete: %s", out)
-        return {"output_path": str(out), "format": "gptq", "error": ""}
+        return export_result("gptq", out)
 
     except ImportError:
         msg = "auto-gptq not installed. Run: pip install auto-gptq"
         logger.error(msg)
-        return {"output_path": "", "format": "gptq", "error": msg}
+        return export_result("gptq", error=msg)
     except Exception as exc:
         logger.error("GPTQ export failed: %s", exc)
-        return {"output_path": "", "format": "gptq", "error": str(exc)}
+        return export_result("gptq", error=str(exc))
 
 
 def _get_calibration_examples(tokenizer: Any, dataset: str, n: int = 128) -> list[dict]:

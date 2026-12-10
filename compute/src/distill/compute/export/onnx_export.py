@@ -10,6 +10,8 @@ from pathlib import Path
 from typing import Any
 from distill.infra.artifacts import HF_CONFIG_FILE
 
+from .result import export_result
+
 logger = logging.getLogger(__name__)
 
 
@@ -41,7 +43,7 @@ def export_onnx(
     except ImportError:
         msg = "optimum not installed. Run: pip install optimum[exporters]"
         logger.error(msg)
-        return {"output_path": "", "format": "onnx", "error": msg}
+        return export_result("onnx", error=msg)
 
     try:
         logger.info("Exporting %s → ONNX (task=%s, dtype=%s)", model_path, task, dtype)
@@ -61,15 +63,10 @@ def export_onnx(
             _apply_onnx_int4(out)
 
         onnx_files = list(out.glob("*.onnx"))
-        return {
-            "output_path": str(out),
-            "format":      "onnx",
-            "files":       [str(f) for f in onnx_files],
-            "error":       "",
-        }
+        return export_result("onnx", out, files=[str(f) for f in onnx_files])
     except Exception as exc:
         logger.error("ONNX export failed: %s", exc)
-        return {"output_path": "", "format": "onnx", "error": str(exc)}
+        return export_result("onnx", error=str(exc))
 
 
 def _apply_onnx_int4(output_dir: Path) -> None:

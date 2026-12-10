@@ -13,6 +13,9 @@ logger = logging.getLogger(__name__)
 
 T = TypeVar("T")
 
+# Quantisation methods validate_quant_config accepts (llama_struct_bridge keeps presets for most of them).
+QUANT_METHODS = frozenset({"q4_k_m", "q5_k_m", "q8_0", "awq", "gptq", "exl2", "onnx", "mlx"})
+
 
 def to_dict(obj: Any) -> dict[str, Any]:
     """Convert a pybind11 struct, dataclass, or plain dict to a dict.
@@ -47,10 +50,9 @@ def validate_thermal(d: dict[str, Any]) -> dict[str, Any]:
 
 def validate_quant_config(d: dict[str, Any]) -> dict[str, Any]:
     """Validate a QuantConfig dict."""
-    valid_methods = {"q4_k_m", "q5_k_m", "q8_0", "awq", "gptq", "exl2", "onnx", "mlx"}
     method = str(d.get("method", "q4_k_m")).lower()
     d["method"] = method
-    if method not in valid_methods:
+    if method not in QUANT_METHODS:
         logger.warning("Unknown quant method '%s', falling back to q4_k_m", method)
         d["method"] = "q4_k_m"
     bits = int(d.get("bits", 4))

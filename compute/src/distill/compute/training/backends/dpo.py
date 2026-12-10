@@ -9,7 +9,7 @@ import argparse
 import logging
 from typing import Any
 
-from .alignment_common import TRAINER_COMMON, run_alignment
+from .alignment_common import TRAINER_COMMON, alignment_result, run_alignment
 
 logger = logging.getLogger(__name__)
 
@@ -51,7 +51,7 @@ def run_dpo(
         from trl import DPOTrainer, DPOConfig  # type: ignore[import]
     except ImportError as exc:
         logger.info("run_dpo: optional import unavailable: %s", exc)
-        return {"output_path": "", "error": "trl not installed. Run: pip install trl>=0.10"}
+        return alignment_result(error="trl not installed. Run: pip install trl>=0.10")
 
     def make_trainer(out, model, tokenizer, dataset, ref_model):
         args = DPOConfig(
