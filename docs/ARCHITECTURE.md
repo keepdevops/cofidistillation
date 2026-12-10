@@ -645,7 +645,7 @@ The `find_llama_cpp()` function searches for llama.cpp in priority order:
 llama-server -m student-q4_K_M.gguf --port 8080
 ```
 
-See [docs/LLAMA_CPP_STUDENT.md](docs/LLAMA_CPP_STUDENT.md) for full llama-server setup.
+See [docs/LLAMA_CPP_STUDENT.md](LLAMA_CPP_STUDENT.md) for full llama-server setup.
 
 ### 3.2 CoreML Export (.mlpackage)
 

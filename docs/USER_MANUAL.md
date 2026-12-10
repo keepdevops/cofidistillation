@@ -24,7 +24,7 @@
 16. [Script Reference](#16-script-reference)
 17. [Troubleshooting](#17-troubleshooting)
 
-**Architecture & Phases:** [ARCHITECTURE.md](../ARCHITECTURE.md) — in-depth explanation of all pipeline stages, optimization phases, and quality gate phases.
+**Architecture & Phases:** [ARCHITECTURE.md](ARCHITECTURE.md) — in-depth explanation of all pipeline stages, optimization phases, and quality gate phases.
 
 ---
 
@@ -63,7 +63,7 @@ Stage 3: Export — GGUF (llama.cpp), CoreML (ANE), MLX quantized weights
 Stage 4: Agentic Loop — log metrics → diagnose → propose next hyperparameters
 ```
 
-For a deep dive into each stage and the optimization phases (Phase 1: 40–50% speedup; Phase 1.5: +15–20%), see [ARCHITECTURE.md](../ARCHITECTURE.md).
+For a deep dive into each stage and the optimization phases (Phase 1: 40–50% speedup; Phase 1.5: +15–20%), see [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ---
 
@@ -589,7 +589,7 @@ python -m distill.fan_control_popup --threshold 75
 - M3: 85°C (conservative) to 90°C (balanced)
 - M3 Max/Pro: 90°C (conservative) to 95°C (balanced)
 
-See [THERMAL_AGENT.md](../THERMAL_AGENT.md) for complete documentation.
+See [THERMAL_AGENT.md](THERMAL_AGENT.md) for complete documentation.
 
 ---
 
@@ -859,7 +859,7 @@ python -m distill.eval_quality ./distilled-mlx \
     --backend mlx --offline
 ```
 
-See [PRODUCTION_QUALITY_GATES.md](../PRODUCTION_QUALITY_GATES.md) for full quality gates documentation.
+See [PRODUCTION_QUALITY_GATES.md](PRODUCTION_QUALITY_GATES.md) for full quality gates documentation.
 
 ### Data & offline support
 

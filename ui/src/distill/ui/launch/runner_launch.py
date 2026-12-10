@@ -88,6 +88,18 @@ def build_launch_run_cmd(
     return _build_cmd_launch(script, params)
 
 
+def build_post_train_cmds(stage, backend, use_open, student, output_dir) -> list[list[str]]:
+    """Commands to run after a successful training run: the quality eval the agent also runs."""
+    cmd = [PYTHON, "-m", "distill.compute.eval.quality", output_dir,
+           "--n_samples", str(cfg.eval.n_samples)]
+    student = cfg.models.open_student if use_open else student
+    if student:
+        cmd += ["--student", student]
+    if stage != "SFT" and backend == "MLX":
+        cmd += ["--backend", "mlx"]
+    return [cmd]
+
+
 def save_custom_domain(domain_id, label, description, system_prompts_text,
                        min_resp_words, max_resp_words, min_d2,
                        require_code, require_numbers) -> str:

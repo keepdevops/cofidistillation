@@ -104,3 +104,10 @@ def test_ui_panels_start_from_cfg():
         from distill.ui.components.lora_config import LoRAPanel
         w = LoRAPanel().render()
     assert (w.rank.value, w.alpha.value) == (cfg.training.lora_r, cfg.training.lora_alpha)
+
+
+@pytest.mark.parametrize("recipe", RECIPES)
+def test_output_folder_default_matches_the_cli(recipe, monkeypatch):
+    from distill.ui.launch.tabs.defaults import default_output_dir
+    cli = _cli_defaults(RECIPES[recipe], monkeypatch)
+    assert default_output_dir(*recipe).rstrip("/").split("/")[-1] == cli["output_dir"].lstrip("./")

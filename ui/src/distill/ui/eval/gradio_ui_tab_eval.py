@@ -45,7 +45,7 @@ def build_batch_eval_tab(path: str) -> dict:
         )
         with gr.Row():
             qual_n_samples = gr.Slider(
-                10, 500, value=100, step=10, label="N samples", scale=2
+                10, 500, value=cfg.eval.n_samples, step=10, label="N samples", scale=2
             )
             qual_backend = gr.Dropdown(
                 choices=["auto", "pytorch", "mlx", "gguf"],
@@ -100,7 +100,7 @@ def build_batch_eval_tab(path: str) -> dict:
         )
         with gr.Row():
             bench_n_seq = gr.Slider(
-                50, 1000, value=500, step=50, label="N sequences", scale=2
+                50, 1000, value=cfg.eval.n_sequences, step=50, label="N sequences", scale=2
             )
             bench_backend = gr.Dropdown(
                 choices=["auto", "pytorch", "mlx", "gguf"],

@@ -1586,7 +1586,6 @@ packages:
   - plotly>=5.0
   - pandas
   - pyyaml>=6.0
-  - reflex ; extra == 'reflex'
   requires_python: '>=3.11'
 - pypi: https://files.pythonhosted.org/packages/03/b8/e484ef633af3887baeeb4b6ad12743363af7cce68ae51e938e00aaa0529d/transformers-4.57.6-py3-none-any.whl
   name: transformers

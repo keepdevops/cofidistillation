@@ -1,7 +1,6 @@
 """Typed pub/sub event bus — the central nervous system of the Wow Sausage Maker.
 
-Replaces the ad-hoc SharedEventBus in distill/ui/compat/gradio_shim.py with a
-fully-typed, topic-enum-driven system that all tabs, backends, and export formats
+A fully-typed, topic-enum-driven system that all tabs, backends, and export formats
 publish to and subscribe from.
 
 Usage:

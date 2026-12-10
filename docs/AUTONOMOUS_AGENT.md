@@ -155,7 +155,7 @@ python -m distill.run_distillation_agent --open --watchdog
 python -m distill.training_watchdog ./distilled-minillm --interval 60
 ```
 
-Or use the existing [LaunchAgent for the watchdog](scripts/launch_agent/README.md).
+Or use the existing [LaunchAgent for the watchdog](../scripts/launch_agent/README.md).
 
 ---
 

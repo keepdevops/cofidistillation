@@ -328,4 +328,4 @@ rm -rf /Users/Shared/models/hf_cache/hub/models--*/.locks
 ✅ **Multi-user:** All profiles can read/write
 ✅ **Automatic detection:** Scripts check `MODEL_PATH` first
 
-For questions or issues, see the main [USER_MANUAL.md](docs/USER_MANUAL.md).
+For questions or issues, see the main [USER_MANUAL.md](USER_MANUAL.md).

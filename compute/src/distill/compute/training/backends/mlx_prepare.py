@@ -68,9 +68,12 @@ def setup_student(args, student_path, mlx_load, linear_to_lora_layers):
     student_model, student_tokenizer = mlx_load(student_path)
     LOG.info("Applying LoRA (r=%d) to student...", args.lora_r)
     lora_config = {"rank": args.lora_r, "scale": 20.0, "dropout": 0.0}
+    student_model.freeze()  # LoRA trains only the adapters; without this every base weight trains too
     num_blocks = len(list(student_model.model.layers)) if hasattr(student_model, "model") else 24
     linear_to_lora_layers(student_model, num_blocks, lora_config)
     student_model.train()
-    trainable = list(student_model.trainable_parameters().items())
-    LOG.info("LoRA applied: %d trainable parameter tensors.", len(trainable))
+    from mlx.utils import tree_flatten  # mlx stays a lazy import in this module
+    trainable = tree_flatten(student_model.trainable_parameters())
+    LOG.info("LoRA applied: %d trainable tensors, %.2fM trainable parameters.",
+             len(trainable), sum(v.size for _, v in trainable) / 1e6)
     return student_model, student_tokenizer

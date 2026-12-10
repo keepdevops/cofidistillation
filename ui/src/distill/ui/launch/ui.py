@@ -21,6 +21,7 @@ from .tabs import (
     wire_events,
 )
 from distill.config.presets import DEFAULT_DATASET
+from .tabs.defaults import default_output_dir
 from distill.infra.config import cfg
 
 PROJECT_DIR = project_dir()
@@ -35,7 +36,7 @@ def build_ui():
     default_teacher = cfg.models.open_teacher
     default_student = students[0] if students else cfg.models.open_student
     default_dataset = DEFAULT_DATASET
-    default_out     = str(PROJECT_DIR / "distilled-minillm")
+    default_out     = default_output_dir("MiniLLM", "MLX")  # the tab opens on MiniLLM + MLX
 
     defaults = {
         "default_teacher": default_teacher,

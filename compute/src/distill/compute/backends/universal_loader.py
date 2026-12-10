@@ -58,6 +58,10 @@ class UniversalModelLoader:
             backend = detect_model_format(model_path)
             LOG.info(f"Auto-detected format: {backend}")
 
+        # Drop the previous model first: callers treat a failed load as "nothing loaded", so a
+        # stale model must not stay usable through generate() (it also frees memory for the new one).
+        self.model = self.tokenizer = self.backend = self.model_path = None
+
         try:
             if backend == ModelFormat.PYTORCH:
                 ok, msg, model, tokenizer = load_pytorch(model_path)

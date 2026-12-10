@@ -29,6 +29,7 @@ from .runner_metrics import (
 from .runner_launch import (
     _build_cmd_launch as _build_cmd,
     build_launch_run_cmd,
+    build_post_train_cmds,
     save_custom_domain,
     build_magpie_cmd,
     build_filter_cmd,
@@ -109,7 +110,37 @@ def _seed_loss_history_from_dir(output_dir: str | Path) -> list[dict]:
     return result
 
 
-def _start_proc(cmd: list[str]) -> tuple[str, str]:
+def _popen(cmd: list[str]) -> subprocess.Popen:
+    env = os.environ.copy()
+    env["KMP_DUPLICATE_LIB_OK"] = "TRUE"
+    return subprocess.Popen(
+        cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        text=True, bufsize=1, cwd=str(PROJECT_DIR), env=env,
+    )
+
+
+def _run_chain(proc: subprocess.Popen, followups: list[list[str]]) -> None:
+    """Stream ``proc``; after a clean exit run each follow-up command, into the same log."""
+    global _proc
+    _stream_output(proc)
+    rc = proc.wait()
+    for cmd in followups:
+        if rc != 0:
+            _log_queue.put(f"[follow-up skipped: previous step exited {rc}]\n")
+            return
+        _log_queue.put(f"\n[follow-up] {' '.join(cmd)}\n")
+        try:
+            nxt = _popen(cmd)
+        except OSError as exc:
+            logger.error("_run_chain: %s: %s", type(exc).__name__, exc)
+            _log_queue.put(f"[follow-up failed to start: {exc}]\n")
+            return
+        _proc = nxt
+        _stream_output(nxt)
+        rc = nxt.wait()
+
+
+def _start_proc(cmd: list[str], followups: list[list[str]] | None = None) -> tuple[str, str]:
     global _proc, _log_queue, _loss_history, _loss_step_counter, _run_log_fh, _run_json_fh
     if _proc is not None and _proc.poll() is None:
         return "A run is already in progress. Stop it first.", _run_status()
@@ -127,13 +158,8 @@ def _start_proc(cmd: list[str]) -> tuple[str, str]:
             except Exception as exc:
                 logger.warning("_start_proc: %s: %s", type(exc).__name__, exc)
     _run_log_fh = _run_json_fh = None
-    env = os.environ.copy()
-    env["KMP_DUPLICATE_LIB_OK"] = "TRUE"
-    _proc = subprocess.Popen(
-        cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-        text=True, bufsize=1, cwd=str(PROJECT_DIR), env=env,
-    )
-    threading.Thread(target=_stream_output, args=(_proc,), daemon=True).start()
+    _proc = _popen(cmd)
+    threading.Thread(target=_run_chain, args=(_proc, followups or []), daemon=True).start()
     return f"Launched: {' '.join(cmd)}\n", _run_status()
 
 
@@ -163,7 +189,7 @@ def launch_run(
     sft_lr, max_new_tokens_sft, max_length,
     minillm_temp, minillm_lr, num_generations, max_completion_length, eval_steps,
     mlx_kd_temp, mlx_lr, mlx_eval_steps, mlx_ce_alpha, mlx_topk, mlx_q_bits, mlx_resume,
-    watchdog,
+    watchdog, eval_after=False,
 ):
     cmd = build_launch_run_cmd(
         stage, backend, use_open, teacher, student,
@@ -173,7 +199,9 @@ def launch_run(
         mlx_kd_temp, mlx_lr, mlx_eval_steps, mlx_ce_alpha, mlx_topk, mlx_q_bits, mlx_resume,
         watchdog,
     )
-    return _start_proc(cmd)
+    followups = (build_post_train_cmds(stage, backend, use_open, student, output_dir)
+                 if eval_after else None)
+    return _start_proc(cmd, followups)
 
 
 def stop_run():

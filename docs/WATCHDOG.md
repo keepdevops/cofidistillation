@@ -130,7 +130,7 @@ python -m distill.training_watchdog ./distilled-mlx        # terminal 2
 python -m distill.distill_mlx --open --watchdog            # terminal 3
 ```
 
-See [THERMAL_AGENT.md](../THERMAL_AGENT.md) for thermal agent setup.
+See [THERMAL_AGENT.md](THERMAL_AGENT.md) for thermal agent setup.
 
 ## Integration with Other Backends
 

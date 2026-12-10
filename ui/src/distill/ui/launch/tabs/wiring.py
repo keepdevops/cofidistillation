@@ -19,7 +19,7 @@ from ..runner import (
     save_custom_domain,
     stop_run,
 )
-from .defaults import recipe_defaults
+from .defaults import default_output_dir, is_default_output_dir, recipe_defaults
 from .wiring_data import wire_data_eval
 from .wiring_expert import wire_expert
 
@@ -44,10 +44,12 @@ def on_backend_change(b):
     )
 
 
-def on_recipe_change(stage, backend):
-    """Reset the shared sliders to what the CLI uses for this stage and backend."""
+def on_recipe_change(stage, backend, output_dir):
+    """Reset the shared sliders, and an untouched output folder, to what the CLI uses."""
     d = recipe_defaults(stage, backend)
-    return tuple(gr.update(value=d[k]) for k in ("epochs", "batch_size", "grad_acc", "lora_r"))
+    out = (gr.update(value=default_output_dir(stage, backend))
+           if is_default_output_dir(output_dir) else gr.update())
+    return (*(gr.update(value=d[k]) for k in ("epochs", "batch_size", "grad_acc", "lora_r")), out)
 
 
 def _save_and_launch(domain_id, label, desc, prompts_text,
@@ -90,8 +92,8 @@ def wire_events(demo, widgets):
     )
     for trigger in (w["stage"], w["backend"]):
         trigger.change(
-            on_recipe_change, [w["stage"], w["backend"]],
-            [w["epochs"], w["batch_size"], w["grad_acc"], w["lora_r"]],
+            on_recipe_change, [w["stage"], w["backend"], w["output_dir"]],
+            [w["epochs"], w["batch_size"], w["grad_acc"], w["lora_r"], w["output_dir"]],
         )
 
     w["refresh_teacher_btn"].click(
@@ -121,7 +123,7 @@ def wire_events(demo, widgets):
         w["max_completion_length"], w["eval_steps"],
         w["mlx_kd_temp"], w["mlx_lr"], w["mlx_eval_steps"],
         w["mlx_ce_alpha"], w["mlx_topk"], w["mlx_q_bits"], w["mlx_resume"],
-        w["watchdog"],
+        w["watchdog"], w["eval_after"],
     ]
     w["launch_btn"].click(fn=launch_run, inputs=all_inputs,
                           outputs=[w["log_box"], w["run_status"]])

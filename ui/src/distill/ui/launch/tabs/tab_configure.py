@@ -154,6 +154,8 @@ def build_tab_configure(teachers, students, datasets, out_dirs, defaults):
 
         with gr.Row():
             watchdog = gr.Checkbox(value=False, label="Enable watchdog (pause.flag callback)")
+            eval_after = gr.Checkbox(value=True, label="Run quality eval when training finishes",
+                                     info="Writes quality_metrics.json next to the model, like the agent")
 
         with gr.Row(elem_classes=["no-stack"]):
             launch_btn = gr.Button("Launch", variant="primary", scale=3)
@@ -191,6 +193,7 @@ def build_tab_configure(teachers, students, datasets, out_dirs, defaults):
         "mlx_q_bits": mlx_q_bits,
         "mlx_resume": mlx_resume,
         "watchdog": watchdog,
+        "eval_after": eval_after,
         "sft_group": sft_group,
         "minillm_group": minillm_group,
         "mlx_group": mlx_group,
