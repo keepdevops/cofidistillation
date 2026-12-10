@@ -13,6 +13,7 @@ from typing import Any
 
 import gradio as gr
 from distill.infra.cli_common import OFFLINE_ENV
+from distill.infra.paths import hf_home
 from distill.ui.tokens import COLOR_SUCCESS, COLOR_TEXT_MUTED, rgba
 
 logger = logging.getLogger(__name__)
@@ -82,10 +83,7 @@ def render_airgap_banner() -> gr.HTML:
 
 def cached_model_list() -> list[str]:
     """Return locally cached HF model IDs from the hub cache."""
-    from pathlib import Path
-    cache_dir = Path(
-        os.environ.get("HF_HOME", Path.home() / ".cache" / "huggingface")
-    ) / "hub"
+    cache_dir = hf_home() / "hub"
     if not cache_dir.exists():
         return []
     models: list[str] = []
