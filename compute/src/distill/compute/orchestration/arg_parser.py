@@ -10,7 +10,7 @@ from distill.compute.backend_choices import COREML_QUANT_CHOICES, Q_BITS_CHOICES
 from distill.infra.cli_common import add_offline_arg
 from distill.infra.config import cfg
 from distill.infra.artifacts import EXPERIMENT_LOG_FILE, OUT_TORCH_DIR
-from distill.infra.logging_setup import LOG_DATE_FORMAT, setup_logging
+from distill.infra import logging_setup
 
 
 def resolve_backend_defaults(args: argparse.Namespace) -> argparse.Namespace:
@@ -147,4 +147,4 @@ def build_arg_parser() -> argparse.ArgumentParser:
 def setup_logging(verbose: bool = False) -> None:
     """Configure root logger level and format."""
     level = logging.DEBUG if verbose else logging.INFO
-    setup_logging(level, datefmt=LOG_DATE_FORMAT)
+    logging_setup.setup_logging(level, datefmt=logging_setup.LOG_DATE_FORMAT)
