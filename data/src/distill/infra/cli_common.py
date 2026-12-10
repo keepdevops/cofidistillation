@@ -7,30 +7,6 @@ import os
 from pathlib import Path
 
 
-def add_hf_dataset_args(
-    p: argparse.ArgumentParser,
-    *,
-    dataset_default: str = "tatsu-lab/alpaca",
-) -> None:
-    p.add_argument(
-        "--dataset",
-        type=str,
-        default=dataset_default,
-        help="HF dataset ID or local path",
-    )
-    p.add_argument(
-        "--cache_dir",
-        type=str,
-        default=None,
-        help="HF datasets cache override",
-    )
-    p.add_argument(
-        "--offline",
-        action="store_true",
-        help="Do not use the network (HF_HUB_OFFLINE / HF_DATASETS_OFFLINE)",
-    )
-
-
 def add_output_dir_arg(
     p: argparse.ArgumentParser,
     *,

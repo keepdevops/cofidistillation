@@ -35,6 +35,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(me
 logger = logging.getLogger(__name__)
 
 from ..infra.cli_common import add_cache_and_offline, apply_offline_env
+from ..infra.config import cfg
 from .pipeline import load_dataset_split, ngrams
 from .filter_rules import (
     MIN_INSTRUCTION_WORDS, MAX_INSTRUCTION_WORDS,
@@ -49,8 +50,8 @@ from .filter_score import (  # noqa: F401 — re-exported for callers
 
 def parse_args():
     p = argparse.ArgumentParser(description="Filter dataset to high-quality subset")
-    p.add_argument("--dataset", type=str, default="tatsu-lab/alpaca",
-                   help="HF dataset ID or local path (default: tatsu-lab/alpaca)")
+    p.add_argument("--dataset", type=str, default=cfg.models.default_dataset,
+                   help=f"HF dataset ID or local path (default: {cfg.models.default_dataset})")
     p.add_argument("--output_dir", type=str, required=True,
                    help="Directory to save filtered dataset")
     p.add_argument("--target", type=int, default=None,
@@ -67,8 +68,8 @@ def parse_args():
                    help="Use MinHash LSH for global near-dedup (requires: pip install datasketch)")
     p.add_argument("--teacher_score", action="store_true",
                    help="Re-rank top-N candidates by teacher log-probability (requires transformers)")
-    p.add_argument("--teacher", type=str, default="Qwen/Qwen2-1.5B-Instruct",
-                   help="Teacher model ID for --teacher_score (default: Qwen/Qwen2-1.5B-Instruct)")
+    p.add_argument("--teacher", type=str, default=cfg.models.open_teacher,
+                   help=f"Teacher model ID for --teacher_score (default: {cfg.models.open_teacher})")
     p.add_argument("--teacher_batch_size", type=int, default=8,
                    help="Batch size for teacher scoring forward passes (default: 8)")
     add_cache_and_offline(p)

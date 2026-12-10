@@ -27,6 +27,7 @@ import sys
 from pathlib import Path
 
 from ..infra.cli_common import apply_offline_env
+from ..infra.config import cfg
 
 apply_offline_env("--offline" in sys.argv)  # before torch/transformers are imported
 
@@ -43,8 +44,6 @@ from .synth_helpers import (  # noqa: F401 — re-exported for callers
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger(__name__)
-
-OPEN_TEACHER = "Qwen/Qwen2-1.5B-Instruct"
 
 INSTRUCTION_PROMPT = """\
 Here are {n} example instructions for an AI assistant:
@@ -67,11 +66,11 @@ Response:"""
 
 def parse_args():
     p = argparse.ArgumentParser(description="Generate synthetic instruction-response data")
-    p.add_argument("--teacher", type=str, default=OPEN_TEACHER,
+    p.add_argument("--teacher", type=str, default=cfg.models.open_teacher,
                    help="Teacher model id or path")
     p.add_argument("--open", action="store_true",
-                   help="Use open Qwen2 teacher (Qwen/Qwen2-1.5B-Instruct)")
-    p.add_argument("--base_dataset", type=str, default="tatsu-lab/alpaca",
+                   help=f"Use the open teacher ({cfg.models.open_teacher})")
+    p.add_argument("--base_dataset", type=str, default=cfg.models.default_dataset,
                    help="Seed dataset in Alpaca format")
     p.add_argument("--output_dir", type=str, required=True,
                    help="Directory to save synthetic_data/ and synthetic_stats.json")
@@ -105,7 +104,7 @@ def parse_args():
 def main():
     args = parse_args()
     if args.open:
-        args.teacher = OPEN_TEACHER
+        args.teacher = cfg.models.open_teacher
         logger.info("Using open teacher: %s", args.teacher)
 
     output_dir = Path(args.output_dir)

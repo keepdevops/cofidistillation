@@ -20,6 +20,7 @@ import sys
 from pathlib import Path
 
 from distill.infra.cli_common import apply_offline_env
+from distill.infra.config import cfg
 from distill.infra.paths import project_dir
 from distill.infra.train_utils import get_device
 
@@ -38,7 +39,7 @@ from .magpie_generate import (  # noqa: E402
 
 def parse_args():
     p = argparse.ArgumentParser(description="Magpie self-synthesis for distillation")
-    p.add_argument("--teacher", type=str, default="Qwen/Qwen2-1.5B-Instruct")
+    p.add_argument("--teacher", type=str, default=cfg.models.open_teacher)
     p.add_argument("--domain", type=str, default="general")
     p.add_argument("--domains_file", type=str, default=_DEFAULT_DOMAINS_FILE)
     p.add_argument("--n", type=int, default=10000,
