@@ -6,6 +6,7 @@ import sys
 import gradio as gr
 
 from .dashboard_streaming import _run_streaming, _parse_progress_from_log, _progress_bar_html, _is_streaming_done
+from distill.infra.config import cfg
 
 def build_run_evals_ui(runs_dir: str, pipeline_dirs: list[str]):
     """
@@ -55,7 +56,7 @@ def build_run_evals_ui(runs_dir: str, pipeline_dirs: list[str]):
             ppl_compare_teacher = gr.Checkbox(label="Compare teacher perplexity", value=False)
             ppl_teacher = gr.Textbox(
                 label="Teacher model (HF id or path)",
-                value="Qwen/Qwen2-1.5B-Instruct",
+                value=cfg.models.open_teacher,
                 visible=False,
             )
         ppl_compare_teacher.change(
@@ -157,7 +158,7 @@ def build_run_evals_ui(runs_dir: str, pipeline_dirs: list[str]):
             qual_tppl = gr.Checkbox(label="Teacher perplexity on outputs", value=False)
             qual_teacher = gr.Textbox(
                 label="Teacher for judge / PPL",
-                value="Qwen/Qwen2-1.5B-Instruct",
+                value=cfg.models.open_teacher,
                 scale=3,
             )
         qual_run_btn = gr.Button("▶  Run Quality Eval", variant="primary")

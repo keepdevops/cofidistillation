@@ -7,6 +7,7 @@ from pathlib import Path
 
 from distill.infra.paths import project_dir
 from distill.config.presets import KNOWN_STUDENTS
+from distill.infra.config import cfg
 
 PROJECT_DIR = project_dir()
 
@@ -154,7 +155,7 @@ def build_tab_expert(students):
             with gr.Row():
                 ep_student = gr.Dropdown(
                     choices=KNOWN_STUDENTS,
-                    value="Qwen/Qwen2-0.5B-Instruct",
+                    value=cfg.models.open_student,
                     allow_custom_value=True,
                     label="Student model",
                     scale=2,

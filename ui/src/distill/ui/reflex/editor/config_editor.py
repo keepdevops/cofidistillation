@@ -14,6 +14,8 @@ from typing import Any
 import yaml
 from pydantic import BaseModel, Field, field_validator
 
+from distill.config.presets import DEFAULT_DATASET
+
 logger = logging.getLogger(__name__)
 
 
@@ -24,7 +26,7 @@ class DistillConfigModel(BaseModel):
     backend: str    = Field("mlx", pattern=r"^(mlx|sft|minillm|unsloth|forward)$")
     teacher: str    = Field(..., min_length=3)
     student: str    = Field(..., min_length=3)
-    dataset: str    = Field("yahma/alpaca-cleaned", min_length=3)
+    dataset: str    = Field(DEFAULT_DATASET, min_length=3)
     output_dir: str = Field("outputs/distilled", min_length=1)
     epochs: int     = Field(3,  ge=1, le=100)
     lr: float       = Field(2e-4, gt=0, lt=1.0)

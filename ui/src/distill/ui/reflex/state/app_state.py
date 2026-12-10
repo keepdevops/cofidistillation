@@ -9,7 +9,11 @@ import logging
 import time
 from typing import Any
 
+from distill.ui.state_manager import SessionConfig
+
 logger = logging.getLogger(__name__)
+
+_DEFAULTS = SessionConfig()  # the one place the run-config defaults live
 
 try:
     import reflex as rx  # type: ignore[import]
@@ -29,16 +33,16 @@ if _HAS_REFLEX:
     class AppState(rx.State):
         """Root application state shared across all pages."""
 
-        backend: str   = "mlx"
-        teacher: str   = "Qwen/Qwen2-1.5B-Instruct"
-        student: str   = "Qwen/Qwen2-0.5B-Instruct"
-        dataset: str   = "yahma/alpaca-cleaned"
-        output_dir: str = "outputs/distilled"
-        epochs: int    = 3
-        lr: float      = 2e-4
-        batch_size: int = 4
-        lora_rank: int  = 16
-        preset_name: str = ""
+        backend: str   = _DEFAULTS.backend
+        teacher: str   = _DEFAULTS.teacher
+        student: str   = _DEFAULTS.student
+        dataset: str   = _DEFAULTS.dataset
+        output_dir: str = _DEFAULTS.output_dir
+        epochs: int    = _DEFAULTS.epochs
+        lr: float      = _DEFAULTS.lr
+        batch_size: int = _DEFAULTS.batch_size
+        lora_rank: int  = _DEFAULTS.lora_rank
+        preset_name: str = _DEFAULTS.preset_name
 
         job_status: str    = "idle"
         job_phase: str     = ""

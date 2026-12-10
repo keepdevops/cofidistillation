@@ -4,6 +4,7 @@ from __future__ import annotations
 import gradio as gr
 
 from distill.infra.paths import project_dir
+from distill.infra.config import cfg
 
 PROJECT_DIR = project_dir()
 
@@ -31,7 +32,7 @@ def build_tab_domain(teachers):
         with gr.Row():
             dom_teacher = gr.Dropdown(
                 choices=teachers,
-                value="Qwen/Qwen2-1.5B-Instruct",
+                value=cfg.models.open_teacher,
                 label="Teacher model",
                 allow_custom_value=True,
                 scale=4,

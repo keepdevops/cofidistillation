@@ -20,6 +20,8 @@ from .tabs import (
     build_tab_help,
     wire_events,
 )
+from distill.config.presets import DEFAULT_DATASET
+from distill.infra.config import cfg
 
 PROJECT_DIR = project_dir()
 
@@ -30,9 +32,9 @@ def build_ui():
     datasets = discover_datasets()
     out_dirs = discover_output_dirs()
 
-    default_teacher = "Qwen/Qwen2-1.5B-Instruct"
-    default_student = students[0] if students else "Qwen/Qwen2-0.5B-Instruct"
-    default_dataset = "yahma/alpaca-cleaned"
+    default_teacher = cfg.models.open_teacher
+    default_student = students[0] if students else cfg.models.open_student
+    default_dataset = DEFAULT_DATASET
     default_out     = str(PROJECT_DIR / "distilled-minillm")
 
     defaults = {

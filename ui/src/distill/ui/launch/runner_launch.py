@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 from distill.infra.paths import project_dir
+from distill.infra.config import cfg
 
 logger = logging.getLogger(__name__)
 
@@ -58,7 +59,7 @@ def build_launch_run_cmd(
         if student:
             params["student"] = student
 
-    if dataset and dataset != "tatsu-lab/alpaca":
+    if dataset and dataset != cfg.models.default_dataset:
         params["dataset"] = dataset
 
     if stage == "SFT":
@@ -139,7 +140,7 @@ def build_magpie_cmd(teacher, output_dir, n, batch_size, use_filter, target, off
     }
     if domain:
         params["domain"] = domain
-    if teacher and teacher != "Qwen/Qwen2-1.5B-Instruct":
+    if teacher and teacher != cfg.models.open_teacher:
         params["teacher"] = teacher
     if use_filter and target and int(target) > 0:
         params["target"] = int(target)
@@ -184,9 +185,9 @@ def build_eval_perplexity_cmd(output_dir, checkpoint, student, dataset, max_val_
     cmd = [PYTHON, "-m", "distill.compute.eval.perplexity", output_dir]
     if checkpoint:
         cmd += ["--checkpoint", checkpoint]
-    if student and student != "Qwen/Qwen2-0.5B-Instruct":
+    if student and student != cfg.models.open_student:
         cmd += ["--student", student]
-    if dataset and dataset != "tatsu-lab/alpaca":
+    if dataset and dataset != cfg.models.default_dataset:
         cmd += ["--dataset", dataset]
     cmd += ["--max_val_samples", str(int(max_val_samples))]
     cmd += ["--batch_size", str(int(batch_size))]
@@ -204,9 +205,9 @@ def build_eval_quality_cmd(output_dir, checkpoint, student, dataset, n_samples,
     cmd = [PYTHON, "-m", "distill.compute.eval.quality", output_dir]
     if checkpoint:
         cmd += ["--checkpoint", checkpoint]
-    if student and student != "Qwen/Qwen2-0.5B-Instruct":
+    if student and student != cfg.models.open_student:
         cmd += ["--student", student]
-    if dataset and dataset != "tatsu-lab/alpaca":
+    if dataset and dataset != cfg.models.default_dataset:
         cmd += ["--dataset", dataset]
     cmd += ["--n_samples", str(int(n_samples))]
     if judge:
@@ -223,7 +224,7 @@ def build_eval_benchmark_cmd(output_dir, checkpoint, student, n_sequences, batch
     cmd = [PYTHON, "-m", "distill.compute.eval.benchmarks", output_dir]
     if checkpoint:
         cmd += ["--checkpoint", checkpoint]
-    if student and student != "Qwen/Qwen2-0.5B-Instruct":
+    if student and student != cfg.models.open_student:
         cmd += ["--student", student]
     cmd += ["--n_sequences", str(int(n_sequences))]
     cmd += ["--batch_size", str(int(batch_size))]

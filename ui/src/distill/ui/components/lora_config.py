@@ -16,6 +16,7 @@ from typing import Any
 
 import gradio as gr
 from distill.ui.tokens import COLOR_ERROR, COLOR_SUCCESS, COLOR_TEXT_DIM, COLOR_WARNING
+from distill.infra.config import cfg
 
 logger = logging.getLogger(__name__)
 
@@ -93,7 +94,7 @@ class LoRAPanel:
         self._show_advanced = show_advanced
         self._widgets: LoRAWidgets | None = None
         self._backend = "mlx"
-        self._student = "Qwen/Qwen2-0.5B-Instruct"
+        self._student = cfg.models.open_student
         self._batch   = 4
         self._seq_len = 512
 

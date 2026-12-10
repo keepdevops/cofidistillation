@@ -12,6 +12,7 @@ import logging
 from pathlib import Path
 
 import gradio as gr
+from distill.config.presets import DEFAULT_DATASET
 
 logger = logging.getLogger(__name__)
 
@@ -28,7 +29,7 @@ def _load_defaults() -> dict:
             logger.error("Could not read golden_pipeline.json: %s", exc, exc_info=True)
     return {
         "backend": "mlx",
-        "dataset": "yahma/alpaca-cleaned",
+        "dataset": DEFAULT_DATASET,
         "max_samples": 4000,
         "epochs": 3,
         "batch_size": 2,
@@ -72,7 +73,7 @@ def build_golden_tab() -> dict:
     )
 
     with gr.Row():
-        dataset = gr.Textbox(label="Dataset", value=d.get("dataset", "yahma/alpaca-cleaned"), scale=3)
+        dataset = gr.Textbox(label="Dataset", value=d.get("dataset", DEFAULT_DATASET), scale=3)
         output_dir = gr.Textbox(label="Output dir", value=d.get("output_dir", "./runs/golden"), scale=2)
 
     with gr.Row():

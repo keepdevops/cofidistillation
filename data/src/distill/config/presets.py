@@ -3,6 +3,9 @@ from __future__ import annotations
 
 from typing import Any
 
+# The dataset the launcher, presets and TrainingConfig start from.
+DEFAULT_DATASET = "yahma/alpaca-cleaned"
+
 KNOWN_TEACHERS = [
     "Qwen/Qwen2-1.5B-Instruct",
     "Qwen/Qwen2-7B-Instruct",
@@ -43,7 +46,7 @@ PRESETS: dict[str, dict[str, Any]] = {
         "description": "Fast, practical assistant for shell, CI/CD, and infra tasks.",
         "teacher":     "Qwen/Qwen2-7B-Instruct",
         "student":     "Qwen/Qwen2-1.5B-Instruct",
-        "dataset":     "yahma/alpaca-cleaned",
+        "dataset":     DEFAULT_DATASET,
         "backend":     "mlx",
         "epochs":      3,
         "lr":          2e-4,
@@ -91,7 +94,7 @@ PRESETS: dict[str, dict[str, Any]] = {
         "description": "Optimised for edge/CPU deployment. Smallest footprint, Q4 GGUF.",
         "teacher":     "HuggingFaceTB/SmolLM2-1.7B-Instruct",
         "student":     "HuggingFaceTB/SmolLM2-135M-Instruct",
-        "dataset":     "yahma/alpaca-cleaned",
+        "dataset":     DEFAULT_DATASET,
         "backend":     "sft",
         "epochs":      2,
         "lr":          5e-4,

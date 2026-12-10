@@ -25,6 +25,7 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+from distill.infra.config import cfg as _cfg
 
 logger = logging.getLogger(__name__)
 
@@ -61,8 +62,8 @@ def main() -> int:
 
     def _training_schema():
         from distill.config.schemas import TrainingConfig
-        cfg = TrainingConfig(teacher="Qwen/Qwen2-1.5B-Instruct",
-                             student="Qwen/Qwen2-0.5B-Instruct")
+        cfg = TrainingConfig(teacher=_cfg.models.open_teacher,
+                             student=_cfg.models.open_student)
         assert "--backend" in cfg.to_cli_args()
         return f"backend={cfg.backend}, eff_batch={cfg.effective_batch_size()}"
 

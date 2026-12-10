@@ -16,6 +16,8 @@ from distill.infra.optional_deps import module_available
 
 from .full_auto_gantt_stages import build_gantt_figure, render_stepper_html, reset_stages
 from ._choices import student_choices, teacher_choices
+from distill.config.presets import DEFAULT_DATASET
+from distill.infra.config import cfg
 
 logger = logging.getLogger(__name__)
 
@@ -32,11 +34,11 @@ def build_tab() -> None:
     with gr.Row():
         teacher_dd = gr.Dropdown(
             choices=teacher_choices(), label="Teacher Model",
-            value="Qwen/Qwen2-1.5B-Instruct", allow_custom_value=True,
+            value=cfg.models.open_teacher, allow_custom_value=True,
         )
         student_dd = gr.Dropdown(
             choices=student_choices(), label="Student Model",
-            value="Qwen/Qwen2-0.5B-Instruct", allow_custom_value=True,
+            value=cfg.models.open_student, allow_custom_value=True,
         )
     with gr.Row():
         backend_dd = gr.Dropdown(
@@ -138,7 +140,7 @@ def _render_ray_panel() -> None:
             from distill.compute.orchestration.ray_distributed import DistillJob, build_sweep, run_jobs_parallel
             base = DistillJob(
                 job_id="sweep_base", backend=backend, teacher=teacher,
-                student=student, dataset="yahma/alpaca-cleaned", output_dir=out_dir,
+                student=student, dataset=DEFAULT_DATASET, output_dir=out_dir,
             )
             grid = {param: vals}
             jobs = build_sweep(base, grid)

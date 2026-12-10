@@ -13,6 +13,7 @@ from pathlib import Path
 import gradio as gr
 
 from .gradio_ui_help_text import HELP_MD_PART1, HELP_MD_PART2
+from distill.infra.config import cfg
 
 logger = logging.getLogger(__name__)
 
@@ -157,7 +158,7 @@ def build_magpie_tab() -> dict:
     with gr.Row():
         teacher = gr.Textbox(
             label="Teacher model",
-            value="Qwen/Qwen2-1.5B-Instruct",
+            value=cfg.models.open_teacher,
             placeholder="HF model id or local path",
             scale=3,
         )

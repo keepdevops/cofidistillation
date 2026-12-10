@@ -14,6 +14,7 @@ import logging
 import gradio as gr
 from ._choices import student_choices, teacher_choices
 from distill.ui.tokens import COLOR_TEXT_MUTED
+from distill.infra.config import cfg
 
 logger = logging.getLogger(__name__)
 
@@ -37,11 +38,11 @@ def build_tab() -> None:
         )
         teacher_dd = gr.Dropdown(
             choices=teacher_choices(), label="Teacher Model",
-            allow_custom_value=True, value="Qwen/Qwen2-1.5B-Instruct",
+            allow_custom_value=True, value=cfg.models.open_teacher,
         )
         student_dd = gr.Dropdown(
             choices=student_choices(), label="Student Model",
-            allow_custom_value=True, value="Qwen/Qwen2-0.5B-Instruct",
+            allow_custom_value=True, value=cfg.models.open_student,
         )
 
     backend_info = gr.HTML(value=lambda: _backend_info_html("mlx"))

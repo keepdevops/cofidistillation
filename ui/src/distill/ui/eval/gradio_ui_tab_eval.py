@@ -9,6 +9,7 @@ from __future__ import annotations
 import gradio as gr
 
 from .gradio_ui_tab_compare import build_compare_panel
+from distill.infra.config import cfg
 
 
 def build_batch_eval_tab(path: str) -> dict:
@@ -56,7 +57,7 @@ def build_batch_eval_tab(path: str) -> dict:
             qual_judge = gr.Checkbox(label="LLM-as-judge scoring", value=False, scale=1)
             qual_teacher = gr.Textbox(
                 label="Judge / teacher model",
-                value="Qwen/Qwen2-1.5B-Instruct",
+                value=cfg.models.open_teacher,
                 scale=3,
             )
         qual_run_btn = gr.Button(

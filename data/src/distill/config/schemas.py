@@ -13,6 +13,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from distill.config.presets import DEFAULT_DATASET
 from distill.infra.thermal_risk import risk_for_peak
 
 
@@ -61,7 +62,7 @@ class TrainingConfig(BaseModel):
     backend: Literal["mlx", "sft", "minillm", "unsloth", "forward"] = "mlx"
     teacher: str    = Field(..., min_length=3)
     student: str    = Field(..., min_length=3)
-    dataset: str    = Field("yahma/alpaca-cleaned", min_length=3)
+    dataset: str    = Field(DEFAULT_DATASET, min_length=3)
     output_dir: str = Field("outputs/distilled")
     epochs: int     = Field(3, ge=1, le=200)
     lr: float       = Field(2e-4, gt=0.0, lt=1.0)
@@ -176,7 +177,7 @@ def from_preset(preset_name: str) -> TrainingConfig:
     return TrainingConfig(
         teacher=p.get("teacher", ""),
         student=p.get("student", ""),
-        dataset=p.get("dataset", "yahma/alpaca-cleaned"),
+        dataset=p.get("dataset", DEFAULT_DATASET),
         backend=p.get("backend", "mlx"),
         epochs=int(p.get("epochs", 3)),
         lr=float(p.get("lr", 2e-4)),

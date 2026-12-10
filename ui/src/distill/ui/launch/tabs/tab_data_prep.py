@@ -5,6 +5,8 @@ import gradio as gr
 from pathlib import Path
 
 from distill.infra.paths import project_dir
+from distill.config.presets import DEFAULT_DATASET
+from distill.infra.config import cfg
 
 PROJECT_DIR = project_dir()
 
@@ -33,7 +35,7 @@ def build_tab_data_prep(teachers, datasets):
         with gr.Row():
             mag_teacher = gr.Dropdown(
                 choices=teachers,
-                value="Qwen/Qwen2-1.5B-Instruct",
+                value=cfg.models.open_teacher,
                 label="Teacher model",
                 allow_custom_value=True,
                 scale=4,
@@ -78,7 +80,7 @@ def build_tab_data_prep(teachers, datasets):
         with gr.Row():
             synth_teacher = gr.Dropdown(
                 choices=teachers,
-                value="Qwen/Qwen2-1.5B-Instruct",
+                value=cfg.models.open_teacher,
                 label="Teacher model",
                 allow_custom_value=True,
                 scale=3,
@@ -118,7 +120,7 @@ def build_tab_data_prep(teachers, datasets):
         with gr.Row():
             filt_dataset = gr.Dropdown(
                 choices=datasets,
-                value="yahma/alpaca-cleaned",
+                value=DEFAULT_DATASET,
                 label="Dataset",
                 allow_custom_value=True,
                 scale=4,

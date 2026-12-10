@@ -13,6 +13,7 @@ from distill.compute.backends.mlx_utils import is_mlx_available, load_mlx_model,
 from distill.compute.backends.universal_loader import UniversalModelLoader
 from distill.compute.eval.quality_metrics import diversity_metrics
 from .dashboard_models import select_and_load_model, _discover_all_models
+from distill.infra.config import cfg
 
 logger = logging.getLogger(__name__)
 
@@ -190,7 +191,7 @@ def build_eval_ui(runs_dir, model_state):
     with gr.Row():
         judge_path_in = gr.Textbox(
             label="Judge model (HF id or local path)",
-            value="Qwen/Qwen2-1.5B-Instruct",
+            value=cfg.models.open_teacher,
             scale=4,
         )
         load_judge_btn = gr.Button("Load judge", scale=1)
