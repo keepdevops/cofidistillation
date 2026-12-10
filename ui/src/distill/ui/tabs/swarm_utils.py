@@ -92,11 +92,14 @@ def generate_swarm_config(
     backends: list[dict] = []
 
     for fmt in formats:
-        if LABEL_TO_KEY.get(fmt) in _SWARM_BACKENDS:
-            entry = _SWARM_BACKENDS[LABEL_TO_KEY[fmt]].copy()
-            entry["model_path"] = str(Path(output_dir) / Path(model_path).name)
-            entry["quant_method"] = quant_method
-            backends.append(entry)
+        key = LABEL_TO_KEY.get(fmt)
+        if key not in _SWARM_BACKENDS:
+            logger.warning("generate_swarm_config: no swarm backend for format %r — skipped", fmt)
+            continue
+        entry = _SWARM_BACKENDS[key].copy()
+        entry["model_path"] = str(Path(output_dir) / Path(model_path).name)
+        entry["quant_method"] = quant_method
+        backends.append(entry)
 
     return {
         "swarm_version": "1.0",

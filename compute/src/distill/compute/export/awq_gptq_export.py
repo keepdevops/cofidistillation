@@ -13,7 +13,6 @@ from pathlib import Path
 from typing import Any
 
 from ._cuda import cuda_available
-
 from .result import export_result
 
 logger = logging.getLogger(__name__)

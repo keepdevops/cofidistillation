@@ -9,7 +9,6 @@ import logging
 from pathlib import Path
 from typing import Any
 from distill.infra.artifacts import HF_CONFIG_FILE
-
 from .result import export_result
 
 logger = logging.getLogger(__name__)

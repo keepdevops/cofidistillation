@@ -14,7 +14,6 @@ from typing import Any
 
 from distill.infra.optional_deps import module_available
 from ._cuda import cuda_available
-
 from .result import export_result
 
 logger = logging.getLogger(__name__)
