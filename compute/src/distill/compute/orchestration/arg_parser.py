@@ -6,7 +6,7 @@ from __future__ import annotations
 import argparse
 import logging
 
-from distill.compute.backend_choices import COREML_QUANT_CHOICES, TRAIN_BACKENDS
+from distill.compute.backend_choices import COREML_QUANT_CHOICES, Q_BITS_CHOICES, TRAIN_BACKENDS
 from distill.infra.cli_common import add_offline_arg
 from distill.infra.config import cfg
 from distill.infra.artifacts import EXPERIMENT_LOG_FILE, OUT_TORCH_DIR
@@ -60,7 +60,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
                     help="[legacy] Equivalent to --export gguf")
     ap.add_argument("--outtype", type=str, default="f16",
                     help="GGUF quantization type (f16, q8_0, q4_K_M)")
-    ap.add_argument("--q_bits", type=int, default=cfg.training.q_bits, choices=[4, 8],
+    ap.add_argument("--q_bits", type=int, default=cfg.training.q_bits, choices=Q_BITS_CHOICES,
                     help="MLX quantization bits (4 or 8)")
     ap.add_argument("--coreml_quantize", type=str, default=None,
                     choices=COREML_QUANT_CHOICES,

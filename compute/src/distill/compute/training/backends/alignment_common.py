@@ -41,6 +41,14 @@ def validate_preference_dataset(ds: Any) -> None:
         )
 
 
+def add_alignment_args(p) -> None:
+    """--model, --dataset, --epochs and --lora-rank for the DPO and ORPO/SimPO CLIs."""
+    p.add_argument("--model", required=True)
+    p.add_argument("--dataset", required=True)
+    p.add_argument("--epochs", type=int, default=1)
+    p.add_argument("--lora-rank", type=int, default=16)
+
+
 def alignment_result(output_path: Any = "", error: str = "", metrics: dict | None = None) -> dict[str, Any]:
     """``{"output_path", "metrics", "error"}``; ``metrics`` is ``{}`` when the run produced none."""
     return {"output_path": str(output_path) if output_path else "", "metrics": metrics or {}, "error": error}

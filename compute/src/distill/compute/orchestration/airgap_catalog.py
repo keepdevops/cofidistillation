@@ -21,10 +21,12 @@ BENCH_MODELS = [
 ALPACA_DATASET = "tatsu-lab/alpaca"
 WIKITEXT_DATASET = "wikitext"
 WIKITEXT_CONFIG = "wikitext-2-raw-v1"
+GLUE_SST2 = ("glue", "sst2")
+
 DATASETS: list[tuple[str, str | None]] = [
     (ALPACA_DATASET, None),
     (WIKITEXT_DATASET, WIKITEXT_CONFIG),
-    ("glue", "sst2"),
+    GLUE_SST2,
 ]
 
 # Folder an MLX-converted copy of each model gets inside the bundle.

@@ -26,7 +26,7 @@ from datasets import load_dataset
 from .perplexity import detect_step, last_step_in_jsonl
 from .perplexity_utils import append_row_if_new, eval_student_checkpoint, resolve_eval_backend
 from .eval_provenance import backend_name, utc_now_iso
-from distill.compute.backend_choices import EVAL_BACKENDS
+from .cli import add_eval_backend_arg, add_eval_batch_arg, resolve_checkpoint_dir
 from distill.infra.train_utils import get_device
 from distill.infra.cli_common import add_cache_and_offline, apply_offline_env, datasets_cache_dir, model_cache_dir
 from distill.compute.orchestration.airgap_catalog import WIKITEXT_CONFIG, WIKITEXT_DATASET
@@ -50,7 +50,7 @@ def parse_args():
                    help="Number of sequences to evaluate (default: 500)")
     p.add_argument("--max_length", type=int, default=cfg.eval.max_length,
                    help="Max token length per sequence (default: 512)")
-    p.add_argument("--batch_size", type=int, default=cfg.eval.batch_size, help="Batch size for evaluation (default: 8)")
+    add_eval_batch_arg(p)
     p.add_argument("--baseline_dir", type=str, default=None,
                    help="Previous run dir to compare against (regression detection)")
     p.add_argument("--threshold", type=float, default=cfg.eval.regression_threshold_pct,
@@ -58,8 +58,7 @@ def parse_args():
     p.add_argument("--step", type=int, default=None,
                    help="Step number to record (default: auto-detect)")
     add_cache_and_offline(p)
-    p.add_argument("--backend", type=str, default="auto", choices=EVAL_BACKENDS,
-                   help="Inference backend: gguf (llama.cpp/Metal) > mlx > pytorch for speed (default: auto)")
+    add_eval_backend_arg(p)
     return p.parse_args()
 
 
@@ -93,7 +92,7 @@ def load_baseline_result(baseline_dir: str) -> dict | None:
 def main():
     args = parse_args()
     output_dir = Path(args.output_dir)
-    checkpoint_dir = Path(args.checkpoint) if args.checkpoint else output_dir
+    checkpoint_dir = resolve_checkpoint_dir(args, output_dir)
     jsonl_path = output_dir / METRICS_FILE
     results_path = output_dir / BENCHMARK_RESULTS_FILE
 

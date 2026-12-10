@@ -25,6 +25,7 @@ import sys
 from pathlib import Path
 
 from distill.data.pipeline import load_dataset_split, format_prompt_full, validate_dataset_schema
+from distill.compute.backend_choices import Q_BITS_CHOICES
 from distill.infra.cli_common import add_offline_arg, apply_offline_env
 from distill.infra.paths import HF_DATASETS_CACHE_VAR
 from distill.infra.config import cfg
@@ -46,7 +47,7 @@ def parse_args():
     p.add_argument("--output_dir", type=str, default="./distilled-unsloth")
     add_kd_args(p)
     p.add_argument("--batch_size", type=int, default=cfg.training.batch_size, help="Batch size (default: 8, tuned for M3 Max)")
-    p.add_argument("--q_bits", type=int, default=cfg.training.q_bits, choices=[4, 8],
+    p.add_argument("--q_bits", type=int, default=cfg.training.q_bits, choices=Q_BITS_CHOICES,
                    help="Student load quantization (4-bit or 8-bit via Unsloth)")
     add_offline_arg(p)
     p.add_argument("--topk_logits", type=int, default=cfg.training.topk_logits,

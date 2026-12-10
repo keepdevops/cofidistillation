@@ -23,11 +23,11 @@ from pathlib import Path
 
 import torch
 
-from distill.compute.backend_choices import EVAL_BACKENDS
-from distill.data.pipeline import load_dataset_split, split_train_val, format_prompt_only
+from .cli import add_eval_backend_arg, add_eval_batch_arg, add_eval_data_args, resolve_checkpoint_dir
+from distill.data.pipeline import load_dataset_for_args, split_train_val, format_prompt_only
 from .eval_provenance import backend_name
 from distill.infra.cli_common import (
-    add_cache_and_offline, apply_offline_env, datasets_cache_dir, model_cache_dir,
+    add_cache_and_offline, apply_offline_env, model_cache_dir,
 )
 from distill.infra.train_utils import get_device
 from ..backends.cpp_utils import find_gguf
@@ -51,16 +51,13 @@ def parse_args():
     p.add_argument("--student", type=str, default=cfg.models.open_student)
     p.add_argument("--teacher", type=str, default=cfg.models.open_teacher,
                    help="Teacher model for LLM-as-judge and perplexity scoring")
-    p.add_argument("--dataset", type=str, default=cfg.models.default_dataset)
-    p.add_argument("--max_samples", type=int, default=cfg.training.max_samples)
-    p.add_argument("--val_size", type=float, default=cfg.eval.val_size)
+    add_eval_data_args(p)
     p.add_argument("--n_samples", type=int, default=cfg.eval.n_samples,
                    help="Number of samples to generate responses for (default: 100)")
     p.add_argument("--max_new_tokens", type=int, default=cfg.eval.max_new_tokens)
     p.add_argument("--temperature", type=float, default=cfg.eval.temperature)
-    p.add_argument("--batch_size", type=int, default=cfg.eval.batch_size)
-    p.add_argument("--backend", type=str, default="auto",
-                   choices=EVAL_BACKENDS)
+    add_eval_batch_arg(p)
+    add_eval_backend_arg(p)
     p.add_argument("--judge", action="store_true",
                    help="Run LLM-as-judge scoring")
     p.add_argument("--judge_teacher_ppl", action="store_true",
@@ -72,7 +69,7 @@ def parse_args():
 def main():
     args = parse_args()
     output_dir = Path(args.output_dir)
-    checkpoint_dir = Path(args.checkpoint) if args.checkpoint else output_dir
+    checkpoint_dir = resolve_checkpoint_dir(args, output_dir)
     out_path = output_dir / QUALITY_METRICS_FILE
 
     offline = apply_offline_env(args.offline)
@@ -86,9 +83,8 @@ def main():
         use_gguf, use_mlx, checkpoint_dir, args, cache_dir, offline, device
     )
 
-    ds_cache = datasets_cache_dir(args)
     logger.info("Loading dataset: %s", args.dataset)
-    dataset = load_dataset_split(args.dataset, args.max_samples, ds_cache, offline)
+    dataset = load_dataset_for_args(args, offline)
     dataset = dataset.map(
         lambda ex: {
             "prompt": format_prompt_only(ex),

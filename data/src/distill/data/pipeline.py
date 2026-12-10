@@ -16,7 +16,7 @@ from .pipeline_format import (  # noqa: F401 — re-exported for all callers
     format_prompt_only, format_prompt_full, format_multiturn_full, pretokenize,
 )
 from distill.infra.artifacts import MAGPIE_RAW_FILE, REMAPPED_FILE
-from distill.infra.cli_common import DATASETS_OFFLINE_VAR, hf_datasets_offline
+from distill.infra.cli_common import DATASETS_OFFLINE_VAR, datasets_cache_dir, hf_datasets_offline
 
 REFUSAL_PATTERNS = [
     r"(?i)I(?:'m| am) sorry,?\s+(?:but\s+)?I (?:can'?t|cannot|am unable to)",
@@ -94,6 +94,11 @@ def pick_train_split(ds):
         if preferred in splits:
             return ds[preferred]
     return ds[splits[0]]
+
+
+def load_dataset_for_args(args, offline: bool):
+    """The ``--dataset`` split a trainer or eval CLI asked for, capped at ``--max_samples``, using the datasets cache."""
+    return load_dataset_split(args.dataset, args.max_samples, datasets_cache_dir(args), offline)
 
 
 def load_dataset_split(dataset_path, max_samples=None, cache_dir=None, offline=False):

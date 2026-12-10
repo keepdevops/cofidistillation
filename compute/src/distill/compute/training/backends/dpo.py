@@ -9,7 +9,7 @@ import argparse
 import logging
 from typing import Any
 
-from .alignment_common import TRAINER_COMMON, alignment_result, run_alignment
+from .alignment_common import TRAINER_COMMON, add_alignment_args, alignment_result, run_alignment
 
 logger = logging.getLogger(__name__)
 
@@ -71,14 +71,11 @@ def run_dpo(
 
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description="DPO alignment backend")
-    p.add_argument("--model", required=True)
-    p.add_argument("--dataset", required=True)
+    add_alignment_args(p)
     p.add_argument("--output-dir", default="outputs/dpo")
     p.add_argument("--beta", type=float, default=0.1)
-    p.add_argument("--epochs", type=int, default=1)
     p.add_argument("--lr", type=float, default=5e-5)
     p.add_argument("--batch-size", type=int, default=2)
-    p.add_argument("--lora-rank", type=int, default=16)
     return p.parse_args()
 
 

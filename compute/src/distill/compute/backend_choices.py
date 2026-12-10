@@ -12,3 +12,6 @@ SERVE_BACKENDS = ["pytorch", "mlx", "gguf", "vllm"]
 
 # Post-training quantisation types the CoreML export accepts.
 COREML_QUANT_CHOICES = ["int4", "int8", "float16"]
+
+# Bit widths the MLX and Unsloth trainers can quantise the student to.
+Q_BITS_CHOICES = [4, 8]

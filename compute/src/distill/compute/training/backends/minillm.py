@@ -15,11 +15,11 @@ from pathlib import Path
 import torch
 from peft import LoraConfig, get_peft_model
 
-from distill.data.pipeline import load_dataset_split, split_train_val, format_prompt_only, validate_dataset_schema
-from distill.infra.cli_common import add_cache_and_offline, apply_offline_env, datasets_cache_dir, model_cache_dir
+from distill.data.pipeline import load_dataset_for_args, split_train_val, format_prompt_only, validate_dataset_schema
+from distill.infra.cli_common import add_cache_and_offline, apply_offline_env, model_cache_dir
 from distill.infra.config import cfg
 from distill.compute.lora_targets import LORA_ATTENTION_MODULES
-from .cli_args import add_common_train_args, add_model_args, resolve_open_models
+from .cli_args import add_common_train_args, add_epochs_arg, add_model_args, add_torch_train_args, resolve_open_models
 from distill.infra.train_utils import get_device, keep_awake
 from transformers import (
     AutoModelForCausalLM,
@@ -43,17 +43,14 @@ from .minillm_utils import (  # noqa: F401 — re-exported for callers
     make_response_quality_reward, check_rl_args, detect_attn_impl,
     _MAX_NATURAL_CHARS,
 )
-from distill.infra.artifacts import OUT_TORCH_DIR
 
 
 def parse_args():
     p = argparse.ArgumentParser(description="MiniLLM distillation on M3")
     add_model_args(p)
     add_common_train_args(p)
-    p.add_argument("--output_dir", type=str, default=f"./{OUT_TORCH_DIR}")
-    p.add_argument("--epochs", type=int, default=cfg.training.epochs)
-    p.add_argument("--batch_size", type=int, default=cfg.training.batch_size, help="Physical batch size (default: 8, optimized for M3 Max)")
-    p.add_argument("--grad_acc", type=int, default=cfg.training.grad_accumulation_torch, help="Gradient accumulation steps (default: 8, effective batch = 64)")
+    add_torch_train_args(p)
+    add_epochs_arg(p)
     p.add_argument("--use_4bit_teacher", action="store_true")
     p.add_argument("--minillm_temp", type=float, default=cfg.training.kd_temperature, help="KD temperature")
     p.add_argument("--eval_steps", type=int, default=cfg.training.eval_steps, help="Run eval every N steps (default: 20; lower gives more detail, higher is faster)")
@@ -156,8 +153,7 @@ def main():
     else:
         print("torch.compile() not available (requires PyTorch 2.0+)")
 
-    ds_cache = datasets_cache_dir(args)
-    dataset = load_dataset_split(args.dataset, args.max_samples, ds_cache, offline)
+    dataset = load_dataset_for_args(args, offline)
     validate_dataset_schema(dataset, args.dataset, logger=LOG)
     dataset = dataset.map(
         lambda ex: {"prompt": format_prompt_only(ex)},

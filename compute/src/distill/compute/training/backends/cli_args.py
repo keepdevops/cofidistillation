@@ -5,6 +5,7 @@ import argparse
 import logging
 
 from distill.data.pipeline import DATASET_HELP
+from distill.infra.artifacts import OUT_TORCH_DIR
 from distill.infra.config import cfg
 
 logger = logging.getLogger(__name__)
@@ -31,9 +32,20 @@ def add_watchdog_arg(p: argparse.ArgumentParser) -> None:
     p.add_argument("--watchdog", action="store_true", help="Enable pause.flag callback for watchdog")
 
 
+def add_epochs_arg(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--epochs", type=int, default=cfg.training.epochs)
+
+
+def add_torch_train_args(p: argparse.ArgumentParser) -> None:
+    """--output_dir, --batch_size and --grad_acc for the PyTorch trainers (MiniLLM and SFT)."""
+    p.add_argument("--output_dir", type=str, default=f"./{OUT_TORCH_DIR}")
+    p.add_argument("--batch_size", type=int, default=cfg.training.batch_size, help="Physical batch size (default: 8, optimized for M3 Max)")
+    p.add_argument("--grad_acc", type=int, default=cfg.training.grad_accumulation_torch, help="Gradient accumulation steps (default: 8, effective batch = 64)")
+
+
 def add_kd_args(p: argparse.ArgumentParser) -> None:
     """--epochs, --kd_temp, --eval_steps and --learning_rate for the MLX and Unsloth trainers."""
-    p.add_argument("--epochs", type=int, default=cfg.training.epochs)
+    add_epochs_arg(p)
     p.add_argument("--kd_temp", type=float, default=cfg.training.kd_temperature, help="KD temperature")
     p.add_argument("--eval_steps", type=int, default=cfg.training.eval_steps_mlx)
     p.add_argument("--learning_rate", type=float, default=cfg.training.learning_rate)

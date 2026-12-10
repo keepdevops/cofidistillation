@@ -19,6 +19,7 @@ from pathlib import Path
 
 import numpy as np
 
+from distill.compute.backend_choices import Q_BITS_CHOICES
 from distill.infra.cli_common import add_cache_and_offline, apply_offline_env
 from .mlx_lora import resolve_mlx_path as _resolve_mlx_path, check_mlx as _check_mlx
 from .mlx_trainer_state import write_trainer_state as _write_trainer_state
@@ -43,7 +44,7 @@ def parse_args():
     add_kd_args(p)
     p.add_argument("--batch_size", type=int, default=cfg.training.batch_size_mlx, help="Training batch size (default: 2)")
     p.add_argument("--log_steps", type=int, default=10)
-    p.add_argument("--q_bits", type=int, default=cfg.training.q_bits, choices=[4, 8], help="Quantization bits (4 or 8)")
+    p.add_argument("--q_bits", type=int, default=cfg.training.q_bits, choices=Q_BITS_CHOICES, help="Quantization bits (4 or 8)")
     add_cache_and_offline(p)
     p.add_argument("--no_export", action="store_true", help="Skip MLX quantization export")
     p.add_argument("--topk_logits", type=int, default=cfg.training.topk_logits,

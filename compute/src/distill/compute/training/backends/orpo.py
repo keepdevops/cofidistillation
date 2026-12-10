@@ -10,7 +10,7 @@ import argparse
 import logging
 from typing import Any
 
-from .alignment_common import TRAINER_COMMON, alignment_result, run_alignment
+from .alignment_common import TRAINER_COMMON, add_alignment_args, alignment_result, run_alignment
 
 logger = logging.getLogger(__name__)
 
@@ -101,12 +101,9 @@ def run_simpo(
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description="ORPO/SimPO alignment backend")
     p.add_argument("--method", choices=["orpo", "simpo"], default="orpo")
-    p.add_argument("--model", required=True)
-    p.add_argument("--dataset", required=True)
+    add_alignment_args(p)
     p.add_argument("--output-dir", default="outputs/orpo")
-    p.add_argument("--epochs", type=int, default=1)
     p.add_argument("--lr", type=float, default=8e-6)
-    p.add_argument("--lora-rank", type=int, default=16)
     return p.parse_args()
 
 

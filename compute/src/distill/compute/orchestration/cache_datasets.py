@@ -9,7 +9,7 @@ import logging
 import os
 
 from distill.infra.config import cfg
-from .airgap_catalog import ALPACA_DATASET
+from .airgap_catalog import ALPACA_DATASET, GLUE_SST2
 from distill.infra.logging_setup import setup_logging
 from distill.infra.paths import set_hf_cache_env
 
@@ -19,7 +19,7 @@ logger = logging.getLogger(__name__)
 
 _FALLBACK_DATASETS = [
     (ALPACA_DATASET, None),
-    ("glue", "sst2"),
+    GLUE_SST2,
     ("teknium/OpenHermes-2.5", None),
     ("HuggingFaceH4/no_robots", None),
     ("argilla/distilabel-capybara-dpo-7k-binarized", None),

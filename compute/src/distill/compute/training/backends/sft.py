@@ -27,11 +27,11 @@ import torch
 from datasets import Dataset
 from peft import LoraConfig, get_peft_model
 
-from distill.data.pipeline import load_dataset_split, format_prompt_only, validate_dataset_schema
-from distill.infra.cli_common import add_cache_and_offline, apply_offline_env, datasets_cache_dir, model_cache_dir
+from distill.data.pipeline import load_dataset_for_args, format_prompt_only, validate_dataset_schema
+from distill.infra.cli_common import add_cache_and_offline, apply_offline_env, model_cache_dir
 from distill.infra.config import cfg
 from distill.compute.lora_targets import LORA_ATTENTION_MODULES
-from .cli_args import add_common_train_args, add_model_args, resolve_open_models
+from .cli_args import add_common_train_args, add_model_args, add_torch_train_args, resolve_open_models
 from distill.infra.train_utils import get_device, keep_awake
 from .training_record import write_training_run
 from .sft_dataset import (  # noqa: F401 — re-exported for callers
@@ -43,7 +43,7 @@ from transformers import (
     Trainer,
     TrainingArguments,
 )
-from distill.infra.artifacts import OUT_TORCH_DIR, SFT_CHECKPOINT_DIR
+from distill.infra.artifacts import SFT_CHECKPOINT_DIR
 from distill.infra.logging_setup import setup_logging
 
 setup_logging()
@@ -54,11 +54,9 @@ def parse_args():
     p = argparse.ArgumentParser(description="SFT warmup for curriculum distillation")
     add_model_args(p)
     add_common_train_args(p)
-    p.add_argument("--output_dir", type=str, default=f"./{OUT_TORCH_DIR}")
+    add_torch_train_args(p)
     p.add_argument("--epochs", type=int, default=cfg.training.sft_epochs,
                    help="SFT warmup epochs (default: 1 — just one pass)")
-    p.add_argument("--batch_size", type=int, default=cfg.training.batch_size, help="Physical batch size (default: 8, optimized for M3 Max)")
-    p.add_argument("--grad_acc", type=int, default=cfg.training.grad_accumulation_torch, help="Gradient accumulation steps (default: 8, effective batch = 64)")
     p.add_argument("--max_new_tokens", type=int, default=cfg.training.sft_max_new_tokens,
                    help="Max tokens teacher generates per prompt (default: 256; 128 truncated most "
                         "answers mid-sentence)")
@@ -89,7 +87,6 @@ def main():
     offline = apply_offline_env(args.offline)
 
     cache_dir = model_cache_dir(args)
-    ds_cache = datasets_cache_dir(args)
     device = get_device()
     logger.info("Device: %s", device)
 
@@ -100,7 +97,7 @@ def main():
     tokenizer.padding_side = "left"
 
     logger.info("Loading dataset: %s", args.dataset)
-    train_ds = load_dataset_split(args.dataset, args.max_samples, ds_cache, offline)
+    train_ds = load_dataset_for_args(args, offline)
     validate_dataset_schema(train_ds, args.dataset, logger=logger)
     prompts = [format_prompt_only(row) for row in train_ds]
     logger.info("Training prompts: %d", len(prompts))

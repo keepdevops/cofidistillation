@@ -15,9 +15,9 @@ import logging
 import math
 from pathlib import Path
 
-from distill.compute.backend_choices import EVAL_BACKENDS
-from distill.infra.cli_common import add_cache_and_offline, apply_offline_env, datasets_cache_dir, model_cache_dir
-from distill.data.pipeline import load_dataset_split, split_train_val, format_prompt_full
+from .cli import add_eval_backend_arg, add_eval_batch_arg, add_eval_data_args, resolve_checkpoint_dir
+from distill.infra.cli_common import add_cache_and_offline, apply_offline_env, model_cache_dir
+from distill.data.pipeline import load_dataset_for_args, split_train_val, format_prompt_full
 from ..backends.cpp_utils import find_gguf
 from distill.infra.config import cfg
 from .perplexity_utils import (  # noqa: F401 — re-exported for callers
@@ -40,18 +40,15 @@ def parse_args():
                    help="Model checkpoint dir to eval (default: output_dir itself)")
     p.add_argument("--student", type=str, default=cfg.models.open_student,
                    help="Base model id (for tokenizer if checkpoint has none)")
-    p.add_argument("--dataset", type=str, default=cfg.models.default_dataset)
-    p.add_argument("--max_samples", type=int, default=cfg.training.max_samples)
-    p.add_argument("--val_size", type=float, default=cfg.eval.val_size)
+    add_eval_data_args(p)
     p.add_argument("--max_val_samples", type=int, default=cfg.eval.max_val_samples,
                    help="Cap validation samples to keep eval fast")
     p.add_argument("--max_length", type=int, default=cfg.eval.max_length)
-    p.add_argument("--batch_size", type=int, default=cfg.eval.batch_size, help="Batch size for evaluation (default: 8)")
+    add_eval_batch_arg(p)
     p.add_argument("--step", type=int, default=None,
                    help="Step number to record in metrics.jsonl (default: auto-detect from checkpoint)")
     add_cache_and_offline(p)
-    p.add_argument("--backend", type=str, default="auto", choices=EVAL_BACKENDS,
-                   help="Inference backend: gguf (llama.cpp/Metal) > mlx > pytorch for speed (default: auto)")
+    add_eval_backend_arg(p)
     p.add_argument("--compare_teacher", action="store_true",
                    help="Also eval teacher model and log perplexity gap")
     p.add_argument("--teacher", type=str, default=cfg.models.open_teacher,
@@ -64,7 +61,7 @@ def parse_args():
 def main():
     args = parse_args()
     output_dir = Path(args.output_dir)
-    checkpoint_dir = Path(args.checkpoint) if args.checkpoint else output_dir
+    checkpoint_dir = resolve_checkpoint_dir(args, output_dir)
     jsonl_path = output_dir / METRICS_FILE
 
     offline = apply_offline_env(args.offline)
@@ -84,8 +81,7 @@ def main():
         logger.info("Backend: PyTorch")
 
     logger.info("Loading dataset %s", args.dataset)
-    ds_cache = datasets_cache_dir(args)
-    dataset = load_dataset_split(args.dataset, args.max_samples, ds_cache, offline)
+    dataset = load_dataset_for_args(args, offline)
     dataset = dataset.map(
         lambda ex: {"text": format_prompt_full(ex)},
         remove_columns=dataset.column_names,
