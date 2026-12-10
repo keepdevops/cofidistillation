@@ -73,9 +73,9 @@ def parse_args():
                    help="Seed dataset in Alpaca format")
     p.add_argument("--output_dir", type=str, required=True,
                    help="Directory to save synthetic_data/ and synthetic_stats.json")
-    p.add_argument("--n_generate", type=int, default=2000,
+    p.add_argument("--n_generate", type=int, default=cfg.datagen.synth_n_generate,
                    help="Target number of (instruction, response) pairs to generate (default: 2000)")
-    p.add_argument("--seed_examples", type=int, default=5,
+    p.add_argument("--seed_examples", type=int, default=cfg.datagen.synth_seed_examples,
                    help="Seed examples shown in each instruction generation prompt (default: 5)")
     p.add_argument("--ppl_low", type=float, default=1.2,
                    help="Discard responses with teacher perplexity below this (degenerate/trivial, default: 1.2)")
@@ -87,11 +87,11 @@ def parse_args():
                    help="Discard responses with distinct-2 below this (incoherent/repetitive)")
     p.add_argument("--jaccard_threshold", type=float, default=cfg.filter.max_jaccard,
                    help="Discard instructions with Jaccard similarity above this vs existing")
-    p.add_argument("--batch_size", type=int, default=8,
+    p.add_argument("--batch_size", type=int, default=cfg.datagen.synth_batch_size,
                    help="Response generation batch size (default: 8)")
     p.add_argument("--max_new_tokens_instruction", type=int, default=80)
     p.add_argument("--max_new_tokens_response", type=int, default=256)
-    p.add_argument("--temperature", type=float, default=0.9,
+    p.add_argument("--temperature", type=float, default=cfg.datagen.synth_temperature,
                    help="Sampling temperature for instruction and response generation")
     p.add_argument("--max_seed_samples", type=int, default=5000,
                    help="Max seed examples to load from base dataset")

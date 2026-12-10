@@ -13,6 +13,7 @@ SECTIONS = {
     "training": C.TrainingConfig,
     "eval": C.EvalConfig,
     "filter": C.FilterConfig,
+    "datagen": C.DataGenConfig,
 }
 
 

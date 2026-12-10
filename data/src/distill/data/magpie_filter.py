@@ -31,16 +31,16 @@ SYSTEM_PROMPTS = [
 ]
 
 _DEFAULT_FILTER_CFG = {
-    "min_resp_words": cfg.filter.min_response_words, "max_resp_words": 600,
+    "min_resp_words": cfg.filter.min_response_words, "max_resp_words": cfg.filter.max_response_words,
     "min_d2": cfg.filter.min_distinct2, "require_code": False, "require_numbers": False,
 }
 
 _DEFAULT_DOMAINS_FILE = str(project_dir() / "configs" / "domain_prompts.json")
 
-MIN_INSTRUCTION_WORDS = 5
-MAX_INSTRUCTION_WORDS = 180
+MIN_INSTRUCTION_WORDS = cfg.filter.min_instruction_words
+MAX_INSTRUCTION_WORDS = cfg.filter.max_instruction_words
 MIN_RESPONSE_WORDS    = cfg.filter.min_response_words
-MAX_RESPONSE_WORDS    = 600
+MAX_RESPONSE_WORDS    = cfg.filter.max_response_words
 MIN_DISTINCT2         = cfg.filter.min_distinct2
 
 

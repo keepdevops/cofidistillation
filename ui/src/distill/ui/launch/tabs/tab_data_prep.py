@@ -48,9 +48,9 @@ def build_tab_data_prep(teachers, datasets):
                 scale=4,
             )
         with gr.Row():
-            mag_n          = gr.Slider(500, 50000, value=5000, step=500,
+            mag_n          = gr.Slider(500, 50000, value=cfg.datagen.magpie_n, step=500,
                                        label="Pairs to generate (before filtering)")
-            mag_batch_size = gr.Slider(1, 64, value=32, step=1,
+            mag_batch_size = gr.Slider(1, 64, value=cfg.datagen.magpie_batch_size, step=1,
                                        label="Generation batch size",
                                        info="For MLX this is loop chunk size (generation is sequential but fast)")
         with gr.Row():
@@ -96,13 +96,13 @@ def build_tab_data_prep(teachers, datasets):
                 scale=4,
             )
         with gr.Row():
-            synth_n_generate   = gr.Slider(100, 20000, value=2000, step=100,
+            synth_n_generate   = gr.Slider(100, 20000, value=cfg.datagen.synth_n_generate, step=100,
                                            label="Target pairs to generate")
-            synth_batch_size   = gr.Slider(1, 32, value=8, step=1,
+            synth_batch_size   = gr.Slider(1, 32, value=cfg.datagen.synth_batch_size, step=1,
                                            label="Batch size")
-            synth_temperature  = gr.Slider(0.5, 1.5, value=0.9, step=0.1,
+            synth_temperature  = gr.Slider(0.5, 1.5, value=cfg.datagen.synth_temperature, step=0.1,
                                            label="Sampling temperature")
-            synth_seed_examples = gr.Slider(2, 20, value=5, step=1,
+            synth_seed_examples = gr.Slider(2, 20, value=cfg.datagen.synth_seed_examples, step=1,
                                             label="Seed examples per prompt")
         with gr.Row():
             synth_launch_btn = gr.Button("Synthesize", variant="primary", scale=3)

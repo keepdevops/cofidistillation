@@ -41,16 +41,16 @@ def parse_args():
     p.add_argument("--teacher", type=str, default=cfg.models.open_teacher)
     p.add_argument("--domain", type=str, default="general")
     p.add_argument("--domains_file", type=str, default=_DEFAULT_DOMAINS_FILE)
-    p.add_argument("--n", type=int, default=10000,
+    p.add_argument("--n", type=int, default=cfg.datagen.magpie_n,
                    help="Number of pairs to GENERATE before filtering (default: 10000)")
     p.add_argument("--output_dir", type=str, required=True)
     p.add_argument("--backend", type=str, default="auto",
                    choices=["auto", "mlx", "mps", "cuda", "cpu"])
-    p.add_argument("--batch_size", type=int, default=32)
+    p.add_argument("--batch_size", type=int, default=cfg.datagen.magpie_batch_size)
     p.add_argument("--max_instruction_tokens", type=int, default=150)
     p.add_argument("--max_response_tokens", type=int, default=512)
-    p.add_argument("--inst_temp", type=float, default=0.9)
-    p.add_argument("--resp_temp", type=float, default=0.7)
+    p.add_argument("--inst_temp", type=float, default=cfg.datagen.magpie_inst_temp)
+    p.add_argument("--resp_temp", type=float, default=cfg.datagen.magpie_resp_temp)
     p.add_argument("--filter", action="store_true",
                    help="Run filter_dataset.py on the output (dedup + optional teacher NLL)")
     p.add_argument("--target", type=int, default=None)

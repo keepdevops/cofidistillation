@@ -182,8 +182,24 @@ class EvalConfig:
 class FilterConfig:
     target_samples: int = 10_000
     min_response_words: int = 30
+    max_response_words: int = 600
+    min_instruction_words: int = 5
+    max_instruction_words: int = 200
     min_distinct2: float = 0.40
     max_jaccard: float = 0.55
+
+
+@dataclass
+class DataGenConfig:
+    """Defaults of the data-generation tools (magpie, synth), also used by the launcher's Data Prep tab."""
+    magpie_n: int = 10_000
+    magpie_batch_size: int = 32
+    magpie_inst_temp: float = 0.9
+    magpie_resp_temp: float = 0.7
+    synth_n_generate: int = 2000
+    synth_batch_size: int = 8
+    synth_temperature: float = 0.9
+    synth_seed_examples: int = 5
 
 
 @dataclass
@@ -234,6 +250,7 @@ class DistillConfig:
         self.training = TrainingConfig(**_filter_fields(TrainingConfig, _merge("training")))
         self.eval = EvalConfig(**_filter_fields(EvalConfig, _merge("eval")))
         self.filter = FilterConfig(**_filter_fields(FilterConfig, _merge("filter")))
+        self.datagen = DataGenConfig(**_filter_fields(DataGenConfig, _merge("datagen")))
         self.thermal = ThermalConfig(**_filter_fields(ThermalConfig, {**thermal_raw, **overrides.get("thermal", {})}))
         self._dir = d
 

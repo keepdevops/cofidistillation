@@ -34,7 +34,20 @@
   "filter": {
     "target_samples": 10000,
     "min_response_words": 30,
+    "max_response_words": 600,
+    "min_instruction_words": 5,
+    "max_instruction_words": 200,
     "min_distinct2": 0.40,
     "max_jaccard": 0.55
+  },
+  "datagen": {
+    "magpie_n": 10000,
+    "magpie_batch_size": 32,
+    "magpie_inst_temp": 0.9,
+    "magpie_resp_temp": 0.7,
+    "synth_n_generate": 2000,
+    "synth_batch_size": 8,
+    "synth_temperature": 0.9,
+    "synth_seed_examples": 5
   }
 }

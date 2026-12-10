@@ -33,6 +33,13 @@ MANAGED = {
     "max dataset samples": "cfg.training.max_samples",
     "regression threshold %": "cfg.eval.regression_threshold_pct",
     "max regression % vs baseline": "cfg.eval.regression_threshold_pct",
+    "pairs to generate (before filtering)": "cfg.datagen.magpie_n",
+    "generation batch size": "cfg.datagen.magpie_batch_size",
+    "target pairs to generate": "cfg.datagen.synth_n_generate",
+    "sampling temperature": "cfg.datagen.synth_temperature",
+    "seed examples per prompt": "cfg.datagen.synth_seed_examples",
+    "instruction temp": "cfg.datagen.magpie_inst_temp",
+    "response temp": "cfg.datagen.magpie_resp_temp",
 }
 
 # (file, label) -> why this control has its own default
@@ -45,7 +52,6 @@ OWN_DEFAULT = {
     ("tab_expert.py", "epochs"): "expert fine-tuning is a separate trainer",
     ("tab_expert.py", "lora rank"): "expert fine-tuning is a separate trainer",
     ("tab_expert.py", "batch size"): "expert fine-tuning is a separate trainer",
-    ("tab_data_prep.py", "batch size"): "generation batch for Magpie, not training",
     ("tab_domain.py", "batch size"): "generation batch for domain synthesis, not training",
     ("gradio_ui_tabs.py", "batch size"): "generation batch for synthesis, not training",
     ("tab_domain.py", "min response words"): "per-domain filter presets (code, math, ...) override the general default",

@@ -179,8 +179,8 @@ def build_magpie_tab() -> dict:
         )
 
     with gr.Row():
-        inst_temp = gr.Slider(0.0, 2.0, value=0.9, step=0.05, label="Instruction temp", scale=2)
-        resp_temp = gr.Slider(0.0, 2.0, value=0.7, step=0.05, label="Response temp", scale=2)
+        inst_temp = gr.Slider(0.0, 2.0, value=cfg.datagen.magpie_inst_temp, step=0.05, label="Instruction temp", scale=2)
+        resp_temp = gr.Slider(0.0, 2.0, value=cfg.datagen.magpie_resp_temp, step=0.05, label="Response temp", scale=2)
         batch_size = gr.Slider(4, 128, value=32, step=4, label="Batch size", scale=2)
 
     with gr.Row():

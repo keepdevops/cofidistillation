@@ -7,10 +7,10 @@ from distill.infra.config import cfg
 
 from .pipeline import _extract_pair, distinct2, is_refusal, is_noise
 
-MIN_INSTRUCTION_WORDS = 5
-MAX_INSTRUCTION_WORDS = 200
+MIN_INSTRUCTION_WORDS = cfg.filter.min_instruction_words
+MAX_INSTRUCTION_WORDS = cfg.filter.max_instruction_words
 MIN_RESPONSE_WORDS = cfg.filter.min_response_words
-MAX_RESPONSE_WORDS = 600
+MAX_RESPONSE_WORDS = cfg.filter.max_response_words
 MIN_DISTINCT2 = cfg.filter.min_distinct2
 JACCARD_DEDUP_THRESHOLD = cfg.filter.max_jaccard
 
