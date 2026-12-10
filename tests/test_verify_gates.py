@@ -214,3 +214,20 @@ def test_manifest_not_overwritten_by_verify(tmp_path):
     (tmp_path / gd.MANIFEST_NAME).write_text('{"seed": 7}')
     write_run_manifest(tmp_path, SimpleNamespace(seed=1), "mlx", captured_at="verify-time", overwrite=False)
     assert json.loads((tmp_path / gd.MANIFEST_NAME).read_text()) == {"seed": 7}
+
+
+# ---- cli: manifest and loss are read from --run-dir ----
+def test_run_dir_supplies_manifest_and_loss(tmp_path, monkeypatch):
+    from distill.compute.verify import cli
+    monkeypatch.setenv("HF_HUB_OFFLINE", "1")  # the model gates below must fail locally, not reach the hub
+    run, ckpt = tmp_path / "run", tmp_path / "run" / "_hf_export"
+    ckpt.mkdir(parents=True)
+    (run / gd.MANIFEST_NAME).write_text(json.dumps({"seed": 1, "hyperparameters": {"temperature": 1.0, "alpha": 0.1},
+                                                    "git_commit": "abc", "teacher_license": "apache-2.0"}))
+    (run / "trainer_state.json").write_text(json.dumps({"log_history": [{"loss": 2.0}, {"loss": 1.0}]}))
+    t, e = write_jsonl(tmp_path / "t.jsonl", [{"instruction": "a b c d e f g"}]), write_jsonl(
+        tmp_path / "e.jsonl", [{"prompt": "x y z w v u t", "expected": "x"}])
+    args = cli.build_parser().parse_args(["--method", "logits", "--checkpoint", str(ckpt), "--run-dir", str(run),
+                                          "--teacher", "none", "--train-data", t, "--eval-data", e])
+    names = {g.name: g.status for g in cli.collect(args).gates}
+    assert names["run_manifest"] == PASS and names["loss_health"] == PASS and names["teacher_license"] == PASS

@@ -28,6 +28,8 @@ def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="distill.compute.verify", description=__doc__)
     p.add_argument("--method", choices=["sft", "logits", "lora"], required=True)
     p.add_argument("--checkpoint", required=True)
+    p.add_argument("--run-dir", help="folder holding run_manifest.json and trainer_state.json when the weights are in a "
+                   "subfolder such as _hf_export (default: --checkpoint)")
     p.add_argument("--teacher", required=True, help="local path or hub id of the teacher")
     p.add_argument("--train-data", required=True)
     p.add_argument("--eval-data", required=True)
@@ -40,9 +42,10 @@ def collect(args: argparse.Namespace) -> Report:
     from distill.compute.verify.schema import load_eval_rows
 
     report = Report(args.method, args.checkpoint)
+    run_dir = args.run_dir or args.checkpoint
     add = lambda name, fn: report.add(run_gate(name, fn))  # noqa: E731
-    add("run_manifest", lambda: gd.check_manifest(args.checkpoint))
-    add("teacher_license", lambda: gd.check_license(args.checkpoint))
+    add("run_manifest", lambda: gd.check_manifest(run_dir))
+    add("teacher_license", lambda: gd.check_license(run_dir))
     add("data_isolation", lambda: gd.check_data_isolation(args.train_data, args.eval_data))
     rows = []
 
@@ -58,8 +61,8 @@ def collect(args: argparse.Namespace) -> Report:
         add("sft_near_duplicates", lambda: gd.check_sft_duplicates(args.train_data))
     elif args.method == "logits":
         add("tokenizer_alignment", lambda: gm.check_tokenizer_alignment(args.teacher, args.checkpoint))
-        add("loss_health", lambda: gm.check_loss_health(args.checkpoint))
-        add("kd_settings_logged", lambda: gm.check_kd_settings(gd.load_manifest(args.checkpoint)))
+        add("loss_health", lambda: gm.check_loss_health(run_dir))
+        add("kd_settings_logged", lambda: gm.check_kd_settings(gd.load_manifest(run_dir)))
         report.add(gm.check_top5_agreement())
     else:
         add("lora_adapter_health", lambda: gm.check_lora_health(args.checkpoint))
