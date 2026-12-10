@@ -152,6 +152,11 @@ class TrainingConfig:
     sft_learning_rate: float = 5e-5
     sft_max_new_tokens: int = 256
     ce_alpha: float = 0.1               # MLX: CE weight in the mixed KD+CE loss
+    q_bits: int = 4                     # MLX / Unsloth quantization bits
+    eval_steps: int = 20                # PyTorch (MiniLLM): evaluate every N steps
+    eval_steps_mlx: int = 50            # MLX / Unsloth
+    num_generations: int = 4            # MiniLLM (GRPO) completions per prompt
+    max_new_tokens: int = 256           # MiniLLM generation length
     kd_temperature: float = 1.0
     topk_logits: int = 50
     lora_r: int = 8

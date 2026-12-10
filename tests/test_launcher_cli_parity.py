@@ -90,9 +90,9 @@ def test_configure_backend_command_is_accepted_by_the_agent():
 
 
 def test_agent_defaults_come_from_cfg():
-    from distill.compute.orchestration.arg_parser import build_arg_parser
+    from distill.compute.orchestration.arg_parser import build_arg_parser, resolve_backend_defaults
     from distill.infra.config import cfg
-    ns = build_arg_parser().parse_args([])
+    ns = resolve_backend_defaults(build_arg_parser().parse_args(["--backend", "mlx"]))
     t = cfg.training
     assert (ns.epochs, ns.max_samples, ns.grad_acc, ns.learning_rate, ns.ce_alpha, ns.lora_r) == \
            (t.epochs, t.max_samples, t.grad_accumulation, t.learning_rate, t.ce_alpha, t.lora_r)

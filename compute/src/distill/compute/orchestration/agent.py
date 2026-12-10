@@ -24,7 +24,7 @@ from pathlib import Path
 
 from .subprocess_runner import run_cmd
 from .export_utils import export_gguf, export_coreml, export_mlx_quant
-from .arg_parser import build_arg_parser, setup_logging
+from .arg_parser import build_arg_parser, resolve_backend_defaults, setup_logging
 from .cmd_builder import _build_distill_cmd
 from .pipeline_steps import (
     run_filter_step,
@@ -52,6 +52,8 @@ def main() -> None:
             if hasattr(args, k):
                 setattr(args, k, v)
                 LOG.info("Config override: %s=%s", k, v)
+
+    resolve_backend_defaults(args)
 
     if args.export_gguf and args.export != "gguf":
         args.export = "gguf"

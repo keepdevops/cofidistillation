@@ -7,6 +7,8 @@ import logging
 import sys
 from pathlib import Path
 
+from distill.infra.config import cfg
+
 LOG = logging.getLogger(__name__)
 
 
@@ -27,12 +29,12 @@ def _build_distill_cmd(
             "--minillm_temp", str(args.temperature),
             "--lora_r", str(args.lora_r),
             "--seed", str(trial_seed),
-            "--batch_size", str(getattr(args, "batch_size", 8)),
-            "--grad_acc", str(getattr(args, "grad_acc", 8)),
-            "--learning_rate", str(getattr(args, "learning_rate", 2e-5)),
-            "--eval_steps", str(getattr(args, "eval_steps", 20)),
-            "--num_generations", str(getattr(args, "num_generations", 4)),
-            "--max_new_tokens", str(getattr(args, "max_new_tokens", 256)),
+            "--batch_size", str(args.batch_size),
+            "--grad_acc", str(args.grad_acc),
+            "--learning_rate", str(args.learning_rate),
+            "--eval_steps", str(args.eval_steps),
+            "--num_generations", str(args.num_generations),
+            "--max_new_tokens", str(args.max_new_tokens),
         ]
         if args.open:
             cmd.append("--open")
@@ -42,7 +44,7 @@ def _build_distill_cmd(
             cmd.append("--watchdog")
         if sft_checkpoint:
             cmd += ["--student", sft_checkpoint]
-        _ds = dataset_override or getattr(args, "dataset", None)
+        _ds = dataset_override or args.dataset
         if _ds:
             cmd += ["--dataset", _ds]
 
@@ -56,15 +58,15 @@ def _build_distill_cmd(
             "--lora_r", str(args.lora_r),
             "--q_bits", str(args.q_bits),
             "--seed", str(trial_seed),
-            "--batch_size", str(getattr(args, "batch_size", 2)),
-            "--grad_acc", str(getattr(args, "grad_acc", 8)),
-            "--learning_rate", str(getattr(args, "learning_rate", 2e-4)),
-            "--ce_alpha", str(getattr(args, "ce_alpha", 0.2)),
-            "--multi_turn_ratio", str(getattr(args, "multi_turn_ratio", 0.0)),
-            "--eval_steps", str(getattr(args, "eval_steps", 50)),
-            "--topk_logits", str(getattr(args, "topk_logits", 50)),
+            "--batch_size", str(args.batch_size),
+            "--grad_acc", str(args.grad_acc),
+            "--learning_rate", str(args.learning_rate),
+            "--ce_alpha", str(args.ce_alpha),
+            "--multi_turn_ratio", str(args.multi_turn_ratio),
+            "--eval_steps", str(args.eval_steps),
+            "--topk_logits", str(cfg.training.topk_logits),
         ]
-        _ds = dataset_override or getattr(args, "dataset", None)
+        _ds = dataset_override or args.dataset
         if _ds:
             cmd += ["--dataset", _ds]
         if args.open:
@@ -75,7 +77,7 @@ def _build_distill_cmd(
             cmd.append("--watchdog")
         if args.export not in ("mlx", "all"):
             cmd.append("--no_export")
-        if getattr(args, "resume", False):
+        if args.resume:
             cmd.append("--resume")
         if getattr(args, "temp_start", 0.0) > 0:
             cmd += [
@@ -86,7 +88,7 @@ def _build_distill_cmd(
             cmd += [
                 "--hard_weight_start", str(args.hard_weight_start),
                 "--hard_weight_end", str(
-                    getattr(args, "hard_weight_end", getattr(args, "ce_alpha", 0.2))
+                    getattr(args, "hard_weight_end", args.ce_alpha)
                 ),
             ]
 
@@ -101,7 +103,7 @@ def _build_distill_cmd(
             "--q_bits", str(args.q_bits),
             "--seed", str(trial_seed),
         ]
-        _ds = dataset_override or getattr(args, "dataset", None)
+        _ds = dataset_override or args.dataset
         if _ds:
             cmd += ["--dataset", _ds]
         if args.open:

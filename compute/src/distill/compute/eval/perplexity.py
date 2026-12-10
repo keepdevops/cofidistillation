@@ -38,7 +38,7 @@ def parse_args():
     p.add_argument("--student", type=str, default=cfg.models.open_student,
                    help="Base model id (for tokenizer if checkpoint has none)")
     p.add_argument("--dataset", type=str, default=cfg.models.default_dataset)
-    p.add_argument("--max_samples", type=int, default=2000)
+    p.add_argument("--max_samples", type=int, default=cfg.training.max_samples)
     p.add_argument("--val_size", type=float, default=0.02)
     p.add_argument("--max_val_samples", type=int, default=200,
                    help="Cap validation samples to keep eval fast")

@@ -9,6 +9,23 @@ import logging
 from distill.infra.config import cfg
 
 
+def resolve_backend_defaults(args: argparse.Namespace) -> argparse.Namespace:
+    """Fill batch size, gradient accumulation and eval steps the user left unset.
+
+    They default to what the chosen backend's own trainer uses on the command line, so an
+    agent run matches running that trainer directly.
+    """
+    t = cfg.training
+    torch = args.backend == "pytorch"
+    if args.batch_size is None:
+        args.batch_size = t.batch_size if torch else t.batch_size_mlx
+    if args.grad_acc is None:
+        args.grad_acc = t.grad_accumulation_torch if torch else t.grad_accumulation
+    if args.eval_steps is None:
+        args.eval_steps = t.eval_steps if torch else t.eval_steps_mlx
+    return args
+
+
 def build_arg_parser() -> argparse.ArgumentParser:
     """Return a fully configured ArgumentParser for the distillation agent."""
     ap = argparse.ArgumentParser(description="Autonomous distillation agent")
@@ -40,7 +57,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
                     help="[legacy] Equivalent to --export gguf")
     ap.add_argument("--outtype", type=str, default="f16",
                     help="GGUF quantization type (f16, q8_0, q4_K_M)")
-    ap.add_argument("--q_bits", type=int, default=4, choices=[4, 8],
+    ap.add_argument("--q_bits", type=int, default=cfg.training.q_bits, choices=[4, 8],
                     help="MLX quantization bits (4 or 8)")
     ap.add_argument("--coreml_quantize", type=str, default=None,
                     choices=["int4", "int8", "float16"],
@@ -65,10 +82,10 @@ def build_arg_parser() -> argparse.ArgumentParser:
                     help="Re-rank filtered candidates by teacher log-probability")
     ap.add_argument("--epochs", type=int, default=cfg.training.epochs)
     ap.add_argument("--max_samples", type=int, default=cfg.training.max_samples)
-    ap.add_argument("--batch_size", type=int, default=2,
-                    help="Per-device batch size (default: 2)")
-    ap.add_argument("--grad_acc", type=int, default=cfg.training.grad_accumulation,
-                    help="Gradient accumulation steps (default: 4)")
+    ap.add_argument("--batch_size", type=int, default=None,
+                    help="Per-device batch size (default: the backend's own: 2 on MLX, 8 on PyTorch)")
+    ap.add_argument("--grad_acc", type=int, default=None,
+                    help="Gradient accumulation steps (default: the backend's own: 4 on MLX, 8 on PyTorch)")
     ap.add_argument("--learning_rate", type=float, default=cfg.training.learning_rate,
                     help="Learning rate (default: 2e-4)")
     ap.add_argument("--ce_alpha", type=float, default=cfg.training.ce_alpha,
@@ -80,12 +97,12 @@ def build_arg_parser() -> argparse.ArgumentParser:
     ap.add_argument("--lora_r", type=int, default=cfg.training.lora_r,
                     help="LoRA rank (default: 8). Higher ranks increase memory; "
                          "64 risks OOM on MLX with full-vocab logit tensors.")
-    ap.add_argument("--eval_steps", type=int, default=20,
-                    help="Eval frequency in gradient steps for pytorch backend (default: 20)")
-    ap.add_argument("--num_generations", type=int, default=4,
+    ap.add_argument("--eval_steps", type=int, default=None,
+                    help="Eval frequency in gradient steps (default: the backend's own: 20 on PyTorch, 50 on MLX)")
+    ap.add_argument("--num_generations", type=int, default=cfg.training.num_generations,
                     help="GRPO completions per prompt for pytorch backend "
                          "(default: 4; fewer → frac_reward_zero_std high → no gradient)")
-    ap.add_argument("--max_new_tokens", type=int, default=256,
+    ap.add_argument("--max_new_tokens", type=int, default=cfg.training.max_new_tokens,
                     help="Max generation length for pytorch backend "
                          "(default: 256; the reward's clipping check follows this value)")
     ap.add_argument("--verbose", "-v", action="store_true")

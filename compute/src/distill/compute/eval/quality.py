@@ -49,7 +49,7 @@ def parse_args():
     p.add_argument("--teacher", type=str, default=cfg.models.open_teacher,
                    help="Teacher model for LLM-as-judge and perplexity scoring")
     p.add_argument("--dataset", type=str, default=cfg.models.default_dataset)
-    p.add_argument("--max_samples", type=int, default=2000)
+    p.add_argument("--max_samples", type=int, default=cfg.training.max_samples)
     p.add_argument("--val_size", type=float, default=0.02)
     p.add_argument("--n_samples", type=int, default=cfg.eval.n_samples,
                    help="Number of samples to generate responses for (default: 100)")

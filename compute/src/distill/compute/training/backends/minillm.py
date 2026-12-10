@@ -55,9 +55,9 @@ def parse_args():
     p.add_argument("--use_4bit_teacher", action="store_true")
     p.add_argument("--minillm_temp", type=float, default=cfg.training.kd_temperature, help="KD temperature")
     p.add_argument("--max_samples", type=int, default=cfg.training.max_samples, help="Max train samples (for quick runs)")
-    p.add_argument("--eval_steps", type=int, default=20, help="Run eval every N steps (default: 20; lower gives more detail, higher is faster)")
-    p.add_argument("--num_generations", type=int, default=4, help="Generations per prompt for GRPO/MiniLLM (default: 4; more gives better advantage variance at cost of speed)")
-    p.add_argument("--max_new_tokens", type=int, default=256, help="Max tokens to generate (default: 256; the reward's clipping check follows this value)")
+    p.add_argument("--eval_steps", type=int, default=cfg.training.eval_steps, help="Run eval every N steps (default: 20; lower gives more detail, higher is faster)")
+    p.add_argument("--num_generations", type=int, default=cfg.training.num_generations, help="Generations per prompt for GRPO/MiniLLM (default: 4; more gives better advantage variance at cost of speed)")
+    p.add_argument("--max_new_tokens", type=int, default=cfg.training.max_new_tokens, help="Max tokens to generate (default: 256; the reward's clipping check follows this value)")
     p.add_argument("--learning_rate", type=float, default=cfg.training.learning_rate, help="Learning rate (default: 2e-4)")
     p.add_argument("--beta", type=float, default=0.04,
                    help="KL coefficient toward the reference (base) model (default: 0.04). 0.0 disables the anchor; "
