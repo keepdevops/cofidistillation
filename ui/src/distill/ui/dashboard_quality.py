@@ -7,7 +7,7 @@ from pathlib import Path
 
 import gradio as gr
 
-from .dashboard_widgets import run_dir_dropdown
+from .dashboard_widgets import load_refresh_button, run_dir_dropdown
 from distill.infra.artifacts import QUALITY_METRICS_FILE
 
 logger = logging.getLogger(__name__)
@@ -91,7 +91,7 @@ def build_quality_tab(pipeline_dirs):
     )
     with gr.Row():
         quality_run_dd = run_dir_dropdown(pipeline_dirs, scale=4)
-        quality_refresh_btn = gr.Button("Load / Refresh", scale=1)
+        quality_refresh_btn = load_refresh_button()
     quality_summary = gr.Textbox(label="Summary", interactive=False, lines=8)
     quality_samples = gr.Dataframe(
         headers=["prompt", "response", "distinct_1", "distinct_2", "max_rep", "judge_score"],

@@ -12,6 +12,11 @@ from distill.ui.button_widgets import cancel_button, scan_button
 
 logger = logging.getLogger(__name__)
 
+# Where the preference dataset comes from (the Source radio and its change handler).
+SOURCE_FLYWHEEL = "Flywheel (captured errors)"
+SOURCE_UPLOAD = "Upload JSONL"
+SOURCE_HF = "HF Dataset ID"
+
 _METHOD_HELP = {
     "DPO":   "Direct Preference Optimization — trains with a reference model. "
              "Best quality, highest memory (2× model in memory).",
@@ -59,8 +64,8 @@ def build_tab() -> None:
     gr.Markdown("### 3. Preference Dataset")
     with gr.Row():
         dataset_src = gr.Radio(
-            choices=["Flywheel (captured errors)", "Upload JSONL", "HF Dataset ID"],
-            value="Flywheel (captured errors)",
+            choices=[SOURCE_FLYWHEEL, SOURCE_UPLOAD, SOURCE_HF],
+            value=SOURCE_FLYWHEEL,
             label="Source",
         )
     flywheel_md = gr.Markdown(_flywheel_stats())
@@ -71,9 +76,9 @@ def build_tab() -> None:
     )
 
     def on_source_change(src):
-        if src == "Flywheel (captured errors)":
+        if src == SOURCE_FLYWHEEL:
             return "__flywheel__", gr.update(visible=False)
-        elif src == "Upload JSONL":
+        elif src == SOURCE_UPLOAD:
             return "", gr.update(visible=True, label="JSONL file path")
         else:
             return "", gr.update(visible=True, label="HF Dataset ID (e.g. argilla/dpo-mix-7k)")

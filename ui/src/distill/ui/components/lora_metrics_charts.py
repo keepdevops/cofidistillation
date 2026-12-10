@@ -20,6 +20,7 @@ from distill.ui.tokens import (
 logger = logging.getLogger(__name__)
 
 _MAX_HISTORY = 200
+ADAPTER_NORM_TITLE = "Adapter Norm"
 _lock = Lock()
 
 _history: dict[str, deque] = {
@@ -67,7 +68,7 @@ def adapter_norm_figure() -> Any:
     fig = go.Figure()
     if steps:
         fig.add_trace(go.Scatter(
-            x=steps, y=norms, name="Adapter Norm",
+            x=steps, y=norms, name=ADAPTER_NORM_TITLE,
             line=dict(color=COLOR_VIOLET_400, width=2),
             fill="tozeroy", fillcolor=rgba(COLOR_VIOLET_400, 0.1),
         ))
@@ -77,7 +78,7 @@ def adapter_norm_figure() -> Any:
     else:
         _waiting(fig)
 
-    fig.update_layout(title="Adapter Norm", xaxis_title="Step",
+    fig.update_layout(title=ADAPTER_NORM_TITLE, xaxis_title="Step",
                       yaxis_title="||W_A||·||W_B||", **_DARK)
     return fig
 
@@ -161,6 +162,6 @@ def render_lora_charts() -> None:
     health = gr.HTML(value=health_summary_html, every=5)
 
     with gr.Row():
-        norm_plot  = gr.Plot(value=adapter_norm_figure,  every=5, label="Adapter Norm")
+        norm_plot  = gr.Plot(value=adapter_norm_figure,  every=5, label=ADAPTER_NORM_TITLE)
         ratio_plot = gr.Plot(value=update_ratio_figure,  every=5, label="Update Ratio")
         dead_plot  = gr.Plot(value=dead_layers_figure,   every=5, label="Dead Layers")

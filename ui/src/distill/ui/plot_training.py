@@ -86,9 +86,13 @@ STATE_STYLE = FigureStyle(width=8, height=5, marker=3, legend_fontsize=8, title_
                           lr_label="Learning rate", empty_note=False, draw_empty=True)
 
 
+# (series key, axis title) of the loss panel every training chart starts with.
+LOSS_PANEL = ("loss", "Loss")
+
+
 def default_panels(series, lr_label="Learning Rate"):
     """Loss, then perplexity and grad norm when the run has them, then the learning rate."""
-    panels = [("loss", "Loss")]
+    panels = [LOSS_PANEL]
     if series["perplexity"][0]:
         panels.append(("perplexity", "Perplexity"))
     if series["grad_norm"][0]:

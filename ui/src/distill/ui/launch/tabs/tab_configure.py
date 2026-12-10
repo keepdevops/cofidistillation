@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import gradio as gr
 
-from .widgets import refresh_button, stop_button
+from .widgets import kd_temperature_slider, learning_rate_number, refresh_button, run_status_box, stop_button
 from pathlib import Path
 
 from distill.infra.config import cfg
@@ -118,10 +118,8 @@ def build_tab_configure(teachers, students, datasets, out_dirs, defaults):
         with gr.Group(visible=False) as minillm_group:
             gr.Markdown("### MiniLLM options  (PyTorch / MPS)")
             with gr.Row():
-                minillm_temp          = gr.Slider(0.5, 2.0, value=t.kd_temperature, step=0.1,
-                                                  label="KD temperature")
-                minillm_lr            = gr.Number(value=t.learning_rate, label="Learning rate",
-                                                  precision=6)
+                minillm_temp          = kd_temperature_slider(t)
+                minillm_lr            = learning_rate_number(t)
                 num_generations       = gr.Slider(2, 16, value=t.num_generations, step=1,
                                                   label="Generations per prompt",
                                                   info="4+ gives GRPO enough reward variance for non-zero advantage")
@@ -139,9 +137,8 @@ def build_tab_configure(teachers, students, datasets, out_dirs, defaults):
                 "Teacher logits are precomputed once then freed — both models never in memory together._"
             )
             with gr.Row():
-                mlx_kd_temp   = gr.Slider(0.5, 2.0, value=t.kd_temperature, step=0.1,
-                                          label="KD temperature")
-                mlx_lr        = gr.Number(value=t.learning_rate, label="Learning rate", precision=6)
+                mlx_kd_temp   = kd_temperature_slider(t)
+                mlx_lr        = learning_rate_number(t)
                 mlx_eval_steps = gr.Slider(1, 100, value=t.eval_steps_mlx, step=1,
                                            label="Eval every N steps")
             with gr.Row():
@@ -163,7 +160,7 @@ def build_tab_configure(teachers, students, datasets, out_dirs, defaults):
             launch_btn = gr.Button("Launch", variant="primary", scale=3)
             stop_btn   = stop_button()
 
-        run_status      = gr.Textbox(value="idle", label="Run status", interactive=False)
+        run_status      = run_status_box()
         launch_progress = gr.HTML(value="")
 
     return {

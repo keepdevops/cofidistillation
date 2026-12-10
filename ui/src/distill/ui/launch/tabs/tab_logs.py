@@ -4,6 +4,7 @@ from __future__ import annotations
 import gradio as gr
 
 from .live_plots import build_loss_grad_plots
+from .widgets import run_status_box
 
 
 def build_tab_logs():
@@ -25,7 +26,7 @@ def build_tab_logs():
             interactive=False,
             autoscroll=True,
         )
-        log_status = gr.Textbox(value="idle", label="Run status", interactive=False)
+        log_status = run_status_box()
         clear_btn  = gr.Button("Clear log")
 
     return {

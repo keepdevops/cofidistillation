@@ -5,6 +5,7 @@ import logging
 from pathlib import Path
 
 import gradio as gr
+from .dashboard_widgets import load_refresh_button
 from distill.data.experiments.experiment_log import ExperimentLog
 import matplotlib
 matplotlib.use("Agg")
@@ -122,7 +123,7 @@ def build_experiments_tab(runs_dir, pipeline_dirs):
             value=str(Path(runs_dir).parent / EXPERIMENT_LOG_FILE),
             scale=4,
         )
-        exp_refresh_btn = gr.Button("Load / Refresh", scale=1)
+        exp_refresh_btn = load_refresh_button()
     exp_table = gr.Dataframe(
         headers=["run_id", "date", "backend", "epochs",
                  "eval_ppl", "ppl_gap%", "judge", "wt2_ppl", "outcome"],

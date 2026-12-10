@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import gradio as gr
 
-from .widgets import plain_offline_checkbox, refresh_button, status_box, stop_button
+from .widgets import eval_batch_slider, plain_offline_checkbox, refresh_button, status_box, stop_button
 
 from distill.infra.config import cfg
 
@@ -78,8 +78,7 @@ def build_tab_eval(teachers, students, datasets, out_dirs,
         with gr.Row():
             ppl_max_val = gr.Slider(10, 1000, value=cfg.eval.max_val_samples, step=10,
                                     label="Max validation samples")
-            ppl_batch   = gr.Slider(1, 32, value=cfg.eval.batch_size, step=1,
-                                    label="Batch size")
+            ppl_batch   = eval_batch_slider()
         with gr.Row():
             ppl_compare_teacher = gr.Checkbox(value=False,
                                               label="Also eval teacher (log perplexity gap)")
@@ -130,8 +129,7 @@ def build_tab_eval(teachers, students, datasets, out_dirs,
         with gr.Row():
             bench_n_seq     = gr.Slider(50, 2000, value=cfg.eval.n_sequences, step=50,
                                         label="Sequences to evaluate")
-            bench_batch     = gr.Slider(1, 32, value=cfg.eval.batch_size, step=1,
-                                        label="Batch size")
+            bench_batch     = eval_batch_slider()
             bench_threshold = gr.Slider(5.0, 50.0, value=cfg.eval.regression_threshold_pct, step=1.0,
                                         label="Max regression % vs baseline")
         with gr.Row():

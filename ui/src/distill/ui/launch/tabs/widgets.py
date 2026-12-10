@@ -40,6 +40,26 @@ def stop_button() -> gr.Button:
     return gr.Button("Stop", variant="stop", scale=1)
 
 
-def status_box() -> gr.Textbox:
+def status_box(label: str = "Status") -> gr.Textbox:
     """Read-only job status, starts as ``idle``."""
-    return gr.Textbox(value="idle", label="Status", interactive=False)
+    return gr.Textbox(value="idle", label=label, interactive=False)
+
+
+def run_status_box() -> gr.Textbox:
+    """Status of the training run the Configure and Logs tabs follow."""
+    return status_box("Run status")
+
+
+def kd_temperature_slider(t) -> gr.Slider:
+    """KD temperature, defaulting from the training config ``t``."""
+    return gr.Slider(0.5, 2.0, value=t.kd_temperature, step=0.1, label="KD temperature")
+
+
+def learning_rate_number(t) -> gr.Number:
+    """Learning rate, defaulting from the training config ``t``."""
+    return gr.Number(value=t.learning_rate, label="Learning rate", precision=6)
+
+
+def eval_batch_slider() -> gr.Slider:
+    """Evaluation batch size."""
+    return gr.Slider(1, 32, value=cfg.eval.batch_size, step=1, label="Batch size")
