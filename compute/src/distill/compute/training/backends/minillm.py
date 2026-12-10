@@ -7,7 +7,6 @@ Bare-metal, air-gapped compatible. Optimized for Apple M3 (MPS).
 import argparse
 import logging
 import os
-import subprocess
 import sys
 import warnings
 from pathlib import Path
@@ -19,7 +18,7 @@ from peft import LoraConfig, get_peft_model
 from distill.data.pipeline import load_dataset_split, format_prompt_only, validate_dataset_schema, DATASET_HELP
 from distill.infra.cli_common import add_cache_and_offline, apply_offline_env
 from distill.infra.config import cfg
-from distill.infra.train_utils import get_device
+from distill.infra.train_utils import get_device, keep_awake
 from transformers import (
     AutoModelForCausalLM,
     AutoTokenizer,
@@ -266,5 +265,5 @@ def main():
 
 
 if __name__ == "__main__":
-    subprocess.Popen(['caffeinate', '-i', 'sleep', '3600'])
+    keep_awake()
     main()

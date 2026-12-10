@@ -20,7 +20,6 @@ Usage:
 import argparse
 import logging
 import os
-import subprocess
 import sys
 from pathlib import Path
 
@@ -32,7 +31,7 @@ from peft import LoraConfig, get_peft_model
 from distill.data.pipeline import load_dataset_split, format_prompt_only, validate_dataset_schema, DATASET_HELP
 from distill.infra.cli_common import add_cache_and_offline, apply_offline_env
 from distill.infra.config import cfg
-from distill.infra.train_utils import get_device
+from distill.infra.train_utils import get_device, keep_awake
 from .training_record import write_training_run
 from .sft_dataset import (  # noqa: F401 — re-exported for callers
     SFTDataset, generate_labels, label_cache_meta, load_label_cache, save_label_cache,
@@ -204,5 +203,5 @@ def main():
 
 
 if __name__ == "__main__":
-    subprocess.Popen(['caffeinate', '-i', 'sleep', '3600'])
+    keep_awake()
     main()

@@ -21,13 +21,13 @@ import argparse
 import json
 import logging
 import os
-import subprocess
 import sys
 from pathlib import Path
 
 from distill.data.pipeline import load_dataset_split, format_prompt_full, validate_dataset_schema, DATASET_HELP
 from distill.infra.cli_common import apply_offline_env
 from distill.infra.config import cfg
+from distill.infra.train_utils import keep_awake
 from .unsloth_trainer import UnslothKDTrainer  # noqa: F401 — re-exported for callers
 
 LOG = logging.getLogger(__name__)
@@ -189,5 +189,5 @@ def main():
 
 
 if __name__ == "__main__":
-    subprocess.Popen(['caffeinate', '-i', 'sleep', '3600'])
+    keep_awake()
     main()

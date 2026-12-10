@@ -6,7 +6,6 @@ Bare-metal, air-gapped. Works with BERT/DistilBERT etc.
 
 import argparse
 import os
-import subprocess
 import sys
 from pathlib import Path
 
@@ -21,7 +20,7 @@ from transformers import (
     TrainingArguments,
 )
 from torch.utils.data import Dataset
-from distill.infra.train_utils import get_device
+from distill.infra.train_utils import get_device, keep_awake
 
 
 def parse_args():
@@ -140,5 +139,5 @@ def main():
 
 
 if __name__ == "__main__":
-    subprocess.Popen(['caffeinate', '-i', 'sleep', '3600'])
+    keep_awake()
     main()

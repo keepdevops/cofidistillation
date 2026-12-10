@@ -14,7 +14,6 @@ import argparse
 import json
 import logging
 import os
-import subprocess
 import sys
 from pathlib import Path
 
@@ -28,6 +27,7 @@ from .mlx_loss import kd_loss
 from .mlx_prepare import prepare_dataset, setup_student
 from .mlx_train_loop import run_training_loop
 from distill.infra.config import cfg
+from distill.infra.train_utils import keep_awake
 
 LOG = logging.getLogger(__name__)
 logging.basicConfig(
@@ -238,5 +238,5 @@ def main():  # noqa: C901
 
 
 if __name__ == "__main__":
-    subprocess.Popen(['caffeinate', '-i', 'sleep', '3600'])
+    keep_awake()
     main()

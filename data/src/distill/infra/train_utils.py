@@ -21,6 +21,18 @@ def get_device():
     return torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 
+def keep_awake(seconds: int = 3600) -> None:
+    """Stop macOS sleeping during a long run by starting ``caffeinate`` in the background.
+
+    Logs and carries on where ``caffeinate`` doesn't exist (non-macOS).
+    """
+    import subprocess
+    try:
+        subprocess.Popen(["caffeinate", "-i", "sleep", str(seconds)])
+    except OSError as exc:
+        logger.warning("keep_awake: could not start caffeinate: %s", exc)
+
+
 def clear_device_cache(device) -> None:
     """Free any cached memory for the given device (MPS or CUDA)."""
     import torch
