@@ -187,6 +187,21 @@ class EvalConfig:
 
 
 @dataclass
+class VerifyConfig:
+    """Thresholds for the distillation definition of done (``distill.compute.verify``)."""
+    min_retention: float = 0.90         # student accuracy / teacher accuracy
+    min_speedup: float = 1.0            # student tokens/sec / teacher tokens/sec
+    max_mem_gb: float = 24.0            # peak process memory while generating (36 GB M3 Max; use 12 on a 16 GB Mac)
+    min_eval_rows: int = 200            # fewer rows and the retention ratio is noise
+    leak_jaccard: float = 0.80          # train/eval shingle Jaccard at or above this is a leak
+    dup_jaccard: float = 0.85           # near-duplicate cutoff inside the SFT train set
+    max_dup_pct: float = 1.0            # allowed share of near-duplicate SFT rows
+    merge_drift: float = 1e-4           # max |merged - unmerged| logit difference (LoRA)
+    min_top5_agreement: float = 0.80    # student/teacher top-5 token overlap (logits)
+    allowed_licenses: tuple = ("apache-2.0", "mit", "bsd-3-clause", "llama3.1", "llama3.2", "gemma")
+
+
+@dataclass
 class FilterConfig:
     target_samples: int = 10_000
     min_response_words: int = 30
@@ -257,6 +272,7 @@ class DistillConfig:
         self.models = ModelConfig(**_filter_fields(ModelConfig, {**models_raw, **overrides.get("models", {})}))
         self.training = TrainingConfig(**_filter_fields(TrainingConfig, _merge("training")))
         self.eval = EvalConfig(**_filter_fields(EvalConfig, _merge("eval")))
+        self.verify = VerifyConfig(**_filter_fields(VerifyConfig, _merge("verify")))
         self.filter = FilterConfig(**_filter_fields(FilterConfig, _merge("filter")))
         self.datagen = DataGenConfig(**_filter_fields(DataGenConfig, _merge("datagen")))
         self.thermal = ThermalConfig(**_filter_fields(ThermalConfig, {**thermal_raw, **overrides.get("thermal", {})}))

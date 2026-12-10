@@ -1,0 +1,94 @@
+"""One entry point: python -m distill.compute.verify --method sft|logits|lora ..."""
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import sys
+from pathlib import Path
+
+from distill.infra.artifacts import ADAPTER_CONFIG_FILE, HF_CONFIG_FILE, MLX_WEIGHTS_GLOB
+from distill.compute.verify import gates_data as gd
+from distill.compute.verify import gates_model as gm
+from distill.compute.verify.result import GateResult, Report, passed, run_gate, unchecked
+
+LOG = logging.getLogger(__name__)
+
+
+def is_mlx_checkpoint(path: str) -> bool:
+    p = Path(path)
+    return any(p.glob(MLX_WEIGHTS_GLOB)) and not (p / HF_CONFIG_FILE).exists()
+
+
+def is_lora_checkpoint(path: str) -> bool:
+    return (Path(path) / ADAPTER_CONFIG_FILE).exists()
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="distill.compute.verify", description=__doc__)
+    p.add_argument("--method", choices=["sft", "logits", "lora"], required=True)
+    p.add_argument("--checkpoint", required=True)
+    p.add_argument("--teacher", required=True, help="local path or hub id of the teacher")
+    p.add_argument("--train-data", required=True)
+    p.add_argument("--eval-data", required=True)
+    p.add_argument("--allow-unchecked", action="store_true", help="exit 0 even when some gates are NOT_CHECKED")
+    p.add_argument("--mlx-dir", help="optional: directory of an mlx_lm.convert'd 4-bit student")
+    return p
+
+
+def collect(args: argparse.Namespace) -> Report:
+    from distill.compute.verify.schema import load_eval_rows
+
+    report = Report(args.method, args.checkpoint)
+    add = lambda name, fn: report.add(run_gate(name, fn))  # noqa: E731
+    add("run_manifest", lambda: gd.check_manifest(args.checkpoint))
+    add("teacher_license", lambda: gd.check_license(args.checkpoint))
+    add("data_isolation", lambda: gd.check_data_isolation(args.train_data, args.eval_data))
+    rows = []
+
+    def _load_rows() -> GateResult:
+        rows.extend(load_eval_rows(args.eval_data))
+        return passed("eval_schema", f"{len(rows)} rows match the EvalRow schema")
+
+    add("eval_schema", _load_rows)
+    add("eval_set_size", lambda: gd.check_eval_size(len(rows)))
+
+    if args.method == "sft":
+        add("sft_format", lambda: gd.check_sft_format(args.train_data))
+        add("sft_near_duplicates", lambda: gd.check_sft_duplicates(args.train_data))
+    elif args.method == "logits":
+        add("tokenizer_alignment", lambda: gm.check_tokenizer_alignment(args.teacher, args.checkpoint))
+        add("loss_health", lambda: gm.check_loss_health(args.checkpoint))
+        add("kd_settings_logged", lambda: gm.check_kd_settings(gd.load_manifest(args.checkpoint)))
+        report.add(gm.check_top5_agreement())
+    else:
+        add("lora_adapter_health", lambda: gm.check_lora_health(args.checkpoint))
+        add("lora_merge_drift", lambda: gm.check_merge_drift(args.checkpoint))
+
+    if is_mlx_checkpoint(args.checkpoint):
+        for n in ("capability_retention", "speed_vs_teacher", "peak_memory"):
+            report.add(unchecked(n, "MLX .npz checkpoint cannot be loaded by transformers; evaluate the HF export instead"))
+    elif rows:
+        from distill.compute.verify.gates_capability import run_capability
+
+        results = run_gate("capability", lambda: run_capability(args.teacher, args.checkpoint, rows, is_lora_checkpoint(args.checkpoint)))
+        for r in (results if isinstance(results, list) else [results]):
+            report.add(r)
+    report.add(unchecked("judge_quality", "LLM-as-judge floor needs a threshold and a judge run; not wired into verify yet"))
+    report.add(unchecked("gguf_export", "GGUF load + llama-server smoke prompt is not implemented in verify yet"))
+    report.add(unchecked("mlx_4bit_speed", "optional: pass --mlx-dir after mlx_lm.convert to enable") if not args.mlx_dir
+               else unchecked("mlx_4bit_speed", "--mlx-dir given but 4-bit speed check is not implemented yet"))
+    return report
+
+
+def main(argv: list[str] | None = None) -> int:
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+    args = build_parser().parse_args(argv)
+    report = collect(args)
+    report.write(args.checkpoint)
+    print(report.table())
+    return report.exit_code(args.allow_unchecked)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

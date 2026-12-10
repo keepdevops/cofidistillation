@@ -52,13 +52,17 @@ def _minhash_dedup(
 
 
 
+def shingle_signature(text: str) -> frozenset[int]:
+    """Hashed word-shingle set of ``text``; two signatures compare by Jaccard."""
+    return frozenset(
+        int(hashlib.md5(s.encode()).hexdigest(), 16) % (2 ** 32)
+        for s in _shingles(text)
+    )
+
+
 def _shingle_hash_dedup(texts: list[str], threshold: float) -> list[bool]:
     """Simple shingle-set Jaccard dedup without datasketch."""
-    def sig(text: str) -> frozenset[int]:
-        return frozenset(
-            int(hashlib.md5(s.encode()).hexdigest(), 16) % (2 ** 32)
-            for s in _shingles(text)
-        )
+    sig = shingle_signature
 
     keep = [True] * len(texts)
     sigs: list[frozenset] = [sig(t) for t in texts]

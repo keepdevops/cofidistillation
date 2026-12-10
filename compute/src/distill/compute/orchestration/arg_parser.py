@@ -137,6 +137,10 @@ def build_arg_parser() -> argparse.ArgumentParser:
                     help="Estimate memory usage before starting and warn if near 36GB")
     ap.add_argument("--n_trials", type=int, default=1,
                     help="Run N independent trials; best by eval_perplexity wins (default: 1)")
+    ap.add_argument("--verify_eval_data", default=None,
+                    help="Eval JSONL (EvalRow schema); runs the definition-of-done verifier on the winning model")
+    ap.add_argument("--verify_train_data", default=None,
+                    help="Train JSONL checked against the eval set for leakage (default: --dataset)")
     ap.add_argument("--seed", type=int, default=cfg.training.seed,
                     help="Random seed passed to all training scripts (default: 42)")
     ap.add_argument("--auto_name", action="store_true",

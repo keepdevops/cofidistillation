@@ -155,6 +155,12 @@ def main() -> None:
         run_benchmark_step(args, output_dir, project_root)
         _steps_completed.append("benchmarks")
 
+    if args.verify_eval_data:
+        from distill.compute.verify.hook import run_verify_step
+
+        _verdict = run_verify_step(args, output_dir, project_root, app_cfg.models.teacher_student(args.open)[0])
+        _steps_completed.append(f"verify:{_verdict}")
+
     if args.n_trials <= 1 and not args.skip_eval:
         _final_metrics = _collect_metrics_fn(str(output_dir))
         for _d in _exp_log.diagnose(_final_metrics):
