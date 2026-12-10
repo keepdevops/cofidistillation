@@ -9,6 +9,7 @@ from __future__ import annotations
 import logging
 import json
 from pathlib import Path
+from distill.infra.artifacts import PAUSE_FLAG_FILE
 
 logger = logging.getLogger(__name__)
 
@@ -44,7 +45,7 @@ def clear_device_cache(device) -> None:
 
 def check_pause_flag(output_dir: Path) -> bool:
     """Return True if pause.flag exists in output_dir (PauseFlagCallback protocol)."""
-    flag_path = Path(output_dir) / "pause.flag"
+    flag_path = Path(output_dir) / PAUSE_FLAG_FILE
     if not flag_path.exists():
         return False
     try:
@@ -53,7 +54,7 @@ def check_pause_flag(output_dir: Path) -> bool:
         reason = info.get("reason", "unknown")
     except (json.JSONDecodeError, OSError) as exc:
         logger.warning("check_pause_flag: %s: %s", type(exc).__name__, exc)
-        reason = "pause.flag"
+        reason = PAUSE_FLAG_FILE
     import logging
     logging.getLogger(__name__).info("pause.flag detected (reason=%s). Stopping.", reason)
     return True

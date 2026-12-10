@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Dict, List, Any, Optional
 
 from .metrics_io import iter_jsonl
+from distill.infra.artifacts import METRICS_FILE, TRAINER_STATE_FILE
 
 LOG = logging.getLogger(__name__)
 
@@ -84,12 +85,12 @@ def detect_artifacts(output_dir: str) -> Dict[str, Any]:
                 size_gb = 0.0
             result["artifacts"].append((pkg.name, "coreml", str(pkg), size_gb))
 
-    trainer_state_path = path / "trainer_state.json"
+    trainer_state_path = path / TRAINER_STATE_FILE
     if trainer_state_path.exists():
         result["has_trainer_state"] = True
         result["has_metrics"] = True
 
-    metrics_jsonl_path = path / "metrics.jsonl"
+    metrics_jsonl_path = path / METRICS_FILE
     if metrics_jsonl_path.exists():
         result["has_metrics"] = True
         result["metrics_file"] = str(metrics_jsonl_path)

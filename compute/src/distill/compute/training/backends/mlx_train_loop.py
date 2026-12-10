@@ -15,6 +15,7 @@ import numpy as np
 from distill.infra.train_utils import check_pause_flag, write_metric
 from .mlx_grad_utils import add_grads as _add_grads, scale_grads as _scale_grads, grad_norm as _grad_norm
 from .mlx_trainer_state import write_trainer_state
+from distill.infra.artifacts import CHECKPOINT_FILE, MLX_WEIGHTS_FILE
 
 LOG = logging.getLogger(__name__)
 
@@ -73,7 +74,7 @@ def run_training_loop(
     grad_acc = args.grad_acc
     macro_batch = batch_size * grad_acc
     n_samples = all_input_ids.shape[0]
-    checkpoint_path = output_dir / "checkpoint.json"
+    checkpoint_path = output_dir / CHECKPOINT_FILE
 
     t0 = time.time()
     log_history: list[dict] = []
@@ -87,7 +88,7 @@ def run_training_loop(
             if args.watchdog and check_pause_flag(output_dir):
                 LOG.info("Saving student weights before exit.")
                 try:
-                    student_model.save_weights(str(output_dir / "mlx_student_weights.npz"))
+                    student_model.save_weights(str(output_dir / MLX_WEIGHTS_FILE))
                 except Exception as e:
                     LOG.error("Failed to save weights on pause: %s", e)
                     raise
@@ -150,7 +151,7 @@ def run_training_loop(
                 break
 
         try:
-            student_model.save_weights(str(output_dir / "mlx_student_weights.npz"))
+            student_model.save_weights(str(output_dir / MLX_WEIGHTS_FILE))
             import json
             with open(checkpoint_path, "w") as f:
                 json.dump({"epoch": epoch, "global_step": global_step}, f)

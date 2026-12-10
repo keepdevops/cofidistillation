@@ -14,6 +14,7 @@ from pathlib import Path
 import gradio as gr
 
 from distill.ui.streaming import stream_command
+from distill.infra.artifacts import BENCHMARK_RESULTS_FILE, METRICS_FILE, QUALITY_METRICS_FILE
 
 logger = logging.getLogger(__name__)
 
@@ -94,7 +95,7 @@ def make_load_quality_results_fn():
     import json as _json
 
     def load_quality_results(model_dir: str):
-        p = Path(model_dir.strip()) / "quality_metrics.json"
+        p = Path(model_dir.strip()) / QUALITY_METRICS_FILE
         if not p.exists():
             return {"error": f"Not found: {p}"}
         try:
@@ -156,7 +157,7 @@ def make_load_ppl_results_fn():
     import json as _json
 
     def load_ppl_results(model_dir: str):
-        p = Path(model_dir.strip()) / "metrics.jsonl"
+        p = Path(model_dir.strip()) / METRICS_FILE
         if not p.exists():
             return {"error": f"Not found: {p}"}
         try:
@@ -174,7 +175,7 @@ def make_load_bench_results_fn():
     import json as _json
 
     def load_bench_results(model_dir: str):
-        p = Path(model_dir.strip()) / "benchmark_results.json"
+        p = Path(model_dir.strip()) / BENCHMARK_RESULTS_FILE
         if not p.exists():
             return {"error": f"Not found: {p}"}
         try:

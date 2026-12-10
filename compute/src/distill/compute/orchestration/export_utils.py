@@ -9,6 +9,7 @@ from pathlib import Path
 from distill.infra.config import cfg
 from distill.infra.paths import hf_home, hub_dir_name
 from .subprocess_runner import run_cmd, find_llama_cpp
+from distill.infra.artifacts import DISTILL_CONFIG_FILE, MLX_WEIGHTS_FILE
 
 LOG = logging.getLogger(__name__)
 
@@ -52,13 +53,13 @@ def _mlx_weights_to_hf_dir(output_dir: Path) -> Path:
     """
     import numpy as np
 
-    with open(output_dir / "distill_config.json") as f:
+    with open(output_dir / DISTILL_CONFIG_FILE) as f:
         dcfg = json.load(f)
     student_id = dcfg["student"]
     lora_r = int(dcfg.get("lora_r", 16))
     lora_scale = 20.0 / lora_r
 
-    npz_path = output_dir / "mlx_student_weights.npz"
+    npz_path = output_dir / MLX_WEIGHTS_FILE
     LOG.info("Loading MLX weights from %s", npz_path)
     try:
         import mlx.core as mx
@@ -134,7 +135,7 @@ def export_gguf(output_dir: Path, project_root: Path, outtype: str) -> None:
         return
 
     convert_dir = output_dir
-    if not (output_dir / "config.json").exists() and (output_dir / "mlx_student_weights.npz").exists():
+    if not (output_dir / "config.json").exists() and (output_dir / MLX_WEIGHTS_FILE).exists():
         LOG.info("MLX output detected — converting to HF format before GGUF export...")
         convert_dir = _mlx_weights_to_hf_dir(output_dir)
 

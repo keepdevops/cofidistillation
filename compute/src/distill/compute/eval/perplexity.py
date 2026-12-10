@@ -25,6 +25,7 @@ from .perplexity_utils import (  # noqa: F401 — re-exported for callers
     eval_student_checkpoint, eval_other_model,
 )
 from .eval_provenance import backend_name, utc_now_iso, write_json
+from distill.infra.artifacts import METRICS_FILE, PERPLEXITY_RESULTS_FILE
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger(__name__)
@@ -62,7 +63,7 @@ def main():
     args = parse_args()
     output_dir = Path(args.output_dir)
     checkpoint_dir = Path(args.checkpoint) if args.checkpoint else output_dir
-    jsonl_path = output_dir / "metrics.jsonl"
+    jsonl_path = output_dir / METRICS_FILE
 
     offline = apply_offline_env(args.offline)
 
@@ -152,7 +153,7 @@ def main():
     if append_row_if_new(jsonl_path, row):
         logger.info("Appended to %s", jsonl_path)
 
-    results_path = output_dir / "perplexity_results.json"
+    results_path = output_dir / PERPLEXITY_RESULTS_FILE
     write_json(results_path, {
         **row,
         "n_samples": len(texts),

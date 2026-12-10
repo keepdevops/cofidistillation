@@ -19,10 +19,11 @@ from pathlib import Path
 
 from distill.infra.metrics_io import iter_jsonl
 from .experiment_collect import make_run_id, build_entry, collect_metrics  # noqa: F401
+from distill.infra.artifacts import EXPERIMENT_LOG_FILE
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_LOG = Path("experiment_log.jsonl")
+DEFAULT_LOG = Path(EXPERIMENT_LOG_FILE)
 
 _SEARCH_SPACE = {
     "temperature": [0.5, 0.7, 1.0, 1.3, 1.5, 2.0],

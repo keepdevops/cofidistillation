@@ -8,6 +8,7 @@ import logging
 from pathlib import Path
 
 from transformers import TrainerCallback
+from distill.infra.artifacts import METRICS_FILE, PAUSE_FLAG_FILE
 
 log = logging.getLogger(__name__)
 
@@ -22,7 +23,7 @@ class PauseFlagCallback(TrainerCallback):
         self.output_dir = Path(output_dir)
 
     def on_step_end(self, args, state, control, **kwargs):
-        flag_path = self.output_dir / "pause.flag"
+        flag_path = self.output_dir / PAUSE_FLAG_FILE
         if not flag_path.exists():
             return control
         try:
@@ -31,10 +32,10 @@ class PauseFlagCallback(TrainerCallback):
             reason = info.get("reason", "unknown")
         except json.JSONDecodeError as e:
             log.warning("pause.flag parse error: %s", e)
-            reason = "pause.flag"
+            reason = PAUSE_FLAG_FILE
         except OSError as e:
             log.warning("pause.flag read error: %s", e)
-            reason = "pause.flag"
+            reason = PAUSE_FLAG_FILE
         log.info("Detected %s (reason=%s). Saving and exiting.", flag_path, reason)
         control.should_training_stop = True
         return control
@@ -47,7 +48,7 @@ class MetricsCallback(TrainerCallback):
     """
 
     def __init__(self, output_dir):
-        self.path = Path(output_dir) / "metrics.jsonl"
+        self.path = Path(output_dir) / METRICS_FILE
         self.path.parent.mkdir(parents=True, exist_ok=True)
 
     def on_log(self, args, state, control, logs=None, **kwargs):

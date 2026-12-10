@@ -26,6 +26,7 @@ import tempfile
 import time
 from pathlib import Path
 from distill.infra.config import cfg as _cfg
+from distill.infra.artifacts import TRAINER_STATE_FILE
 
 logger = logging.getLogger(__name__)
 
@@ -184,7 +185,7 @@ def main() -> int:
         with tempfile.TemporaryDirectory() as tmp:
             ckpt = Path(tmp) / "checkpoint-200"
             ckpt.mkdir()
-            (ckpt / "trainer_state.json").write_text(json.dumps({
+            (ckpt / TRAINER_STATE_FILE).write_text(json.dumps({
                 "global_step": 200, "log_history": [{"step": 200, "loss": 0.72}]
             }))
             found = find_checkpoints(tmp)

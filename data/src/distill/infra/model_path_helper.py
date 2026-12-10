@@ -6,6 +6,7 @@ Helper for resolving model paths with MODEL_PATH environment variable support.
 import os
 from pathlib import Path
 from typing import Optional
+from distill.infra.artifacts import METRICS_FILE
 
 
 def get_model_base_path() -> Path:
@@ -68,7 +69,7 @@ def list_available_models() -> list[tuple[str, str]]:
                 if (item / "config.json").exists() or \
                    list(item.glob("*.gguf")) or \
                    list(item.glob("*.npz")) or \
-                   (item / "metrics.jsonl").exists():
+                   (item / METRICS_FILE).exists():
                     abs_path = str(item.resolve())
                     if abs_path not in seen_paths:
                         models.append((item.name, abs_path))

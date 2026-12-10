@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any, Optional, TypeVar
 
 from pydantic import BaseModel, ConfigDict, ValidationError
+from distill.infra.artifacts import BENCHMARK_RESULTS_FILE, PERPLEXITY_RESULTS_FILE, QUALITY_METRICS_FILE
 
 logger = logging.getLogger(__name__)
 
@@ -111,7 +112,7 @@ class ModelRecord:
     def __init__(self, path: Path):
         self.path = path
         self.exists = path.is_dir()
-        self.quality, self.quality_status = load_record(path / "quality_metrics.json", QualityFile)
-        self.ppl, self.ppl_status = load_record(path / "perplexity_results.json", PerplexityFile)
-        self.bench, self.bench_status = load_record(path / "benchmark_results.json", BenchFile)
+        self.quality, self.quality_status = load_record(path / QUALITY_METRICS_FILE, QualityFile)
+        self.ppl, self.ppl_status = load_record(path / PERPLEXITY_RESULTS_FILE, PerplexityFile)
+        self.bench, self.bench_status = load_record(path / BENCHMARK_RESULTS_FILE, BenchFile)
         self.training, self.training_status = load_record(path / "training_run.json", TrainingFile)

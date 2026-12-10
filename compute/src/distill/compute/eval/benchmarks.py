@@ -29,6 +29,7 @@ from .eval_provenance import backend_name, utc_now_iso
 from distill.infra.train_utils import get_device
 from distill.infra.cli_common import add_cache_and_offline, apply_offline_env, datasets_cache_dir, model_cache_dir
 from distill.infra.config import cfg
+from distill.infra.artifacts import BENCHMARK_RESULTS_FILE, METRICS_FILE
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger(__name__)
@@ -76,7 +77,7 @@ def load_wikitext2(n_sequences: int, cache_dir: str | None, offline: bool) -> li
 
 def load_baseline_result(baseline_dir: str) -> dict | None:
     """Load benchmark_results.json from a previous run."""
-    path = Path(baseline_dir) / "benchmark_results.json"
+    path = Path(baseline_dir) / BENCHMARK_RESULTS_FILE
     if not path.exists():
         logger.error("No benchmark_results.json found in baseline dir: %s", baseline_dir)
         return None
@@ -92,8 +93,8 @@ def main():
     args = parse_args()
     output_dir = Path(args.output_dir)
     checkpoint_dir = Path(args.checkpoint) if args.checkpoint else output_dir
-    jsonl_path = output_dir / "metrics.jsonl"
-    results_path = output_dir / "benchmark_results.json"
+    jsonl_path = output_dir / METRICS_FILE
+    results_path = output_dir / BENCHMARK_RESULTS_FILE
 
     offline = apply_offline_env(args.offline)
 

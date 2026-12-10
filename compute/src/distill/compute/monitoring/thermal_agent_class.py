@@ -12,6 +12,7 @@ from typing import List, Dict, Optional
 from distill.infra.log_once import warn_once
 
 from .mactop import MactopError, read_soc_metrics
+from distill.infra.artifacts import PAUSE_FLAG_FILE
 
 logger = logging.getLogger(__name__)
 
@@ -83,7 +84,7 @@ class ThermalAgent:
 
     def set_pause_flag(self, job_dir: Path, temp: float):
         """Write pause.flag to job directory."""
-        pause_path = job_dir / "pause.flag"
+        pause_path = job_dir / PAUSE_FLAG_FILE
         if pause_path.exists():
             return
         payload = {
@@ -106,7 +107,7 @@ class ThermalAgent:
 
     def clear_pause_flag(self, job_dir: Path, temp: float):
         """Remove pause.flag from job directory if we created it."""
-        pause_path = job_dir / "pause.flag"
+        pause_path = job_dir / PAUSE_FLAG_FILE
         if not pause_path.exists():
             return
         try:
@@ -215,7 +216,7 @@ class ThermalAgent:
         """Clean shutdown — clear thermal pause flags we created."""
         logger.info("Shutting down thermal agent")
         for job_dir in list(self.paused_jobs):
-            pause_path = job_dir / "pause.flag"
+            pause_path = job_dir / PAUSE_FLAG_FILE
             try:
                 content = json.loads(pause_path.read_text())
                 if content.get("agent") == "thermal_agent":

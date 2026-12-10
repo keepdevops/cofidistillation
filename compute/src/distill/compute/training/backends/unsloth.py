@@ -30,6 +30,7 @@ from distill.infra.config import cfg
 from .cli_args import add_model_args, resolve_open_models
 from distill.infra.train_utils import keep_awake
 from .unsloth_trainer import UnslothKDTrainer  # noqa: F401 — re-exported for callers
+from distill.infra.artifacts import DISTILL_CONFIG_FILE
 
 LOG = logging.getLogger(__name__)
 logging.basicConfig(
@@ -177,7 +178,7 @@ def main():
         "max_samples": args.max_samples,
         "backend": "unsloth",
     }
-    with open(output_dir / "distill_config.json", "w") as f:
+    with open(output_dir / DISTILL_CONFIG_FILE, "w") as f:
         json.dump(config, f, indent=2)
 
     LOG.info("Unsloth distillation complete. Output: %s", output_dir)

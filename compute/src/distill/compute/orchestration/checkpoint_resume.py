@@ -10,6 +10,7 @@ import logging
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+from distill.infra.artifacts import TRAINER_STATE_FILE
 
 logger = logging.getLogger(__name__)
 
@@ -32,7 +33,7 @@ class CheckpointInfo:
 
 def _parse_hf_checkpoint(ckpt_dir: Path) -> CheckpointInfo | None:
     """Parse a HF Trainer checkpoint directory."""
-    state_file = ckpt_dir / "trainer_state.json"
+    state_file = ckpt_dir / TRAINER_STATE_FILE
     if not state_file.exists():
         return None
     try:

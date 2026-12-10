@@ -18,6 +18,7 @@ import time
 from pathlib import Path
 
 from distill.infra.metrics_io import load_trainer_state
+from distill.infra.artifacts import PAUSE_FLAG_FILE
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger(__name__)
@@ -152,7 +153,7 @@ def run_tick(output_dir, rules, dry_run=False):
 
     diverged, recent_avg, baseline_avg = detect_divergence(losses, rules)
     if diverged:
-        pause_flag = Path(output_dir) / "pause.flag"
+        pause_flag = Path(output_dir) / PAUSE_FLAG_FILE
         if not pause_flag.exists():
             try:
                 pause_flag.touch()

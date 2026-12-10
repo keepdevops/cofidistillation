@@ -35,6 +35,7 @@ from distill.infra.config import cfg
 from .quality_backend import select_backend, load_student_backend
 from .quality_pipeline import run_generation_phase, run_quality_gate_phase, run_embedding_phase
 from .quality_teacher_eval import run_teacher_eval
+from distill.infra.artifacts import QUALITY_METRICS_FILE
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger(__name__)
@@ -70,7 +71,7 @@ def main():
     args = parse_args()
     output_dir = Path(args.output_dir)
     checkpoint_dir = Path(args.checkpoint) if args.checkpoint else output_dir
-    out_path = output_dir / "quality_metrics.json"
+    out_path = output_dir / QUALITY_METRICS_FILE
 
     offline = apply_offline_env(args.offline)
 

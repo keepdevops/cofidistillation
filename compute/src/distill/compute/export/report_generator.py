@@ -11,6 +11,7 @@ import logging
 import tempfile
 from pathlib import Path
 from typing import Any
+from distill.infra.artifacts import EXPERIMENT_LOG_FILE, TRAINER_STATE_FILE
 
 logger = logging.getLogger(__name__)
 
@@ -86,7 +87,7 @@ def _embed_loss_chart(log_history: list[dict]) -> str:
 def _load_trainer_state(output_dir: str) -> list[dict]:
     """Read log_history from trainer_state.json if present."""
     for subdir in ["", "sft_checkpoint", "distilled-minillm"]:
-        p = Path(output_dir) / subdir / "trainer_state.json"
+        p = Path(output_dir) / subdir / TRAINER_STATE_FILE
         if p.exists():
             try:
                 return json.loads(p.read_text()).get("log_history", [])
@@ -188,7 +189,7 @@ def generate_all_runs_report(experiment_log_path: str | None = None) -> str:
     """Generate a multi-run HTML report from experiment_log.jsonl."""
     try:
         from distill.data.experiments.experiment_log import ExperimentLog
-        runs = ExperimentLog(experiment_log_path or "experiment_log.jsonl").load_all()
+        runs = ExperimentLog(experiment_log_path or EXPERIMENT_LOG_FILE).load_all()
     except Exception as exc:
         logger.error("load runs: %s", exc)
         return ""

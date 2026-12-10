@@ -14,6 +14,7 @@ from __future__ import annotations
 import logging
 import math
 from typing import Optional
+from distill.infra.artifacts import DISTILL_CONFIG_FILE, MLX_WEIGHTS_FILE
 
 logger = logging.getLogger(__name__)
 
@@ -49,8 +50,8 @@ def load_mlx_model(model_path: str, student_name: str | None = None):
         if quant_dirs:
             p = quant_dirs[-1]
             logger.info("Using MLX quantized subdir: %s", p)
-        elif (p / "mlx_student_weights.npz").exists():
-            cfg_file = p / "distill_config.json"
+        elif (p / MLX_WEIGHTS_FILE).exists():
+            cfg_file = p / DISTILL_CONFIG_FILE
             base_name = None
             lora_r = 8
             if cfg_file.exists():
@@ -72,7 +73,7 @@ def load_mlx_model(model_path: str, student_name: str | None = None):
             num_blocks = len(list(model.model.layers)) if hasattr(model, "model") else 24
             lora_config = {"rank": lora_r, "scale": 20.0, "dropout": 0.0}
             linear_to_lora_layers(model, num_blocks, lora_config)
-            model.load_weights(str(p / "mlx_student_weights.npz"))
+            model.load_weights(str(p / MLX_WEIGHTS_FILE))
             model.eval()
             return model, tokenizer
 

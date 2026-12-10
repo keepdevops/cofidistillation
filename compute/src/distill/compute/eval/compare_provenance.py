@@ -10,6 +10,7 @@ from pathlib import Path
 
 from .compare import NOT_REC, label_for, metric_rows, parse_refs
 from .eval_records import ModelRecord
+from distill.infra.artifacts import BENCHMARK_RESULTS_FILE, PERPLEXITY_RESULTS_FILE, QUALITY_METRICS_FILE
 
 logger = logging.getLogger(__name__)
 
@@ -114,9 +115,9 @@ def _missing_notes(labels: list[str], recs: list[ModelRecord]) -> list[str]:
         if not r.exists:
             notes.append(f"❌ **{label}**: directory not found")
             continue
-        for fname, status in (("quality_metrics.json", r.quality_status),
-                              ("perplexity_results.json", r.ppl_status),
-                              ("benchmark_results.json", r.bench_status)):
+        for fname, status in ((QUALITY_METRICS_FILE, r.quality_status),
+                              (PERPLEXITY_RESULTS_FILE, r.ppl_status),
+                              (BENCHMARK_RESULTS_FILE, r.bench_status)):
             if status == "missing":
                 notes.append(f"ℹ️ **{label}**: no `{fname}` — run that eval to fill it in")
             elif status != "ok":

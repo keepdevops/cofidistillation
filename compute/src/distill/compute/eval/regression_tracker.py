@@ -9,6 +9,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 from typing import Any
+from distill.infra.artifacts import EXPERIMENT_LOG_FILE
 
 logger = logging.getLogger(__name__)
 
@@ -116,7 +117,7 @@ def load_best_metrics(experiment_log_path: str | None = None) -> dict[str, float
     try:
         from distill.data.experiments.experiment_log import ExperimentLog
         from pathlib import Path
-        log = ExperimentLog(experiment_log_path or "experiment_log.jsonl")
+        log = ExperimentLog(experiment_log_path or EXPERIMENT_LOG_FILE)
         runs = log.load_all()
         if not runs:
             return {}

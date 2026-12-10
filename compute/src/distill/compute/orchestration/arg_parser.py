@@ -7,6 +7,7 @@ import argparse
 import logging
 
 from distill.infra.config import cfg
+from distill.infra.artifacts import EXPERIMENT_LOG_FILE
 
 
 def resolve_backend_defaults(args: argparse.Namespace) -> argparse.Namespace:
@@ -128,7 +129,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
                     help="Log run to experiment_log.jsonl (default: on)")
     ap.add_argument("--no_log_experiment", dest="log_experiment", action="store_false",
                     help="Disable experiment logging")
-    ap.add_argument("--experiment_log", type=str, default="experiment_log.jsonl",
+    ap.add_argument("--experiment_log", type=str, default=EXPERIMENT_LOG_FILE,
                     help="Path to experiment log file")
     ap.add_argument("--memory_check", action="store_true",
                     help="Estimate memory usage before starting and warn if near 36GB")

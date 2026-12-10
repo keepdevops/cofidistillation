@@ -9,6 +9,7 @@ from distill.data.experiments.experiment_log import ExperimentLog
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from distill.infra.artifacts import EXPERIMENT_LOG_FILE
 
 logger = logging.getLogger(__name__)
 
@@ -115,7 +116,7 @@ def build_experiments_tab(runs_dir, pipeline_dirs):
     with gr.Row():
         exp_log_path = gr.Textbox(
             label="experiment_log.jsonl path",
-            value=str(Path(runs_dir).parent / "experiment_log.jsonl"),
+            value=str(Path(runs_dir).parent / EXPERIMENT_LOG_FILE),
             scale=4,
         )
         exp_refresh_btn = gr.Button("Load / Refresh", scale=1)
@@ -129,7 +130,7 @@ def build_experiments_tab(runs_dir, pipeline_dirs):
 
     exp_refresh_btn.click(load_experiments, exp_log_path, [exp_table, exp_trend_plot])
 
-    _default_exp = str(Path(runs_dir).parent / "experiment_log.jsonl")
+    _default_exp = str(Path(runs_dir).parent / EXPERIMENT_LOG_FILE)
     if Path(_default_exp).exists():
         _er, _ef = load_experiments(_default_exp)
         if _er:

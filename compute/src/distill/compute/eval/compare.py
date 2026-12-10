@@ -24,6 +24,7 @@ from typing import Optional
 from scipy import stats
 
 from .eval_records import ModelRecord
+from distill.infra.artifacts import BENCHMARK_RESULTS_FILE, PERPLEXITY_RESULTS_FILE
 
 logger = logging.getLogger(__name__)
 
@@ -186,10 +187,10 @@ def metric_rows(recs: list[ModelRecord]) -> list[list[str]]:
 
     rows = [
         row("Alpaca perplexity ↓", lambda r: _ppl_cell(ppl(r), r.ppl.n_samples if r.ppl else None,
-                                                           r.ppl_status, "perplexity_results.json"),
+                                                           r.ppl_status, PERPLEXITY_RESULTS_FILE),
             _read_ppl(ppl(this), ppl(ref) if ref else None)),
         row("WikiText-2 perplexity ↓", lambda r: _ppl_cell(wiki(r), r.bench.n_sequences if r.bench else None,
-                                                               r.bench_status, "benchmark_results.json"),
+                                                               r.bench_status, BENCHMARK_RESULTS_FILE),
             _read_ppl(wiki(this), wiki(ref) if ref else None)),
     ]
     for label, key in (("distinct-1 ↑", "distinct_1"), ("distinct-2 ↑", "distinct_2")):

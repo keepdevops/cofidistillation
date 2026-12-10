@@ -9,6 +9,7 @@ import json
 import logging
 from pathlib import Path
 from typing import Any, Iterator
+from distill.infra.artifacts import METRICS_FILE, TRAINER_STATE_FILE
 
 logger = logging.getLogger(__name__)
 
@@ -38,7 +39,7 @@ def load_trainer_state(output_dir: str | Path):
     Read trainer_state.json. Returns None if missing, invalid JSON, or log_history
     is not a list (same rules as training_watchdog).
     """
-    path = Path(output_dir) / "trainer_state.json"
+    path = Path(output_dir) / TRAINER_STATE_FILE
     if not path.exists():
         return None
     try:
@@ -64,7 +65,7 @@ def load_metrics(output_dir: str | Path):
     output_dir = Path(output_dir)
     rows_by_step: dict = {}
 
-    state_path = output_dir / "trainer_state.json"
+    state_path = output_dir / TRAINER_STATE_FILE
     if state_path.exists():
         try:
             with open(state_path) as f:
@@ -77,7 +78,7 @@ def load_metrics(output_dir: str | Path):
         except (json.JSONDecodeError, OSError) as e:
             logger.warning("Could not read trainer_state.json: %s", e)
 
-    jsonl_path = output_dir / "metrics.jsonl"
+    jsonl_path = output_dir / METRICS_FILE
     if jsonl_path.exists():
         try:
             for entry in iter_jsonl(jsonl_path, label="load_metrics"):

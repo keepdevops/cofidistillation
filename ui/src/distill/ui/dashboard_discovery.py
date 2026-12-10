@@ -3,6 +3,7 @@ Dashboard discovery helpers: locate training run directories.
 """
 import logging
 from pathlib import Path
+from distill.infra.artifacts import METRICS_FILE, TRAINER_STATE_FILE
 
 logger = logging.getLogger(__name__)
 
@@ -15,9 +16,9 @@ def find_run_dirs(runs_dir):
     found = []
     try:
         for d in root.iterdir():
-            if d.is_dir() and (d / "trainer_state.json").exists():
+            if d.is_dir() and (d / TRAINER_STATE_FILE).exists():
                 found.append(str(d))
-        if (root / "trainer_state.json").exists():
+        if (root / TRAINER_STATE_FILE).exists():
             found.insert(0, str(root))
     except PermissionError as exc:
         logger.error("Permission denied scanning %s: %s", runs_dir, exc)
@@ -43,12 +44,12 @@ def find_pipeline_dirs(runs_dir):
         return []
 
     for d in candidates:
-        if (d / "trainer_state.json").exists():
+        if (d / TRAINER_STATE_FILE).exists():
             found.add(str(d))
             continue
         try:
             if any(
-                (sub / "trainer_state.json").exists()
+                (sub / TRAINER_STATE_FILE).exists()
                 for sub in d.iterdir()
                 if sub.is_dir()
             ):
@@ -57,7 +58,7 @@ def find_pipeline_dirs(runs_dir):
         except PermissionError as exc:
             logger.warning("find_pipeline_dirs: %s: %s", type(exc).__name__, exc)
             continue
-        if (d / "metrics.jsonl").exists():
+        if (d / METRICS_FILE).exists():
             found.add(str(d))
             continue
         if list(d.glob("*.gguf")) and (

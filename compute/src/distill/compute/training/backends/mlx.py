@@ -28,6 +28,7 @@ from .mlx_train_loop import run_training_loop
 from distill.infra.config import cfg
 from .cli_args import add_model_args, resolve_open_models
 from distill.infra.train_utils import keep_awake
+from distill.infra.artifacts import CHECKPOINT_FILE, DISTILL_CONFIG_FILE, METRICS_FILE, MLX_WEIGHTS_FILE, TRAINER_STATE_FILE
 
 LOG = logging.getLogger(__name__)
 logging.basicConfig(
@@ -106,8 +107,8 @@ def main():  # noqa: C901
 
     output_dir = Path(args.output_dir).resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
-    metrics_path = output_dir / "metrics.jsonl"
-    trainer_state_path = output_dir / "trainer_state.json"
+    metrics_path = output_dir / METRICS_FILE
+    trainer_state_path = output_dir / TRAINER_STATE_FILE
     _write_trainer_state(trainer_state_path, [])
 
     teacher_path = _resolve_mlx_path(args.teacher)
@@ -166,14 +167,14 @@ def main():  # noqa: C901
     loss_and_grad = nn.value_and_grad(student_model, kd_loss)
 
     start_epoch, global_step = 0, 0
-    checkpoint_path = output_dir / "checkpoint.json"
+    checkpoint_path = output_dir / CHECKPOINT_FILE
     if args.resume and checkpoint_path.exists():
         try:
             with open(checkpoint_path) as f:
                 ckpt = json.load(f)
             start_epoch = ckpt.get("epoch", 0) + 1
             global_step = ckpt.get("global_step", 0)
-            weights_file = output_dir / "mlx_student_weights.npz"
+            weights_file = output_dir / MLX_WEIGHTS_FILE
             if weights_file.exists():
                 student_model.load_weights(str(weights_file))
                 LOG.info("Resumed: epoch=%d  global_step=%d", ckpt.get("epoch", 0), global_step)
@@ -201,7 +202,7 @@ def main():  # noqa: C901
         start_epoch=start_epoch, start_global_step=global_step,
     )
 
-    weights_path = output_dir / "mlx_student_weights.npz"
+    weights_path = output_dir / MLX_WEIGHTS_FILE
     try:
         student_model.save_weights(str(weights_path))
         LOG.info("Saved MLX student weights: %s", weights_path)
@@ -209,7 +210,7 @@ def main():  # noqa: C901
         LOG.error("Failed to save final student weights to %s: %s", weights_path, e)
         raise
 
-    with open(output_dir / "distill_config.json", "w") as f:
+    with open(output_dir / DISTILL_CONFIG_FILE, "w") as f:
         json.dump({"teacher": args.teacher, "student": args.student, "lora_r": args.lora_r,
                    "kd_temp": args.kd_temp, "epochs": args.epochs,
                    "max_samples": args.max_samples, "backend": "mlx"}, f, indent=2)

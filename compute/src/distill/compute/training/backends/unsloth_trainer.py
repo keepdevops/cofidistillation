@@ -8,6 +8,7 @@ import numpy as np
 
 from distill.infra.train_utils import check_pause_flag, write_metric
 from distill.data.pipeline import pretokenize
+from distill.infra.artifacts import METRICS_FILE
 
 LOG = logging.getLogger(__name__)
 
@@ -28,7 +29,7 @@ class UnslothKDTrainer:
         self.texts = texts
         self.args = args
         self.output_dir = output_dir
-        self.metrics_path = output_dir / "metrics.jsonl"
+        self.metrics_path = output_dir / METRICS_FILE
 
     def _check_pause(self):
         return check_pause_flag(self.output_dir)

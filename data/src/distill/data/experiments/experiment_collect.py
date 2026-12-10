@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from distill.infra.metrics_io import iter_jsonl
+from distill.infra.artifacts import BENCHMARK_RESULTS_FILE, METRICS_FILE, QUALITY_METRICS_FILE
 
 logger = logging.getLogger(__name__)
 
@@ -54,7 +55,7 @@ def collect_metrics(output_dir: str) -> dict:
     d = Path(output_dir)
     metrics: dict = {}
 
-    mf = d / "metrics.jsonl"
+    mf = d / METRICS_FILE
     if mf.exists():
         for row in iter_jsonl(mf, label="collect_metrics"):
             for key in ("eval_loss", "eval_perplexity", "teacher_eval_perplexity",
@@ -62,7 +63,7 @@ def collect_metrics(output_dir: str) -> dict:
                 if key in row:
                     metrics[key] = row[key]
 
-    qf = d / "quality_metrics.json"
+    qf = d / QUALITY_METRICS_FILE
     if qf.exists():
         try:
             with open(qf) as f:
@@ -98,7 +99,7 @@ def collect_metrics(output_dir: str) -> dict:
         except Exception as exc:
             logger.warning("collect_metrics: %s: %s", type(exc).__name__, exc)
 
-    bf = d / "benchmark_results.json"
+    bf = d / BENCHMARK_RESULTS_FILE
     if bf.exists():
         try:
             with open(bf) as f:

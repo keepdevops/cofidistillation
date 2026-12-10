@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from distill.infra.optional_deps import module_available
+from distill.infra.artifacts import TRAINER_STATE_FILE
 
 logger = logging.getLogger(__name__)
 
@@ -101,7 +102,7 @@ def _run_job_subprocess(job: DistillJob) -> JobResult:
 
 def _read_output_metrics(output_dir: str) -> dict[str, Any]:
     import json
-    for name in ("metrics.json", "trainer_state.json", "eval_results.json"):
+    for name in ("metrics.json", TRAINER_STATE_FILE, "eval_results.json"):
         p = Path(output_dir) / name
         if p.exists():
             try:

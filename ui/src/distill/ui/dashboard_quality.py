@@ -6,6 +6,7 @@ import logging
 from pathlib import Path
 
 import gradio as gr
+from distill.infra.artifacts import QUALITY_METRICS_FILE
 
 logger = logging.getLogger(__name__)
 
@@ -14,7 +15,7 @@ def load_quality(run_path):
     """Load quality_metrics.json from a run directory and return (summary, rows)."""
     if not run_path:
         return "No run selected.", []
-    qfile = Path(run_path) / "quality_metrics.json"
+    qfile = Path(run_path) / QUALITY_METRICS_FILE
     if not qfile.exists():
         return f"quality_metrics.json not found in {Path(run_path).name}", []
     try:
