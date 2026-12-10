@@ -15,11 +15,10 @@ Usage:
 import argparse
 import json
 import logging
-import os
 import sys
 from pathlib import Path
 
-from distill.infra.cli_common import apply_offline_env
+from distill.infra.cli_common import apply_offline_env, model_cache_dir
 from distill.infra.config import cfg
 from distill.infra.paths import project_dir
 from distill.infra.train_utils import get_device
@@ -80,7 +79,7 @@ def main():
 
     offline = apply_offline_env(args.offline)
 
-    cache_dir = os.environ.get("HF_HOME") or args.cache_dir
+    cache_dir = model_cache_dir(args)
 
     backend = args.backend
     if backend == "auto":

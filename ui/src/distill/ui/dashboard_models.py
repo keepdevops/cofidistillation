@@ -8,6 +8,7 @@ from pathlib import Path
 from distill.compute.backends.universal_loader import UniversalModelLoader
 
 from .hf_cache import is_hf_model_dir, scan_hf_hub_cache
+from distill.infra.paths import hf_home
 
 logger = logging.getLogger(__name__)
 
@@ -101,10 +102,7 @@ def _discover_all_models(runs_dir: str) -> list[tuple[str, str]]:
                 label = d.name
             _add(label, str(d))
 
-    hf_home = os.environ.get("HF_HOME") or str(
-        Path.home() / ".cache" / "huggingface"
-    )
-    for label, path in scan_hf_hub_cache(Path(hf_home) / "hub"):
+    for label, path in scan_hf_hub_cache(hf_home() / "hub"):
         _add(label, path)
 
     for local_cache in [

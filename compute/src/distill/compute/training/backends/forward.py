@@ -20,6 +20,7 @@ from transformers import (
     TrainingArguments,
 )
 from torch.utils.data import Dataset
+from distill.infra.cli_common import model_cache_dir, datasets_cache_dir
 from distill.infra.train_utils import get_device, keep_awake
 
 
@@ -77,7 +78,7 @@ def main():
     device = get_device()
     print(f"Device: {device}")
 
-    cache_dir = os.environ.get("HF_HOME") or args.cache_dir
+    cache_dir = model_cache_dir(args)
 
     tokenizer = AutoTokenizer.from_pretrained(args.student, cache_dir=cache_dir)
     teacher = AutoModelForSequenceClassification.from_pretrained(
@@ -91,7 +92,7 @@ def main():
     for p in teacher.parameters():
         p.requires_grad = False
 
-    ds_cache = os.environ.get("HF_DATASETS_CACHE") or args.cache_dir
+    ds_cache = datasets_cache_dir(args)
     if args.dataset == "glue":
         dataset = load_dataset(args.dataset, args.dataset_config, cache_dir=ds_cache)
     else:

@@ -16,7 +16,7 @@ import torch
 from peft import LoraConfig, get_peft_model
 
 from distill.data.pipeline import load_dataset_split, format_prompt_only, validate_dataset_schema, DATASET_HELP
-from distill.infra.cli_common import add_cache_and_offline, apply_offline_env
+from distill.infra.cli_common import add_cache_and_offline, apply_offline_env, datasets_cache_dir, model_cache_dir
 from distill.infra.config import cfg
 from distill.infra.train_utils import get_device, keep_awake
 from transformers import (
@@ -91,7 +91,7 @@ def main():
 
     offline = apply_offline_env(args.offline)
 
-    cache_dir = os.environ.get("HF_HOME") or args.cache_dir
+    cache_dir = model_cache_dir(args)
     tokenizer = AutoTokenizer.from_pretrained(
         args.student, cache_dir=cache_dir, local_files_only=offline
     )
@@ -163,7 +163,7 @@ def main():
     else:
         print("torch.compile() not available (requires PyTorch 2.0+)")
 
-    ds_cache = os.environ.get("HF_DATASETS_CACHE") or args.cache_dir
+    ds_cache = datasets_cache_dir(args)
     dataset = load_dataset_split(args.dataset, args.max_samples, ds_cache, offline)
     validate_dataset_schema(dataset, args.dataset, logger=LOG)
     dataset = dataset.map(

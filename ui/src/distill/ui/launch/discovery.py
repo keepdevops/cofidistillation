@@ -2,11 +2,10 @@
 from __future__ import annotations
 
 import logging
-import os
 from pathlib import Path
 
 from distill.config.presets import KNOWN_DATASETS, KNOWN_STUDENTS, KNOWN_TEACHERS
-from distill.infra.paths import project_dir, scripts_dir
+from distill.infra.paths import hf_home, project_dir, scripts_dir
 from distill.ui.hf_cache import is_hf_model_dir, scan_hf_hub_cache
 
 logger = logging.getLogger(__name__)
@@ -66,8 +65,7 @@ def discover_teachers() -> list[str]:
     for p in _scan_local_checkpoints(PROJECT_DIR):
         add(p)
 
-    hf_home = os.environ.get("HF_HOME") or str(Path.home() / ".cache" / "huggingface")
-    for m, _ in scan_hf_hub_cache(Path(hf_home) / "hub"):
+    for m, _ in scan_hf_hub_cache(hf_home() / "hub"):
         add(m)
     for m, _ in scan_hf_hub_cache(SCRIPTS_DIR / "hf_cache"):
         add(m)
@@ -90,8 +88,7 @@ def discover_students() -> list[str]:
     for p in _scan_local_checkpoints(PROJECT_DIR):
         add(p)
 
-    hf_home = os.environ.get("HF_HOME") or str(Path.home() / ".cache" / "huggingface")
-    for m, _ in scan_hf_hub_cache(Path(hf_home) / "hub"):
+    for m, _ in scan_hf_hub_cache(hf_home() / "hub"):
         add(m)
     for m, _ in scan_hf_hub_cache(SCRIPTS_DIR / "hf_cache"):
         add(m)
@@ -107,7 +104,6 @@ def discover_datasets() -> list[str]:
         if v not in seen:
             seen.add(v); result.append(v)
 
-    hf_home = os.environ.get("HF_HOME") or str(Path.home() / ".cache" / "huggingface")
     for ds in _scan_datasets_cache(Path(hf_home) / "datasets"):
         add(ds)
     for ds in _scan_datasets_cache(SCRIPTS_DIR / "datasets_cache"):

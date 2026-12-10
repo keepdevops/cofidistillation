@@ -19,7 +19,6 @@ Usage:
 
 import argparse
 import logging
-import os
 import sys
 from pathlib import Path
 
@@ -29,7 +28,7 @@ from datasets import Dataset
 from peft import LoraConfig, get_peft_model
 
 from distill.data.pipeline import load_dataset_split, format_prompt_only, validate_dataset_schema, DATASET_HELP
-from distill.infra.cli_common import add_cache_and_offline, apply_offline_env
+from distill.infra.cli_common import add_cache_and_offline, apply_offline_env, datasets_cache_dir, model_cache_dir
 from distill.infra.config import cfg
 from distill.infra.train_utils import get_device, keep_awake
 from .training_record import write_training_run
@@ -96,8 +95,8 @@ def main():
 
     offline = apply_offline_env(args.offline)
 
-    cache_dir = os.environ.get("HF_HOME") or args.cache_dir
-    ds_cache = os.environ.get("HF_DATASETS_CACHE") or args.cache_dir
+    cache_dir = model_cache_dir(args)
+    ds_cache = datasets_cache_dir(args)
     device = get_device()
     logger.info("Device: %s", device)
 

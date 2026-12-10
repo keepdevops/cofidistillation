@@ -43,3 +43,8 @@ def project_dir() -> Path:
 def scripts_dir() -> Path:
     """`scripts/` dir (shell helpers, LaunchAgent assets, etc.)."""
     return project_dir() / "scripts"
+
+
+def hf_home() -> Path:
+    """The Hugging Face cache root: $HF_HOME, else ~/.cache/huggingface."""
+    return Path(os.environ.get("HF_HOME") or Path.home() / ".cache" / "huggingface")

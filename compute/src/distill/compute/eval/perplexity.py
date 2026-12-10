@@ -13,10 +13,9 @@ import argparse
 import json
 import logging
 import math
-import os
 from pathlib import Path
 
-from distill.infra.cli_common import add_cache_and_offline, apply_offline_env
+from distill.infra.cli_common import add_cache_and_offline, apply_offline_env, datasets_cache_dir, model_cache_dir
 from distill.data.pipeline import load_dataset_split, format_prompt_full
 from ..backends.cpp_utils import find_gguf
 from distill.infra.config import cfg
@@ -67,7 +66,7 @@ def main():
 
     offline = apply_offline_env(args.offline)
 
-    cache_dir = os.environ.get("HF_HOME") or args.cache_dir
+    cache_dir = model_cache_dir(args)
 
     step = args.step
     if step is None:
@@ -82,7 +81,7 @@ def main():
         logger.info("Backend: PyTorch")
 
     logger.info("Loading dataset %s", args.dataset)
-    ds_cache = os.environ.get("HF_DATASETS_CACHE") or args.cache_dir
+    ds_cache = datasets_cache_dir(args)
     dataset = load_dataset_split(args.dataset, args.max_samples, ds_cache, offline)
     dataset = dataset.map(
         lambda ex: {"text": format_prompt_full(ex)},

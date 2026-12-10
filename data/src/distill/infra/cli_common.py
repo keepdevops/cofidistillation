@@ -7,22 +7,6 @@ import os
 from pathlib import Path
 
 
-def add_output_dir_arg(
-    p: argparse.ArgumentParser,
-    *,
-    required: bool = True,
-    default: str | None = None,
-    help_text: str = "Training/output directory",
-) -> None:
-    p.add_argument(
-        "--output_dir",
-        type=str,
-        required=required,
-        default=default,
-        help=help_text,
-    )
-
-
 def add_cache_and_offline(p: argparse.ArgumentParser) -> None:
     """--cache_dir and --offline (shared by eval, filtering, and several distill scripts)."""
     p.add_argument("--cache_dir", type=str, default=None)
@@ -43,3 +27,13 @@ def apply_offline_env(offline: bool = False) -> bool:
     if offline:
         os.environ.update(OFFLINE_ENV)
     return offline
+
+
+def model_cache_dir(args: argparse.Namespace) -> str | None:
+    """Where to cache models: $HF_HOME if set, else ``--cache_dir``."""
+    return os.environ.get("HF_HOME") or args.cache_dir
+
+
+def datasets_cache_dir(args: argparse.Namespace) -> str | None:
+    """Where to cache datasets: $HF_DATASETS_CACHE if set, else ``--cache_dir``."""
+    return os.environ.get("HF_DATASETS_CACHE") or args.cache_dir

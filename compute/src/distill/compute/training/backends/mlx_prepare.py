@@ -1,6 +1,5 @@
 """MLX backend helpers: dataset preparation (with teacher precompute) and student setup."""
 import logging
-import os
 
 from distill.data.pipeline import (
     load_dataset_split,
@@ -11,6 +10,7 @@ from distill.data.pipeline import (
 )
 from .mlx_memory import memory_safe_precomp_bs
 from .mlx_precompute import precompute_teacher_logits
+from distill.infra.cli_common import datasets_cache_dir
 
 LOG = logging.getLogger(__name__)
 
@@ -22,7 +22,7 @@ def prepare_dataset(args, teacher_model, teacher_tokenizer):
               all_teacher_topk_indices, n_samples, seq_len, K).
     """
     import random as _random
-    ds_cache = os.environ.get("HF_DATASETS_CACHE") or args.cache_dir
+    ds_cache = datasets_cache_dir(args)
     LOG.info("Loading dataset: %s", args.dataset)
     train_split = load_dataset_split(args.dataset, args.max_samples, ds_cache, args.offline)
     LOG.info("Train samples: %d", len(train_split))

@@ -22,11 +22,10 @@ from __future__ import annotations
 import argparse
 import json
 import logging
-import os
 import sys
 from pathlib import Path
 
-from ..infra.cli_common import apply_offline_env
+from ..infra.cli_common import apply_offline_env, datasets_cache_dir, model_cache_dir
 from ..infra.config import cfg
 
 apply_offline_env("--offline" in sys.argv)  # before torch/transformers are imported
@@ -113,8 +112,8 @@ def main():
 
     offline = apply_offline_env(args.offline)
 
-    cache_dir = os.environ.get("HF_HOME") or args.cache_dir
-    ds_cache = os.environ.get("HF_DATASETS_CACHE") or args.cache_dir
+    cache_dir = model_cache_dir(args)
+    ds_cache = datasets_cache_dir(args)
     device = get_device()
     logger.info("Device: %s", device)
 

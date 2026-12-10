@@ -18,7 +18,6 @@ Usage:
 import argparse
 import json
 import logging
-import os
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -26,6 +25,7 @@ import torch
 
 from distill.data.pipeline import load_dataset_split, format_prompt_only
 from .eval_provenance import backend_name
+from distill.infra.cli_common import model_cache_dir, datasets_cache_dir
 from distill.infra.train_utils import get_device
 from ..backends.cpp_utils import find_gguf
 from distill.infra.config import cfg
@@ -73,7 +73,7 @@ def main():
 
     offline = apply_offline_env(args.offline)
 
-    cache_dir = os.environ.get("HF_HOME") or args.cache_dir
+    cache_dir = model_cache_dir(args)
     device = get_device()
 
     use_gguf, use_mlx, gguf_student_path = select_backend(args, checkpoint_dir)
@@ -82,7 +82,7 @@ def main():
         use_gguf, use_mlx, checkpoint_dir, args, cache_dir, offline, device
     )
 
-    ds_cache = os.environ.get("HF_DATASETS_CACHE") or args.cache_dir
+    ds_cache = datasets_cache_dir(args)
     logger.info("Loading dataset: %s", args.dataset)
     dataset = load_dataset_split(args.dataset, args.max_samples, ds_cache, offline)
     dataset = dataset.map(
