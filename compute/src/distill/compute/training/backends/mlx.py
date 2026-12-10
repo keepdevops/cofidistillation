@@ -30,6 +30,7 @@ from .mlx_train_loop import run_training_loop
 from distill.infra.config import cfg
 from .cli_args import add_common_train_args, add_kd_args, add_model_args, resolve_open_models
 from distill.infra.train_utils import keep_awake
+from distill.compute.training.backends.run_manifest import write_run_manifest
 from distill.infra.artifacts import CHECKPOINT_FILE, DISTILL_CONFIG_FILE, METRICS_FILE, MLX_WEIGHTS_FILE, OUT_MLX_DIR, TRAINER_STATE_FILE
 from distill.infra.logging_setup import LOG_DATE_FORMAT, setup_logging
 
@@ -100,6 +101,7 @@ def main():  # noqa: C901
 
     output_dir = Path(args.output_dir).resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
+    write_run_manifest(output_dir, args, backend="mlx")
     metrics_path = output_dir / METRICS_FILE
     trainer_state_path = output_dir / TRAINER_STATE_FILE
     _write_trainer_state(trainer_state_path, [])

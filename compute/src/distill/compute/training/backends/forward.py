@@ -23,6 +23,7 @@ from torch.utils.data import Dataset
 from distill.infra.cli_common import model_cache_dir, datasets_cache_dir
 from distill.infra.train_utils import get_device, keep_awake
 from .cli_args import add_pause_callback, add_watchdog_arg
+from .run_manifest import write_run_manifest
 
 
 def parse_args():
@@ -76,6 +77,7 @@ class DistillationTrainer(Trainer):
 
 def main():
     args = parse_args()
+    write_run_manifest(args.output_dir, args, backend="torch-forward")
     device = get_device()
     print(f"Device: {device}")
 

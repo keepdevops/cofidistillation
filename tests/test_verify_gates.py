@@ -207,8 +207,10 @@ def test_hook_skips_without_eval_data(tmp_path):
     assert run_verify_step(SimpleNamespace(verify_eval_data=None), tmp_path, tmp_path, "t") == NOT_CHECKED
 
 
-def test_manifest_not_overwritten(tmp_path):
-    from distill.compute.verify.manifest import write_manifest
+def test_manifest_not_overwritten_by_verify(tmp_path):
+    from types import SimpleNamespace
+
+    from distill.compute.training.backends.run_manifest import write_run_manifest
     (tmp_path / gd.MANIFEST_NAME).write_text('{"seed": 7}')
-    write_manifest(tmp_path, 1, {"a": 1}, tmp_path, "t")
+    write_run_manifest(tmp_path, SimpleNamespace(seed=1), "mlx", captured_at="verify-time", overwrite=False)
     assert json.loads((tmp_path / gd.MANIFEST_NAME).read_text()) == {"seed": 7}

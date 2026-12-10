@@ -33,6 +33,7 @@ from distill.compute.lora_targets import LORA_ATTENTION_MODULES
 from .cli_args import add_common_train_args, add_kd_args, add_model_args, resolve_open_models
 from distill.infra.train_utils import keep_awake
 from .unsloth_trainer import UnslothKDTrainer  # noqa: F401 — re-exported for callers
+from distill.compute.training.backends.run_manifest import write_run_manifest
 from distill.infra.artifacts import DISTILL_CONFIG_FILE
 from distill.infra.logging_setup import LOG_DATE_FORMAT, setup_logging
 
@@ -115,6 +116,7 @@ def main():
 
     output_dir = Path(args.output_dir).resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
+    write_run_manifest(output_dir, args, backend="unsloth")
 
     LOG.info("Loading teacher (MLX): %s", args.teacher)
     from mlx_lm import load as mlx_load

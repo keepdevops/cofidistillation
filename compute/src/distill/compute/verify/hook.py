@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 from distill.infra.artifacts import ADAPTER_CONFIG_FILE
-from distill.compute.verify.manifest import write_manifest
+from distill.compute.training.backends.run_manifest import write_run_manifest
 from distill.compute.verify.result import REPORT_NAME
 
 LOG = logging.getLogger(__name__)
@@ -28,7 +28,8 @@ def run_verify_step(args, output_dir: Path, project_root: Path, teacher: str) ->
     hp = {"temperature": args.temperature, "epochs": args.epochs, "lora_r": args.lora_r,
           "max_samples": args.max_samples, "alpha": getattr(args, "alpha", None)}
     hp = {k: v for k, v in hp.items() if v is not None}
-    write_manifest(output_dir, args.seed, hp, project_root, teacher)
+    write_run_manifest(output_dir, args, backend=getattr(args, "backend", "unknown"), hyperparameters=hp,
+                       captured_at="verify-time", overwrite=False)
     cmd = [sys.executable, "-m", "distill.compute.verify", "--method", _method(output_dir),
            "--checkpoint", str(output_dir), "--teacher", teacher,
            "--train-data", str(train), "--eval-data", args.verify_eval_data, "--allow-unchecked"]

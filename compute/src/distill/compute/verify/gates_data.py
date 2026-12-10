@@ -6,6 +6,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from distill.data.deduplication import shingle_signature
+from distill.compute.training.backends.run_manifest import MANIFEST_NAME
 from distill.infra.config import cfg
 
 from distill.compute.verify.result import GateResult, failed, passed, unchecked
@@ -13,7 +14,6 @@ from distill.compute.verify.schema import (
     extract_prompt, extract_response, normalize_prompt, read_jsonl,
 )
 
-MANIFEST_NAME = "run_manifest.json"
 _MANIFEST_KEYS = ("seed", "hyperparameters", "git_commit")
 
 

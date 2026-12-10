@@ -40,6 +40,7 @@ os.environ.setdefault("TRL_EXPERIMENTAL_SILENCE", "1")
 LOG = logging.getLogger(__name__)
 
 from .eos import eos_ids
+from .run_manifest import write_run_manifest
 from .training_record import write_training_run
 from .minillm_utils import (  # noqa: F401 — re-exported for callers
     make_response_quality_reward, check_rl_args, detect_attn_impl,
@@ -176,6 +177,7 @@ def main():
     _warmup_steps = max(1, round(0.03 * _total_steps))
 
     write_training_run(args.output_dir, "reward", vars(args), {"total_steps": _total_steps})
+    write_run_manifest(args.output_dir, args, backend="minillm")
 
     config = MiniLLMConfig(
         output_dir=args.output_dir,
