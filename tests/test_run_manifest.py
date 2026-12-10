@@ -38,3 +38,12 @@ def test_missing_alpha_is_left_out_not_invented(tmp_path):
     write_run_manifest(tmp_path, ns(), backend="unsloth")
     assert "alpha" not in json.loads((tmp_path / MANIFEST_NAME).read_text())["hyperparameters"]
     assert gm.check_kd_settings(gd.load_manifest(str(tmp_path))).status != PASS
+
+
+def test_sft_writes_manifest_next_to_run_and_checkpoint():
+    import inspect
+
+    from distill.compute.training.backends import sft
+    src = inspect.getsource(sft.main)
+    assert 'write_run_manifest(output_dir, args, backend="sft")' in src
+    assert 'write_run_manifest(sft_dir, args, backend="sft")' in src

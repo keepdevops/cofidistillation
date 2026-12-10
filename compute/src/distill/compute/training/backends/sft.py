@@ -35,6 +35,7 @@ from .cli_args import (
     add_common_train_args, add_model_args, add_pause_callback, add_torch_train_args, resolve_open_models,
 )
 from distill.infra.train_utils import get_device, keep_awake
+from .run_manifest import write_run_manifest
 from .training_record import write_training_run
 from .sft_dataset import (  # noqa: F401 — re-exported for callers
     SFTDataset, generate_labels, label_cache_meta, load_label_cache, save_label_cache,
@@ -142,6 +143,8 @@ def main():
     _warmup_steps = max(1, round(0.03 * _total_steps))
 
     write_training_run(output_dir, "sft", vars(args), {"total_steps": _total_steps})
+    write_run_manifest(output_dir, args, backend="sft")
+    write_run_manifest(sft_dir, args, backend="sft")  # next to the weights verify checks
 
     training_args = TrainingArguments(
         output_dir=str(sft_dir),
