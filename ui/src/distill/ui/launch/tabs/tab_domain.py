@@ -192,11 +192,11 @@ def build_tab_domain(teachers):
             )
             gr.Markdown("**Quality filter settings**")
             with gr.Row():
-                custom_min_words  = gr.Slider(5, 100, value=20, step=5,
+                custom_min_words  = gr.Slider(5, 100, value=cfg.filter.min_response_words, step=5,
                                               label="Min response words")
-                custom_max_words  = gr.Slider(100, 2000, value=600, step=50,
+                custom_max_words  = gr.Slider(100, 2000, value=cfg.filter.max_response_words, step=50,
                                               label="Max response words")
-                custom_min_d2     = gr.Slider(0.10, 0.60, value=0.30, step=0.05,
+                custom_min_d2     = gr.Slider(0.10, 0.60, value=cfg.filter.min_distinct2, step=0.05,
                                               label="Min distinct-2")
             with gr.Row():
                 custom_req_code   = gr.Checkbox(value=False,

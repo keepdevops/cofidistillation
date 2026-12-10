@@ -23,6 +23,7 @@ MANAGED = {
     "n sequences": "cfg.eval.n_sequences",
     "min response words": "cfg.filter.min_response_words",
     "min distinct-2": "cfg.filter.min_distinct2",
+    "max response words": "cfg.filter.max_response_words",
     "generations per prompt": "cfg.training.num_generations",
     "max completion length (tokens)": "cfg.training.max_new_tokens",
     "eval every n steps": "cfg.training.eval_steps / eval_steps_mlx",
@@ -55,8 +56,6 @@ OWN_DEFAULT = {
     ("tab_expert.py", "batch size"): "expert fine-tuning is a separate trainer",
     ("tab_domain.py", "batch size"): "generation batch for domain synthesis, not training",
     ("gradio_ui_tabs.py", "batch size"): "generation batch for synthesis, not training",
-    ("tab_domain.py", "min response words"): "per-domain filter presets (code, math, ...) override the general default",
-    ("tab_domain.py", "min distinct-2"): "per-domain filter presets (code, math, ...) override the general default",
 }
 
 
