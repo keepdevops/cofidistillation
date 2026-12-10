@@ -26,7 +26,7 @@ from .mlx_loss import kd_loss
 from .mlx_prepare import prepare_dataset, setup_student
 from .mlx_train_loop import run_training_loop
 from distill.infra.config import cfg
-from .cli_args import add_common_train_args, add_model_args, resolve_open_models
+from .cli_args import add_common_train_args, add_kd_args, add_model_args, resolve_open_models
 from distill.infra.train_utils import keep_awake
 from distill.infra.artifacts import CHECKPOINT_FILE, DISTILL_CONFIG_FILE, METRICS_FILE, MLX_WEIGHTS_FILE, OUT_MLX_DIR, TRAINER_STATE_FILE
 from distill.infra.logging_setup import LOG_DATE_FORMAT, setup_logging
@@ -40,12 +40,9 @@ def parse_args():
     add_model_args(p)
     add_common_train_args(p)
     p.add_argument("--output_dir", type=str, default=f"./{OUT_MLX_DIR}")
-    p.add_argument("--epochs", type=int, default=cfg.training.epochs)
+    add_kd_args(p)
     p.add_argument("--batch_size", type=int, default=cfg.training.batch_size_mlx, help="Training batch size (default: 2)")
-    p.add_argument("--kd_temp", type=float, default=cfg.training.kd_temperature, help="KD temperature")
-    p.add_argument("--eval_steps", type=int, default=cfg.training.eval_steps_mlx)
     p.add_argument("--log_steps", type=int, default=10)
-    p.add_argument("--learning_rate", type=float, default=cfg.training.learning_rate)
     p.add_argument("--q_bits", type=int, default=cfg.training.q_bits, choices=[4, 8], help="Quantization bits (4 or 8)")
     add_cache_and_offline(p)
     p.add_argument("--no_export", action="store_true", help="Skip MLX quantization export")

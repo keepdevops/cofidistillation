@@ -37,6 +37,15 @@ MLX_CONVERT_MAP = {
 }
 
 
+# Name fragments of decoder-only models (the rest are encoder / classifier models).
+_CAUSAL_LM_HINTS = ("Qwen", "Llama", "llama", "GPT", "gpt")
+
+
+def is_causal_lm(model_id: str) -> bool:
+    """True if the model id looks like a decoder-only LM (cached with AutoModelForCausalLM)."""
+    return any(hint in model_id for hint in _CAUSAL_LM_HINTS)
+
+
 def hub_folder(model_id: str) -> str:
     """Name part of the HF hub cache folder for a model id (``models--<this>``)."""
     return model_id.replace("/", "--")

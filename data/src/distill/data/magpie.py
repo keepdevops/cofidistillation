@@ -18,7 +18,7 @@ import logging
 import sys
 from pathlib import Path
 
-from distill.infra.cli_common import apply_offline_env, model_cache_dir
+from distill.infra.cli_common import add_cache_and_offline, apply_offline_env, model_cache_dir
 from distill.infra.config import cfg
 from distill.infra.paths import project_dir
 from distill.infra.train_utils import get_device
@@ -59,8 +59,7 @@ def parse_args():
     p.add_argument("--teacher_score", action="store_true")
     p.add_argument("--save_every", type=int, default=200)
     p.add_argument("--resume", action="store_true")
-    p.add_argument("--cache_dir", type=str, default=None)
-    p.add_argument("--offline", action="store_true")
+    add_cache_and_offline(p)
     p.add_argument("--seed", type=int, default=42)
     return p.parse_args()
 

@@ -25,11 +25,11 @@ import sys
 from pathlib import Path
 
 from distill.data.pipeline import load_dataset_split, format_prompt_full, validate_dataset_schema
-from distill.infra.cli_common import apply_offline_env
+from distill.infra.cli_common import add_offline_arg, apply_offline_env
 from distill.infra.paths import HF_DATASETS_CACHE_VAR
 from distill.infra.config import cfg
 from distill.compute.lora_targets import LORA_ATTENTION_MODULES
-from .cli_args import add_common_train_args, add_model_args, resolve_open_models
+from .cli_args import add_common_train_args, add_kd_args, add_model_args, resolve_open_models
 from distill.infra.train_utils import keep_awake
 from .unsloth_trainer import UnslothKDTrainer  # noqa: F401 — re-exported for callers
 from distill.infra.artifacts import DISTILL_CONFIG_FILE
@@ -44,14 +44,11 @@ def parse_args():
     add_model_args(p)
     add_common_train_args(p)
     p.add_argument("--output_dir", type=str, default="./distilled-unsloth")
-    p.add_argument("--epochs", type=int, default=cfg.training.epochs)
+    add_kd_args(p)
     p.add_argument("--batch_size", type=int, default=cfg.training.batch_size, help="Batch size (default: 8, tuned for M3 Max)")
-    p.add_argument("--kd_temp", type=float, default=cfg.training.kd_temperature, help="KD temperature")
-    p.add_argument("--eval_steps", type=int, default=cfg.training.eval_steps_mlx)
-    p.add_argument("--learning_rate", type=float, default=cfg.training.learning_rate)
     p.add_argument("--q_bits", type=int, default=cfg.training.q_bits, choices=[4, 8],
                    help="Student load quantization (4-bit or 8-bit via Unsloth)")
-    p.add_argument("--offline", action="store_true", help="Air-gapped: local cache only")
+    add_offline_arg(p)
     p.add_argument("--topk_logits", type=int, default=cfg.training.topk_logits,
                    help="Top-K teacher logits for distillation (default: 50). ~300 MB vs 311 GB full vocab.")
     p.add_argument("--grad_acc", type=int, default=cfg.training.grad_accumulation,

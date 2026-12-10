@@ -6,7 +6,8 @@ from __future__ import annotations
 import argparse
 import logging
 
-from distill.compute.backend_choices import TRAIN_BACKENDS
+from distill.compute.backend_choices import COREML_QUANT_CHOICES, TRAIN_BACKENDS
+from distill.infra.cli_common import add_offline_arg
 from distill.infra.config import cfg
 from distill.infra.artifacts import EXPERIMENT_LOG_FILE, OUT_TORCH_DIR
 from distill.infra.logging_setup import LOG_DATE_FORMAT, setup_logging
@@ -36,8 +37,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     ap.add_argument("--output_dir", type=str, default=f"./{OUT_TORCH_DIR}")
     ap.add_argument("--open", action="store_true",
                     help="Use Qwen2 open models (no HF login)")
-    ap.add_argument("--offline", action="store_true",
-                    help="Air-gapped: local cache only")
+    add_offline_arg(ap)
     ap.add_argument("--watchdog", action="store_true",
                     help="Enable pause.flag / plateau detection")
     ap.add_argument("--resume", action="store_true",
@@ -63,7 +63,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     ap.add_argument("--q_bits", type=int, default=cfg.training.q_bits, choices=[4, 8],
                     help="MLX quantization bits (4 or 8)")
     ap.add_argument("--coreml_quantize", type=str, default=None,
-                    choices=["int4", "int8", "float16"],
+                    choices=COREML_QUANT_CHOICES,
                     help="CoreML post-training quantization type")
     ap.add_argument("--dataset", type=str, default=cfg.models.default_dataset,
                     help="HF dataset ID or local path (default: tatsu-lab/alpaca). "

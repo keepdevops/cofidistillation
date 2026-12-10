@@ -37,6 +37,7 @@ import sys
 from pathlib import Path
 
 from distill.compute.backend_choices import TRAIN_BACKENDS
+from distill.infra.cli_common import add_offline_arg
 from distill.infra.config import cfg
 from distill.infra.paths import project_dir
 from distill.infra.logging_setup import LOG_DATE_FORMAT, setup_logging
@@ -212,7 +213,7 @@ def main() -> None:
     ap.add_argument("--lora_r", type=int, default=32)
     ap.add_argument("--export", type=str, default="gguf")
     ap.add_argument("--open", action="store_true")
-    ap.add_argument("--offline", action="store_true")
+    add_offline_arg(ap)
 
     args = ap.parse_args()
 

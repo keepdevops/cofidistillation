@@ -11,14 +11,19 @@ from pathlib import Path
 from distill.infra.paths import HF_DATASETS_CACHE_VAR, HF_HOME_VAR
 
 
-def add_cache_and_offline(p: argparse.ArgumentParser) -> None:
-    """--cache_dir and --offline (shared by eval, filtering, and several distill scripts)."""
-    p.add_argument("--cache_dir", type=str, default=None)
+def add_offline_arg(p: argparse.ArgumentParser) -> None:
+    """--offline: stay off the network (the CLI applies it with ``apply_offline_env``)."""
     p.add_argument(
         "--offline",
         action="store_true",
         help="Do not use the network (sets HF hub/datasets offline env)",
     )
+
+
+def add_cache_and_offline(p: argparse.ArgumentParser) -> None:
+    """--cache_dir and --offline (shared by eval, filtering, and several distill scripts)."""
+    p.add_argument("--cache_dir", type=str, default=None)
+    add_offline_arg(p)
 
 
 # Everything that must be set for the HF libraries to stay off the network.

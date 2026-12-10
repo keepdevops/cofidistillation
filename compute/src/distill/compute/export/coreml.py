@@ -21,6 +21,8 @@ import argparse
 import logging
 import sys
 from pathlib import Path
+from distill.compute.backend_choices import COREML_QUANT_CHOICES
+from distill.infra.cli_common import add_offline_arg
 from distill.infra.logging_setup import LOG_DATE_FORMAT, setup_logging
 
 LOG = logging.getLogger(__name__)
@@ -55,14 +57,14 @@ def parse_args():
     p.add_argument("--output_dir", type=str, default=None,
                    help="Output directory (default: same as model_dir parent)")
     p.add_argument("--quantize", type=str, default=None,
-                   choices=["int4", "int8", "float16"],
+                   choices=COREML_QUANT_CHOICES,
                    help="Post-training quantization type")
     p.add_argument("--seq_len", type=int, default=128,
                    help="Sequence length for tracing (shorter = faster, longer = more flexible)")
     p.add_argument("--compute_units", type=str, default="CPU_AND_NE",
                    choices=["ALL", "CPU_ONLY", "CPU_AND_GPU", "CPU_AND_NE"],
                    help="CoreML compute units (default: CPU_AND_NE — ANE is faster than GPU for transformer inference on M3)")
-    p.add_argument("--offline", action="store_true", help="Air-gapped: local cache only")
+    add_offline_arg(p)
     return p.parse_args()
 
 

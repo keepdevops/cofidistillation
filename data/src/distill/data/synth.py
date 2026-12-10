@@ -25,7 +25,7 @@ import logging
 import sys
 from pathlib import Path
 
-from ..infra.cli_common import apply_offline_env, datasets_cache_dir, model_cache_dir
+from ..infra.cli_common import add_cache_and_offline, apply_offline_env, datasets_cache_dir, model_cache_dir
 from ..infra.config import cfg
 
 apply_offline_env("--offline" in sys.argv)  # before torch/transformers are imported
@@ -96,8 +96,7 @@ def parse_args():
                    help="Sampling temperature for instruction and response generation")
     p.add_argument("--max_seed_samples", type=int, default=5000,
                    help="Max seed examples to load from base dataset")
-    p.add_argument("--cache_dir", type=str, default=None)
-    p.add_argument("--offline", action="store_true")
+    add_cache_and_offline(p)
     return p.parse_args()
 
 

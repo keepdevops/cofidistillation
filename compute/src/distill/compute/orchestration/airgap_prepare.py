@@ -10,7 +10,7 @@ from pathlib import Path
 
 from distill.infra.paths import hub_dir_name, set_hf_cache_env
 from .airgap_catalog import (  # noqa: F401 — re-exported through airgap.py
-    BENCH_MODELS, DATASETS, LLAMA_MODELS, MLX_CONVERT_MAP, OPEN_MODELS,
+    BENCH_MODELS, DATASETS, LLAMA_MODELS, MLX_CONVERT_MAP, OPEN_MODELS, is_causal_lm,
 )
 
 log = logging.getLogger(__name__)
@@ -95,7 +95,7 @@ def cmd_prepare(args) -> None:
         log.info("  %s", name)
         try:
             AutoTokenizer.from_pretrained(name, cache_dir=str(hf_cache))
-            if any(k in name for k in ("Qwen", "Llama", "llama", "GPT", "gpt")):
+            if is_causal_lm(name):
                 AutoModelForCausalLM.from_pretrained(name, cache_dir=str(hf_cache))
             else:
                 AutoModelForSequenceClassification.from_pretrained(name, cache_dir=str(hf_cache))
@@ -111,7 +111,7 @@ def cmd_prepare(args) -> None:
     log.info("=" * 60)
     log.info("STEP 1b/2  Converting models to MLX format -> %s", mlx_models)
     log.info("=" * 60)
-    causal_models = [m for m in models if any(k in m for k in ("Qwen", "Llama", "llama", "GPT", "gpt"))]
+    causal_models = [m for m in models if is_causal_lm(m)]
     for name in causal_models:
         short = MLX_CONVERT_MAP.get(name)
         if short is None:

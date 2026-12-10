@@ -9,3 +9,6 @@ EVAL_BACKENDS = ["auto", "pytorch", "mlx", "gguf"]
 
 # Backends the model loader / eval dashboard can force when auto-detection is not wanted.
 SERVE_BACKENDS = ["pytorch", "mlx", "gguf", "vllm"]
+
+# Post-training quantisation types the CoreML export accepts.
+COREML_QUANT_CHOICES = ["int4", "int8", "float16"]

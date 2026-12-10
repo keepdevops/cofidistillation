@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 from distill.compute.backends.cpp_utils import get_binary
+from distill.compute.backend_choices import COREML_QUANT_CHOICES
 from distill.infra.config import cfg
 from distill.infra.paths import hf_home, hub_dir_name
 from .subprocess_runner import run_cmd, find_llama_cpp
@@ -133,6 +134,10 @@ def _find_binary(name: str) -> str | None:
         return None
 
 
+def _log_serve_hint(server_bin: str, port: int, gguf_file: Path) -> None:
+    LOG.info("Serve with: %s --port %d -m %s", server_bin, port, gguf_file)
+
+
 def export_gguf(output_dir: Path, project_root: Path, outtype: str) -> None:
     """Export trained model to GGUF using llama.cpp.
 
@@ -180,12 +185,12 @@ def export_gguf(output_dir: Path, project_root: Path, outtype: str) -> None:
             LOG.info("Running llama-quantize → Q4_K_M: %s", q4_file)
             run_cmd([quantize_bin, str(out_file), str(q4_file), "Q4_K_M"], project_root)
             LOG.info("Q4_K_M saved: %s (deploy this one)", q4_file)
-            LOG.info("Serve with: %s --port %d -m %s", llama_server_bin, server_port, q4_file)
+            _log_serve_hint(llama_server_bin, server_port, q4_file)
         else:
             LOG.warning("llama-quantize not found under %s — skipping Q4_K_M quantization.", llama_cpp)
-            LOG.info("Serve with: %s --port %d -m %s", llama_server_bin, server_port, out_file)
+            _log_serve_hint(llama_server_bin, server_port, out_file)
     else:
-        LOG.info("Serve with: %s --port %d -m %s", llama_server_bin, server_port, out_file)
+        _log_serve_hint(llama_server_bin, server_port, out_file)
 
 
 def export_coreml(output_dir: Path, project_root: Path, quantize: str | None) -> None:
@@ -195,7 +200,7 @@ def export_coreml(output_dir: Path, project_root: Path, quantize: str | None) ->
         "--model_dir", str(output_dir),
         "--output_dir", str(output_dir),   # compute units: the coreml CLI default
     ]
-    if quantize and quantize in ("int4", "int8", "float16"):
+    if quantize in COREML_QUANT_CHOICES:
         cmd += ["--quantize", quantize]
     run_cmd(cmd, project_root)
 
