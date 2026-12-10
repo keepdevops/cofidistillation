@@ -3,9 +3,10 @@ from __future__ import annotations
 
 import time
 from typing import Any
+from distill.ui.chart_style import dark_layout
 from distill.ui.tokens import (
     COLOR_BLUE_500, COLOR_CYAN_500, COLOR_ERROR, COLOR_PANEL, COLOR_PRIMARY, COLOR_SUCCESS,
-    COLOR_SURFACE, COLOR_TEXT, COLOR_TEXT_DIM, COLOR_VIOLET_400, COLOR_VIOLET_500, COLOR_WARNING,
+    COLOR_TEXT_DIM, COLOR_VIOLET_400, COLOR_VIOLET_500, COLOR_WARNING,
 )
 
 
@@ -88,14 +89,11 @@ def build_gantt_figure() -> Any:
         ))
 
     fig.update_layout(
+        **dark_layout(),
         barmode="overlay",
         title="Pipeline Progress",
         xaxis_title="Elapsed (s)",
         yaxis=dict(autorange="reversed", tickfont=dict(size=11)),
-        template="plotly_dark",
-        paper_bgcolor=COLOR_SURFACE,
-        plot_bgcolor=COLOR_SURFACE,
-        font=dict(color=COLOR_TEXT),
         margin=dict(l=140, r=20, t=45, b=40),
         height=240,
     )

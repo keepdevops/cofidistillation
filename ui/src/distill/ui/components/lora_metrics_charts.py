@@ -12,8 +12,9 @@ import logging
 from collections import deque
 from threading import Lock
 from typing import Any
+from distill.ui.chart_style import dark_layout
 from distill.ui.tokens import (
-    COLOR_ERROR, COLOR_SUCCESS, COLOR_SURFACE, COLOR_TEXT, COLOR_TEXT_DIM, COLOR_VIOLET_400, rgba,
+    COLOR_ERROR, COLOR_SUCCESS, COLOR_TEXT_DIM, COLOR_VIOLET_400, rgba,
 )
 
 logger = logging.getLogger(__name__)
@@ -29,14 +30,7 @@ _history: dict[str, deque] = {
     "dead_layers": deque(maxlen=_MAX_HISTORY),
 }
 
-_DARK = dict(
-    template="plotly_dark",
-    paper_bgcolor=COLOR_SURFACE,
-    plot_bgcolor=COLOR_SURFACE,
-    font=dict(color=COLOR_TEXT, size=11),
-    margin=dict(l=50, r=20, t=40, b=35),
-    height=200,
-)
+_DARK = dark_layout(font_size=11, margin=dict(l=50, r=20, t=40, b=35), height=200)
 
 
 def push_lora_metrics(metrics: dict[str, Any]) -> None:

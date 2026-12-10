@@ -8,18 +8,16 @@ from __future__ import annotations
 
 import logging
 from typing import Any
+from distill.ui.chart_style import dark_layout
 from distill.ui.tokens import (
-    COLOR_ERROR, COLOR_INDIGO_300, COLOR_PRIMARY, COLOR_SUCCESS, COLOR_SURFACE, COLOR_SURFACE_ALT,
-    COLOR_TEXT, COLOR_TEXT_DIM, COLOR_TEXT_MUTED, COLOR_WARNING,
+    COLOR_ERROR, COLOR_INDIGO_300, COLOR_PRIMARY, COLOR_SUCCESS, COLOR_SURFACE_ALT,
+    COLOR_TEXT_DIM, COLOR_TEXT_MUTED, COLOR_WARNING,
 )
 
 logger = logging.getLogger(__name__)
 
-_DARK_LAYOUT = dict(
-    template="plotly_dark",
-    paper_bgcolor=COLOR_SURFACE,
-    plot_bgcolor=COLOR_SURFACE,
-    font=dict(color=COLOR_TEXT, size=11),
+_DARK_LAYOUT = dark_layout(
+    font_size=11,
     margin=dict(l=50, r=20, t=45, b=40),
     legend=dict(orientation="h", yanchor="bottom", y=1.02, x=0),
 )

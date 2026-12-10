@@ -14,8 +14,9 @@ from typing import Any
 import gradio as gr
 
 from distill.infra.log_once import warn_once
+from distill.ui.chart_style import dark_layout
 from distill.ui.tokens import (
-    COLOR_ERROR, COLOR_PRIMARY, COLOR_SUCCESS, COLOR_SURFACE, COLOR_TEXT, COLOR_WARNING,
+    COLOR_ERROR, COLOR_PRIMARY, COLOR_SUCCESS, COLOR_WARNING,
 )
 
 logger = logging.getLogger(__name__)
@@ -62,12 +63,7 @@ def _build_temp_figure() -> Any:
 
     if not ts:
         fig = go.Figure()
-        fig.update_layout(
-            title="Waiting for thermal data...",
-            template="plotly_dark",
-            paper_bgcolor=COLOR_SURFACE,
-            plot_bgcolor=COLOR_SURFACE,
-        )
+        fig.update_layout(**dark_layout(title="Waiting for thermal data..."))
         return fig
 
     t0 = ts[0]
@@ -84,13 +80,10 @@ def _build_temp_figure() -> Any:
                   annotation_text="Warm 72°C", annotation_position="top right")
 
     fig.update_layout(
+        **dark_layout(),
         title="Thermal History",
         xaxis_title="Elapsed (s)",
         yaxis_title="°C",
-        template="plotly_dark",
-        paper_bgcolor=COLOR_SURFACE,
-        plot_bgcolor=COLOR_SURFACE,
-        font=dict(color=COLOR_TEXT),
         legend=dict(orientation="h", yanchor="bottom", y=1.02),
         margin=dict(l=50, r=20, t=50, b=40),
         height=220,
@@ -116,13 +109,10 @@ def _build_power_figure() -> Any:
     fig.add_trace(go.Scatter(x=xs, y=power, fill="tozeroy", name="Power (W)",
                              line=dict(color=COLOR_PRIMARY, width=2)))
     fig.update_layout(
+        **dark_layout(),
         title="Power Draw",
         xaxis_title="Elapsed (s)",
         yaxis_title="Watts",
-        template="plotly_dark",
-        paper_bgcolor=COLOR_SURFACE,
-        plot_bgcolor=COLOR_SURFACE,
-        font=dict(color=COLOR_TEXT),
         margin=dict(l=50, r=20, t=50, b=40),
         height=160,
     )
