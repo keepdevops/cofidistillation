@@ -12,7 +12,7 @@ from typing import Any, Optional, Tuple
 from transformers import GenerationConfig
 
 from .model_format import ModelFormat
-from distill.infra.artifacts import ADAPTER_CONFIG_FILE, HF_CONFIG_FILE
+from distill.infra.artifacts import ADAPTER_CONFIG_FILE, HF_CONFIG_FILE, MLX_WEIGHTS_GLOB
 
 LOG = logging.getLogger(__name__)
 
@@ -93,7 +93,7 @@ def load_mlx(model_path: str) -> Tuple[bool, str, Any, Any]:
             model, tokenizer = mlx_lm.load(str(path))
             return True, f"Loaded MLX model: {path.name}", model, tokenizer
 
-        npz_files = list(path.glob("*.npz"))
+        npz_files = list(path.glob(MLX_WEIGHTS_GLOB))
         if npz_files:
             msg = (
                 "Raw .npz weights found but no config.json. "

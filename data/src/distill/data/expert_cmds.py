@@ -5,6 +5,7 @@ import json
 import logging
 from pathlib import Path
 from distill.infra.artifacts import HF_DATASET_DIR, REMAPPED_FILE
+from .pipeline import pick_train_split
 
 LOG = logging.getLogger(__name__)
 
@@ -77,14 +78,7 @@ def _load_any_dataset(dataset_arg: str, project_dir: Path | None = None):
         LOG.info("Loading HF Hub dataset: %s", dataset_arg)
         ds = hf_load(dataset_arg, trust_remote_code=True)
 
-    if hasattr(ds, "keys"):
-        splits = list(ds.keys())
-        for preferred in ("train", "train_sft", "train_gen"):
-            if preferred in splits:
-                ds = ds[preferred]
-                break
-        else:
-            ds = ds[splits[0]]
+    ds = pick_train_split(ds)
     return ds
 
 

@@ -12,6 +12,7 @@ PAUSE_FLAG_FILE = "pause.flag"                    # present while a run should p
 CHECKPOINT_FILE = "checkpoint.json"               # last finished epoch, for --resume
 DISTILL_CONFIG_FILE = "distill_config.json"       # settings the run was started with
 MLX_WEIGHTS_FILE = "mlx_student_weights.npz"      # MLX student weights
+MLX_WEIGHTS_GLOB = "*.npz"                        # any MLX weights file (also quantised ones)
 QUALITY_METRICS_FILE = "quality_metrics.json"     # eval.quality output
 PERPLEXITY_RESULTS_FILE = "perplexity_results.json"
 BENCHMARK_RESULTS_FILE = "benchmark_results.json"

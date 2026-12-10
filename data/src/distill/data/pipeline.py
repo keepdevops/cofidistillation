@@ -81,6 +81,21 @@ def split_train_val(dataset, val_size: float | None = None):
     )
 
 
+# Split names to take, in order, from a dataset that has several.
+SPLIT_PREFERENCE = ("train", "train_sft", "train_gen")
+
+
+def pick_train_split(ds):
+    """The training split of a ``DatasetDict`` (first of SPLIT_PREFERENCE present, else the first split); a plain dataset is returned as is."""
+    if not hasattr(ds, "keys"):
+        return ds
+    splits = list(ds.keys())
+    for preferred in SPLIT_PREFERENCE:
+        if preferred in splits:
+            return ds[preferred]
+    return ds[splits[0]]
+
+
 def load_dataset_split(dataset_path, max_samples=None, cache_dir=None, offline=False):
     """Load HF dataset train split. Handles local disk, HF hub, and offline/air-gap mode.
 
@@ -166,14 +181,7 @@ def load_dataset_split(dataset_path, max_samples=None, cache_dir=None, offline=F
         from datasets import load_dataset
         ds = load_dataset(dataset_path, cache_dir=cache_dir)
 
-    if hasattr(ds, "keys"):
-        splits = list(ds.keys())
-        for preferred in ("train", "train_sft", "train_gen"):
-            if preferred in splits:
-                ds = ds[preferred]
-                break
-        else:
-            ds = ds[splits[0]]
+    ds = pick_train_split(ds)
 
     if max_samples and len(ds) > max_samples:
         ds = ds.select(range(max_samples))

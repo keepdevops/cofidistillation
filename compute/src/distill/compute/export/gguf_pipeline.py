@@ -17,7 +17,7 @@ import matplotlib.pyplot as plt
 
 from distill.infra.metrics_io import load_metrics
 from distill.compute.export.plot_helpers import no_data_text
-from distill.infra.artifacts import OUT_TORCH_DIR
+from distill.infra.artifacts import MLX_WEIGHTS_GLOB, OUT_TORCH_DIR
 from distill.infra.logging_setup import setup_logging
 
 setup_logging()
@@ -47,14 +47,14 @@ def find_model_artifacts(output_dir):
             size_gb = 0.0
         results.append((p.name, size_gb, str(p), "coreml"))
 
-    for p in sorted(root.glob("*.npz")):
+    for p in sorted(root.glob(MLX_WEIGHTS_GLOB)):
         size_gb = p.stat().st_size / (1024 ** 3)
         results.append((p.name, size_gb, str(p), "mlx"))
 
     for subdir in (sorted(root.iterdir()) if root.exists() else []):
         if not subdir.is_dir():
             continue
-        npz_files = list(subdir.glob("*.npz"))
+        npz_files = list(subdir.glob(MLX_WEIGHTS_GLOB))
         if npz_files:
             size_gb = sum(f.stat().st_size for f in npz_files) / (1024 ** 3)
             label = f"{subdir.name}/ (MLX quant)"

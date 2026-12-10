@@ -6,7 +6,7 @@ Model format detection for universal loader.
 import json
 import logging
 from pathlib import Path
-from distill.infra.artifacts import HF_CONFIG_FILE, MLX_WEIGHTS_FILE
+from distill.infra.artifacts import HF_CONFIG_FILE, MLX_WEIGHTS_FILE, MLX_WEIGHTS_GLOB
 
 LOG = logging.getLogger(__name__)
 
@@ -51,7 +51,7 @@ def detect_model_format(model_path: str) -> ModelFormat:
     if list(path.glob("*.gguf")):
         return ModelFormat.GGUF
 
-    if (path / MLX_WEIGHTS_FILE).exists() or list(path.glob("*.npz")):
+    if (path / MLX_WEIGHTS_FILE).exists() or list(path.glob(MLX_WEIGHTS_GLOB)):
         if (path / HF_CONFIG_FILE).exists():
             return ModelFormat.MLX
         return ModelFormat.MLX

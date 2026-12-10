@@ -181,6 +181,10 @@ class ComponentRegistry:
 
 
 
+# Platforms a backend / export format runs on when it is not tied to one (order is the order the UI lists them).
+ANY_TRAIN_DEVICE = ["mps", "cuda", "cpu"]
+ANY_EXPORT_DEVICE = ["cpu", "mps", "cuda"]
+
 registry = ComponentRegistry()
 
 
@@ -208,10 +212,10 @@ def _register_defaults() -> None:
 
     _backends = [
         ("mlx",     "MLX (Apple Silicon)",     ["mps"],         [],            True,  True,  "Native Apple Silicon. Fastest on M-series."),
-        ("sft",     "SFT (HF Trainer)",        ["mps","cuda","cpu"], [],       True,  False, "Standard supervised fine-tuning via HF Trainer."),
-        ("minillm", "MiniLLM Distillation",    ["mps","cuda","cpu"], [],       True,  False, "Reverse-KL distillation from teacher logits."),
+        ("sft",     "SFT (HF Trainer)",        ANY_TRAIN_DEVICE, [],       True,  False, "Standard supervised fine-tuning via HF Trainer."),
+        ("minillm", "MiniLLM Distillation",    ANY_TRAIN_DEVICE, [],       True,  False, "Reverse-KL distillation from teacher logits."),
         ("unsloth", "Unsloth (Fast QLoRA)",    ["cuda"],        ["unsloth"],   True,  True,  "2-5× faster LoRA/QLoRA on NVIDIA GPUs."),
-        ("forward", "Forward KD",              ["mps","cuda","cpu"], [],       True,  False, "Forward KL divergence distillation."),
+        ("forward", "Forward KD",              ANY_TRAIN_DEVICE, [],       True,  False, "Forward KL divergence distillation."),
     ]
     for key, label, platforms, reqs, lora, qlora, desc in _backends:
         registry.register_backend(key, label=label, platforms=platforms,
@@ -219,15 +223,15 @@ def _register_defaults() -> None:
                                    qlora_support=qlora, description=desc)
 
     _formats = [
-        ("gguf",        "GGUF (llama.cpp)",     ["cpu","mps","cuda"], [],              True,  "Universal GGUF for llama.cpp inference."),
+        ("gguf",        "GGUF (llama.cpp)",     ANY_EXPORT_DEVICE, [],              True,  "Universal GGUF for llama.cpp inference."),
         ("mlx",         "MLX Weights",          ["mps"],              [],              False, "Native MLX format for Apple Silicon."),
         ("coreml",      "CoreML",               ["mps"],              [],              True,  "On-device macOS/iOS inference."),
-        ("safetensors", "Safetensors + HF Hub", ["cpu","mps","cuda"], ["huggingface-hub"], True, "Standard HF format, push to Hub."),
+        ("safetensors", "Safetensors + HF Hub", ANY_EXPORT_DEVICE, ["huggingface-hub"], True, "Standard HF format, push to Hub."),
         ("awq",         "AWQ (4-bit GPU)",      ["cuda"],             ["autoawq"],     True,  "Activation-aware weight quantization."),
         ("gptq",        "GPTQ (4-bit GPU)",     ["cuda"],             ["auto-gptq"],   True,  "Classic 4-bit GPU quantization."),
         ("exl2",        "EXL2 (high-perf GPU)", ["cuda"],             ["exllamav2"],   True,  "Mixed-precision, best single-GPU quality."),
         ("vllm_config", "vLLM Config",          ["cuda"],             [],              False, "vLLM server config + launch script."),
-        ("onnx",        "ONNX",                 ["cpu","mps","cuda"], ["optimum"],     True,  "Cross-platform / edge deployment."),
+        ("onnx",        "ONNX",                 ANY_EXPORT_DEVICE, ["optimum"],     True,  "Cross-platform / edge deployment."),
     ]
     for key, label, platforms, reqs, merge, desc in _formats:
         registry.register_export_format(key, label=label, platforms=platforms,

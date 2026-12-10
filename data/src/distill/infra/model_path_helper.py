@@ -6,7 +6,7 @@ Helper for resolving model paths with MODEL_PATH environment variable support.
 import os
 from pathlib import Path
 from typing import Optional
-from distill.infra.artifacts import HF_CONFIG_FILE, METRICS_FILE
+from distill.infra.artifacts import HF_CONFIG_FILE, METRICS_FILE, MLX_WEIGHTS_GLOB
 from distill.infra.paths import HF_HOME_VAR
 
 
@@ -69,7 +69,7 @@ def list_available_models() -> list[tuple[str, str]]:
             if item.is_dir():
                 if (item / HF_CONFIG_FILE).exists() or \
                    list(item.glob("*.gguf")) or \
-                   list(item.glob("*.npz")) or \
+                   list(item.glob(MLX_WEIGHTS_GLOB)) or \
                    (item / METRICS_FILE).exists():
                     abs_path = str(item.resolve())
                     if abs_path not in seen_paths:
