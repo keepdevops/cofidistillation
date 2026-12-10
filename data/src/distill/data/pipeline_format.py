@@ -50,11 +50,15 @@ def _turns(example, schema):
             yield msg.get("role", ""), msg.get("content", "").strip()
 
 
+# Schemas whose examples are a list of role/content turns.
+TURN_SCHEMAS = ("sharegpt", "messages")
+
+
 def _extract_pair(example):
     """Return (prompt, response) strings for any supported schema."""
     schema = _detect_schema(example)
 
-    if schema in ("sharegpt", "messages"):
+    if schema in TURN_SCHEMAS:
         prompt = response = ""
         for role, text in _turns(example, schema):
             if role == "user" and not prompt:
@@ -109,7 +113,7 @@ def format_multiturn_full(example, max_turns=4):
     """
     schema = _detect_schema(example)
 
-    if schema in ("sharegpt", "messages"):
+    if schema in TURN_SCHEMAS:
         parts = []
         pair_count = 0
         for role, text in _turns(example, schema):

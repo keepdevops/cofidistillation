@@ -10,6 +10,7 @@ import logging
 import json
 from pathlib import Path
 from distill.infra.artifacts import ADAPTER_CONFIG_FILE, PAUSE_FLAG_FILE
+from distill.infra.metrics_io import append_jsonl
 
 logger = logging.getLogger(__name__)
 
@@ -63,8 +64,7 @@ def check_pause_flag(output_dir: Path) -> bool:
 def write_metric(metrics_path: Path, step: int, epoch: float, **kwargs) -> None:
     """Append a metrics row to metrics.jsonl (MetricsCallback format)."""
     row = {"step": step, "epoch": epoch, **kwargs}
-    with open(metrics_path, "a") as f:
-        f.write(json.dumps(row) + "\n")
+    append_jsonl(metrics_path, row)
 
 
 def load_student_model(checkpoint_dir: Path, student_id: str, cache_dir, offline: bool,

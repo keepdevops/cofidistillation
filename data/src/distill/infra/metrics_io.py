@@ -14,6 +14,15 @@ from distill.infra.artifacts import METRICS_FILE, TRAINER_STATE_FILE
 logger = logging.getLogger(__name__)
 
 
+def append_jsonl(path: str | Path, row: Any, *, make_parents: bool = False) -> None:
+    """Append ``row`` as one JSON line. ``make_parents`` creates the file's folder first; OSError propagates."""
+    path = Path(path)
+    if make_parents:
+        path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "a") as f:
+        f.write(json.dumps(row) + "\n")
+
+
 def iter_jsonl(path: str | Path, *, label: str = "iter_jsonl", limit: int | None = None,
                errors: str | None = None) -> Iterator[Any]:
     """Yield each JSON value in a JSONL file. Blank lines are skipped; bad lines are logged and skipped.

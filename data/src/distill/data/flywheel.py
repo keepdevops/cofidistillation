@@ -6,14 +6,13 @@ as preference pairs for the next DPO/ORPO alignment round.
 """
 from __future__ import annotations
 
-import json
 import logging
 import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
-from distill.infra.metrics_io import iter_jsonl
+from distill.infra.metrics_io import append_jsonl, iter_jsonl
 
 logger = logging.getLogger(__name__)
 
@@ -51,9 +50,7 @@ class FlywheelLog:
         self.path = Path(path)
 
     def append(self, entry: FlywheelEntry) -> None:
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        with open(self.path, "a") as f:
-            f.write(json.dumps(entry.to_dict()) + "\n")
+        append_jsonl(self.path, entry.to_dict(), make_parents=True)
         logger.debug("Flywheel: logged %s example (prompt=%s...)",
                      entry.source, entry.prompt[:40])
 

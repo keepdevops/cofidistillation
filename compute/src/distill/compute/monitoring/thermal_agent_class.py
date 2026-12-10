@@ -13,6 +13,7 @@ from distill.infra.log_once import warn_once
 
 from .mactop import MactopError, read_soc_metrics
 from distill.infra.artifacts import PAUSE_FLAG_FILE
+from distill.infra.metrics_io import append_jsonl
 
 logger = logging.getLogger(__name__)
 
@@ -60,8 +61,7 @@ class ThermalAgent:
             return
         try:
             event = {"timestamp": time.time(), "event": event_type, **data}
-            with open(self.log_file, "a") as f:
-                f.write(json.dumps(event) + "\n")
+            append_jsonl(self.log_file, event)
         except OSError as e:
             logger.warning("Failed to write thermal log: %s", e)
 

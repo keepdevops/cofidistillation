@@ -1,7 +1,6 @@
 """Perplexity eval utilities: step detection, loss computation, model loading."""
 from __future__ import annotations
 
-import json
 import logging
 import math
 from pathlib import Path
@@ -9,7 +8,7 @@ from typing import Optional
 
 import torch
 
-from distill.infra.metrics_io import iter_jsonl
+from distill.infra.metrics_io import append_jsonl, iter_jsonl
 from distill.infra.train_utils import clear_device_cache, get_device, load_student_model
 
 from ..backends.cpp_inference import compute_gguf_perplexity
@@ -83,8 +82,7 @@ def append_row_if_new(jsonl_path, row: dict) -> bool:
         except OSError as e:
             logger.error("Could not read %s to check for duplicates: %s", path, e)
             raise
-    with open(path, "a") as f:
-        f.write(json.dumps(row) + "\n")
+    append_jsonl(path, row)
     return True
 
 

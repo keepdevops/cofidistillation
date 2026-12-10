@@ -9,6 +9,7 @@ from pathlib import Path
 
 from transformers import TrainerCallback
 from distill.infra.artifacts import METRICS_FILE, PAUSE_FLAG_FILE
+from distill.infra.metrics_io import append_jsonl
 
 log = logging.getLogger(__name__)
 
@@ -55,5 +56,4 @@ class MetricsCallback(TrainerCallback):
         if not logs:
             return
         row = {"step": state.global_step, "epoch": state.epoch, **logs}
-        with open(self.path, "a") as f:
-            f.write(json.dumps(row) + "\n")
+        append_jsonl(self.path, row)

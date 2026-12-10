@@ -39,11 +39,9 @@ _DEFAULT_FILTER_CFG = {
 
 _DEFAULT_DOMAINS_FILE = str(project_dir() / "configs" / "domain_prompts.json")
 
-MIN_INSTRUCTION_WORDS = cfg.filter.min_instruction_words
-MAX_INSTRUCTION_WORDS = cfg.filter.max_instruction_words
-MIN_RESPONSE_WORDS    = cfg.filter.min_response_words
-MAX_RESPONSE_WORDS    = cfg.filter.max_response_words
-MIN_DISTINCT2         = cfg.filter.min_distinct2
+from .filter_rules import (  # noqa: E402,F401  (re-exported: filter bounds are defined once, in filter_rules)
+    MAX_INSTRUCTION_WORDS, MAX_RESPONSE_WORDS, MIN_DISTINCT2, MIN_INSTRUCTION_WORDS, MIN_RESPONSE_WORDS,
+)
 
 
 def load_domain_registry(domains_file: Path) -> tuple[dict, dict]:

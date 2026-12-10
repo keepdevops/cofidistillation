@@ -14,10 +14,9 @@ from __future__ import annotations
 
 import logging
 import argparse
-import json
 from pathlib import Path
 
-from distill.infra.metrics_io import iter_jsonl
+from distill.infra.metrics_io import append_jsonl, iter_jsonl
 from .experiment_collect import make_run_id, build_entry, collect_metrics  # noqa: F401
 from distill.infra.artifacts import EXPERIMENT_LOG_FILE
 
@@ -40,9 +39,7 @@ class ExperimentLog:
 
     def append(self, entry: dict) -> None:
         """Append one run record to the log."""
-        self.log_path.parent.mkdir(parents=True, exist_ok=True)
-        with open(self.log_path, "a") as f:
-            f.write(json.dumps(entry) + "\n")
+        append_jsonl(self.log_path, entry, make_parents=True)
 
     def load_all(self) -> list[dict]:
         """Return all records, oldest first."""
