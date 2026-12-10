@@ -8,6 +8,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from distill.infra.paths import hub_dir_name
+
 log = logging.getLogger(__name__)
 
 OPEN_MODELS = [
@@ -138,7 +140,7 @@ def cmd_prepare(args) -> None:
         short = MLX_CONVERT_MAP.get(name)
         if short is None:
             continue
-        hf_model_dir = hf_cache / ("models--" + name.replace("/", "--"))
+        hf_model_dir = hf_cache / hub_dir_name(name)
         snapshots = sorted((hf_model_dir / "snapshots").iterdir()) if (hf_model_dir / "snapshots").exists() else []
         if not snapshots:
             log.warning("  No HF snapshot found for %s — skipping MLX conversion", name)

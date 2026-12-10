@@ -48,3 +48,13 @@ def scripts_dir() -> Path:
 def hf_home() -> Path:
     """The Hugging Face cache root: $HF_HOME, else ~/.cache/huggingface."""
     return Path(os.environ.get("HF_HOME") or Path.home() / ".cache" / "huggingface")
+
+
+def hub_dir_name(model_id: str) -> str:
+    """Folder name the HF hub cache uses for a model: ``org/name`` -> ``models--org--name``."""
+    return "models--" + model_id.replace("/", "--")
+
+
+def model_id_from_hub_dir(dir_name: str) -> str:
+    """Inverse of :func:`hub_dir_name`: ``models--org--name`` -> ``org/name``."""
+    return dir_name[len("models--"):].replace("--", "/", 1)

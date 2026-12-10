@@ -15,7 +15,7 @@ Usage:
 from __future__ import annotations
 
 from distill.infra.config import cfg as app_cfg  # `cfg` is a local name in places below
-from distill.infra.paths import project_dir
+from distill.infra.paths import hf_home, hub_dir_name, project_dir
 import json
 import logging
 import os
@@ -172,11 +172,11 @@ def _run_memory_check(args) -> None:
     def _estimate_gb(model_id: str, cache_dir) -> float:
         """Rough estimate: 2 bytes/param (bf16) × 4× for training overhead."""
         cfg_path = None
-        for search in [
-            Path(cache_dir or "") / "models--" / model_id.replace("/", "--"),
-            Path.home() / ".cache" / "huggingface" / "hub" /
-            ("models--" + model_id.replace("/", "--")),
-        ]:
+        name = hub_dir_name(model_id)
+        searches = [hf_home() / "hub" / name]
+        if cache_dir:  # --cache_dir is either the hub dir itself or an HF_HOME-style root
+            searches = [Path(cache_dir) / name, Path(cache_dir) / "hub" / name] + searches
+        for search in searches:
             for cfg in search.rglob("config.json"):
                 cfg_path = cfg
                 break

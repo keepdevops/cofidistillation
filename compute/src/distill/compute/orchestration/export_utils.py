@@ -3,11 +3,11 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 import sys
 from pathlib import Path
 
 from distill.infra.config import cfg
+from distill.infra.paths import hf_home, hub_dir_name
 from .subprocess_runner import run_cmd, find_llama_cpp
 
 LOG = logging.getLogger(__name__)
@@ -16,9 +16,7 @@ LOG = logging.getLogger(__name__)
 def _copy_hf_config_files(model_id: str, dest_dir: Path) -> None:
     """Copy config.json and tokenizer files from HF cache to dest_dir."""
     import shutil
-    hf_home = os.environ.get("HF_HOME", os.path.expanduser("~/.cache/huggingface"))
-    cache_name = "models--" + model_id.replace("/", "--")
-    snapshots_dir = Path(hf_home) / "hub" / cache_name / "snapshots"
+    snapshots_dir = hf_home() / "hub" / hub_dir_name(model_id) / "snapshots"
     config_src_dir = None
     if snapshots_dir.exists():
         for snap in sorted(snapshots_dir.iterdir()):

@@ -13,7 +13,7 @@ from typing import Any
 
 import gradio as gr
 from distill.infra.cli_common import OFFLINE_ENV
-from distill.infra.paths import hf_home
+from distill.infra.paths import hf_home, model_id_from_hub_dir
 from distill.ui.tokens import COLOR_SUCCESS, COLOR_TEXT_MUTED, rgba
 
 logger = logging.getLogger(__name__)
@@ -86,11 +86,7 @@ def cached_model_list() -> list[str]:
     cache_dir = hf_home() / "hub"
     if not cache_dir.exists():
         return []
-    models: list[str] = []
-    for p in cache_dir.glob("models--*"):
-        name = p.name.replace("models--", "").replace("--", "/")
-        models.append(name)
-    return sorted(models)
+    return sorted(model_id_from_hub_dir(p.name) for p in cache_dir.glob("models--*"))
 
 
 def connectivity_status() -> dict[str, Any]:

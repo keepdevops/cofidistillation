@@ -4,6 +4,8 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
+from distill.infra.paths import model_id_from_hub_dir
+
 logger = logging.getLogger(__name__)
 
 
@@ -27,7 +29,7 @@ def scan_hf_hub_cache(hub_root: Path) -> list[tuple[str, str]]:
         for entry in sorted(hub_root.iterdir()):
             if not entry.is_dir() or not entry.name.startswith("models--"):
                 continue
-            label = entry.name[len("models--"):].replace("--", "/", 1)
+            label = model_id_from_hub_dir(entry.name)
             snaps = entry / "snapshots"
             if not snaps.exists():
                 continue
