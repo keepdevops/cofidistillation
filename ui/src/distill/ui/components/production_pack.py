@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Any
 
 import gradio as gr
+from distill.ui.button_widgets import scan_button
 
 from .production_pack_templates import (
     _curl_example,
@@ -136,7 +137,7 @@ class ProductionPack:
                 placeholder="/opt/llama/models/my-distilled-model",
                 scale=3,
             )
-            scan_btn = gr.Button("🔍 Scan", variant="secondary", scale=0)
+            scan_btn = scan_button()
 
         system_prompt = gr.Textbox(
             label="System Prompt", lines=2,

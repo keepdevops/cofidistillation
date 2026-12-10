@@ -19,6 +19,7 @@ from ..runner import (
     save_custom_domain,
     stop_run,
 )
+from ..runner_launch import normalize_domain_id
 from .defaults import default_output_dir, is_default_output_dir, recipe_defaults
 from .wiring_data import wire_data_eval
 from .wiring_expert import wire_expert
@@ -57,7 +58,7 @@ def _save_and_launch(domain_id, label, desc, prompts_text,
                      teacher, n, batch, use_filter, target, outdir,
                      offline, backend="auto"):
     """Save custom domain config then launch Magpie synthesis for it."""
-    did = (domain_id or "").strip().lower().replace(" ", "_") or "custom"
+    did = normalize_domain_id(domain_id) or "custom"
     try:
         save_msg = save_custom_domain(domain_id, label, desc, prompts_text,
                                      min_words, max_words, min_d2, req_code, req_nums)

@@ -49,6 +49,13 @@ def clear_history() -> None:
             d.clear()
 
 
+def _waiting(fig) -> None:
+    """Placeholder text on a chart that has no history yet."""
+    fig.add_annotation(text="Waiting for LoRA metrics...",
+                       xref="paper", yref="paper", x=0.5, y=0.5,
+                       showarrow=False, font=dict(color=COLOR_TEXT_DIM, size=12))
+
+
 def adapter_norm_figure() -> Any:
     """Plotly figure: adapter norm over training steps."""
     import plotly.graph_objects as go
@@ -68,9 +75,7 @@ def adapter_norm_figure() -> Any:
                       annotation_text="dead threshold", annotation_position="top right",
                       annotation_font_size=9)
     else:
-        fig.add_annotation(text="Waiting for LoRA metrics...",
-                           xref="paper", yref="paper", x=0.5, y=0.5,
-                           showarrow=False, font=dict(color=COLOR_TEXT_DIM, size=12))
+        _waiting(fig)
 
     fig.update_layout(title="Adapter Norm", xaxis_title="Step",
                       yaxis_title="||W_A||·||W_B||", **_DARK)
@@ -95,9 +100,7 @@ def update_ratio_figure() -> Any:
                       line_width=0, annotation_text="healthy range",
                       annotation_font_size=9)
     else:
-        fig.add_annotation(text="Waiting for LoRA metrics...",
-                           xref="paper", yref="paper", x=0.5, y=0.5,
-                           showarrow=False, font=dict(color=COLOR_TEXT_DIM, size=12))
+        _waiting(fig)
 
     fig.update_layout(title="Update Ratio (||ΔW||/||W₀||)",
                       xaxis_title="Step", yaxis_title="Ratio",

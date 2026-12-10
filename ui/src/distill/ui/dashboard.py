@@ -32,12 +32,13 @@ from .dashboard_thermal import build_thermal_tab
 from .dashboard_quality import build_quality_tab, load_quality
 from .dashboard_experiments import build_experiments_tab
 from ..infra.config import cfg
+from .server_args import add_server_args
 
 
 def parse_args():
     p = argparse.ArgumentParser(description="Distillation dashboard")
     p.add_argument("--runs_dir", type=str, default=".", help="Parent dir of training outputs")
-    p.add_argument("--port", type=int, default=cfg.services.gradio_port)
+    add_server_args(p, host=False)
     return p.parse_args()
 
 

@@ -6,7 +6,7 @@ from dataclasses import dataclass
 import gradio as gr
 
 from distill.infra.paths import project_dir
-from .widgets import magpie_backend_radio, offline_checkbox, refresh_button, status_box
+from .widgets import magpie_backend_radio, min_response_words_slider, offline_checkbox, refresh_button, status_box
 from distill.infra.config import cfg
 
 PROJECT_DIR = project_dir()
@@ -185,8 +185,7 @@ def build_tab_domain(teachers):
             )
             gr.Markdown("**Quality filter settings**")
             with gr.Row():
-                custom_min_words  = gr.Slider(5, 100, value=cfg.filter.min_response_words, step=5,
-                                              label="Min response words")
+                custom_min_words  = min_response_words_slider()
                 custom_max_words  = gr.Slider(100, 2000, value=cfg.filter.max_response_words, step=50,
                                               label="Max response words")
                 custom_min_d2     = gr.Slider(0.10, 0.60, value=cfg.filter.min_distinct2, step=0.05,

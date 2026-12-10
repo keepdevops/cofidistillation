@@ -8,6 +8,7 @@ from __future__ import annotations
 import logging
 
 import gradio as gr
+from distill.ui.button_widgets import cancel_button, scan_button
 
 logger = logging.getLogger(__name__)
 
@@ -50,7 +51,7 @@ def build_tab() -> None:
             placeholder="outputs/distilled/sft_checkpoint",
             scale=3,
         )
-        scan_btn = gr.Button("🔍 Scan", variant="secondary", scale=0)
+        scan_btn = scan_button()
 
     checkpoint_md = gr.Markdown("*Click Scan to detect available checkpoints.*")
     scan_btn.click(fn=_scan_checkpoints, inputs=model_path, outputs=checkpoint_md)
@@ -103,7 +104,7 @@ def build_tab() -> None:
     gr.Markdown("### 5. Train")
     with gr.Row():
         start_btn  = gr.Button("▶ Start Alignment", variant="primary")
-        cancel_btn = gr.Button("⏹ Cancel", variant="stop", interactive=False)
+        cancel_btn = cancel_button()
 
     progress_md = gr.Markdown("")
     result_json = gr.JSON(label="Results", visible=False)

@@ -100,11 +100,16 @@ def build_post_train_cmds(stage, backend, use_open, student, output_dir) -> list
     return [cmd]
 
 
+def normalize_domain_id(domain_id) -> str:
+    """Lower-case, space-to-underscore form of a typed domain id ('' when empty)."""
+    return (domain_id or "").strip().lower().replace(" ", "_")
+
+
 def save_custom_domain(domain_id, label, description, system_prompts_text,
                        min_resp_words, max_resp_words, min_d2,
                        require_code, require_numbers) -> str:
     """Write a new domain entry to configs/domain_prompts.json."""
-    domain_id = (domain_id or "").strip().lower().replace(" ", "_")
+    domain_id = normalize_domain_id(domain_id)
     if not domain_id:
         return "Error: Domain ID is required."
 

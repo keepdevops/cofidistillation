@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 import gradio as gr
+from distill.ui.button_widgets import reload_button
 
 logger = logging.getLogger(__name__)
 
@@ -75,7 +76,7 @@ def build_tab() -> None:
     )
 
     with gr.Row():
-        refresh_btn = gr.Button("↻ Refresh", variant="secondary", scale=0)
+        refresh_btn = reload_button()
 
     rows = _load_comparison_rows()
     table = gr.Dataframe(

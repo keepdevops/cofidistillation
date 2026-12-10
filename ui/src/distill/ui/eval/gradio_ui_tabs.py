@@ -12,6 +12,7 @@ from pathlib import Path
 
 import gradio as gr
 
+from distill.ui.algorithm_reference import render_algorithm_reference
 from .gradio_ui_help_text import HELP_MD_PART1, HELP_MD_PART2
 from distill.compute.backend_choices import SERVE_BACKENDS
 from distill.infra.config import cfg
@@ -238,18 +239,4 @@ def build_help_tab(path: str) -> None:
     """
     gr.Markdown(HELP_MD_PART1)
     gr.Markdown(HELP_MD_PART2)
-    gr.Markdown("---\n### Algorithm Reference")
-    try:
-        from distill.ui.show_algorithms import ALGORITHMS, build_html as _build_html_help
-        _help_html = _build_html_help(ALGORITHMS)
-        _help_b64 = base64.b64encode(_help_html.encode("utf-8")).decode("ascii")
-        gr.HTML(
-            f'<div class="algo-frame">'
-            f'<iframe src="data:text/html;base64,{_help_b64}" '
-            f'style="width:100%;height:80vh;border:none;" '
-            f'sandbox="allow-scripts"></iframe>'
-            f'</div>'
-        )
-    except Exception as exc:
-        logger.error("Could not load algorithms in help tab: %s", exc, exc_info=True)
-        gr.Markdown(f"\u26a0\ufe0f Could not load algorithms: `{exc}`")
+    render_algorithm_reference('<div class="algo-frame">')

@@ -1,11 +1,10 @@
 """Help tab widget layout — delegates each accordion to a sub-module."""
 from __future__ import annotations
 
-import base64
-import logging
 
 import gradio as gr
 
+from distill.ui.algorithm_reference import render_algorithm_reference
 from ._help_golden import build_section as _golden
 from ._help_configure import build_section as _configure
 from ._help_data import build_section as _data
@@ -15,7 +14,6 @@ from ._help_logs import build_section as _logs
 from ._help_faq import build_section as _faq
 from distill.ui.tokens import COLOR_EVAL_BORDER
 
-logger = logging.getLogger(__name__)
 
 
 def build_tab_help():
@@ -42,20 +40,8 @@ def build_tab_help():
         _logs()
         _faq()
 
-        gr.Markdown("---\n### Algorithm Reference")
-        try:
-            from distill.ui.show_algorithms import ALGORITHMS, build_html as _build_html_help
-            _help_html = _build_html_help(ALGORITHMS)
-            _help_b64 = base64.b64encode(_help_html.encode("utf-8")).decode("ascii")
-            gr.HTML(
-                f'<div style="border-radius:10px;overflow:hidden;border:1px solid {COLOR_EVAL_BORDER};">'
-                f'<iframe src="data:text/html;base64,{_help_b64}" '
-                f'style="width:100%;height:80vh;border:none;" '
-                f'sandbox="allow-scripts"></iframe>'
-                f'</div>'
-            )
-        except Exception as _e:
-            logger.error("Could not load algorithms for Help tab: %s", _e)
-            gr.Markdown(f"⚠️ Could not load algorithms: `{_e}`")
+        render_algorithm_reference(
+            f'<div style="border-radius:10px;overflow:hidden;border:1px solid {COLOR_EVAL_BORDER};">'
+        )
 
     return {}

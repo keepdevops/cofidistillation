@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import gradio as gr
 
-from .widgets import refresh_button, status_box, stop_button
+from .widgets import plain_offline_checkbox, refresh_button, status_box, stop_button
 
 from distill.infra.config import cfg
 
@@ -65,7 +65,7 @@ def build_tab_eval(teachers, students, datasets, out_dirs,
                 scale=3,
             )
         with gr.Row():
-            eval_offline = gr.Checkbox(value=False, label="Offline")
+            eval_offline = plain_offline_checkbox()
         eval_progress = gr.HTML(value="")
 
         gr.Markdown("---")

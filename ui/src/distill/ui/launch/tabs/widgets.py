@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import gradio as gr
 
+from distill.infra.config import cfg
+
 
 def magpie_backend_radio() -> gr.Radio:
     """Backend choice for Magpie synthesis (Data Prep and Domain Synthesis tabs)."""
@@ -13,9 +15,19 @@ def magpie_backend_radio() -> gr.Radio:
     )
 
 
-def offline_checkbox() -> gr.Checkbox:
+def offline_checkbox(label: str = "Offline (use cached model)") -> gr.Checkbox:
     """Run from the local model cache only."""
-    return gr.Checkbox(value=False, label="Offline (use cached model)")
+    return gr.Checkbox(value=False, label=label)
+
+
+def plain_offline_checkbox() -> gr.Checkbox:
+    """The short "Offline" form used on the filter and eval rows."""
+    return offline_checkbox("Offline")
+
+
+def min_response_words_slider() -> gr.Slider:
+    """Shortest response the quality filter keeps."""
+    return gr.Slider(5, 100, value=cfg.filter.min_response_words, step=5, label="Min response words")
 
 
 def refresh_button() -> gr.Button:

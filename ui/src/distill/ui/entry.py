@@ -37,12 +37,10 @@ def main() -> None:
     _ensure_gradio()
 
     from distill.ui.app import build_app  # noqa: PLC0415
-    from distill.infra.config import cfg  # noqa: PLC0415
+    from distill.ui.server_args import add_server_args  # noqa: PLC0415
 
     parser = argparse.ArgumentParser(description="Wow Sausage Maker — LLM Distillation UI")
-    parser.add_argument("--port", type=int, default=cfg.services.gradio_port,
-                        help="Port to serve the UI on (default from config)")
-    parser.add_argument("--host", type=str, default=cfg.services.ui_host)
+    add_server_args(parser, port_help="Port to serve the UI on (default from config)")
     parser.add_argument("--share", action="store_true", help="Create a public Gradio share link")
     args = parser.parse_args()
 

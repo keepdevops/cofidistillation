@@ -16,6 +16,7 @@ from distill.compute.backend_choices import SERVE_BACKENDS
 from distill.compute.backends.universal_loader import UniversalModelLoader, detect_model_format, ModelFormat
 from distill.infra.artifact_detector import detect_artifacts, format_artifact_summary
 from distill.infra.config import cfg
+from distill.ui.server_args import add_server_args
 
 logger = logging.getLogger(__name__)
 from .gradio_ui_css import CUSTOM_CSS
@@ -52,7 +53,7 @@ def parse_args():
     p.add_argument("--backend", type=str, default=None,
                    choices=SERVE_BACKENDS,
                    help="Force specific backend (auto-detects if not specified)")
-    p.add_argument("--port", type=int, default=cfg.services.gradio_port)
+    add_server_args(p, host=False)
     return p.parse_args()
 
 

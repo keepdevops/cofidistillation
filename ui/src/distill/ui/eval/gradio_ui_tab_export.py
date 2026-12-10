@@ -6,6 +6,8 @@ Provides GGUF (via llama.cpp) and CoreML (.mlpackage) export controls.
 from __future__ import annotations
 
 import gradio as gr
+
+from .gradio_ui_widgets import model_dir_textbox
 from distill.infra.config import cfg
 
 
@@ -25,11 +27,7 @@ def build_export_tab(path: str) -> dict:
         "Convert a distilled model to GGUF (llama.cpp) or CoreML (.mlpackage)."
     )
 
-    model_dir = gr.Textbox(
-        label="Model directory",
-        value=path,
-        placeholder="/path/to/distilled-model",
-    )
+    model_dir = model_dir_textbox(path)
 
     with gr.Accordion("\U0001f916 GGUF Export (llama.cpp)", open=True):
         gr.Markdown(

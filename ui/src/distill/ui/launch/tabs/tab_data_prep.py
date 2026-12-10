@@ -5,7 +5,10 @@ import gradio as gr
 from pathlib import Path
 
 from distill.infra.paths import project_dir
-from .widgets import magpie_backend_radio, offline_checkbox, refresh_button, status_box, stop_button
+from .widgets import (
+    magpie_backend_radio, min_response_words_slider, offline_checkbox, plain_offline_checkbox, refresh_button,
+    status_box, stop_button,
+)
 from distill.config.presets import DEFAULT_DATASET
 from distill.infra.config import cfg
 from distill.infra.artifacts import FILTERED_DATA_DIR, OUT_TORCH_DIR
@@ -133,11 +136,10 @@ def build_tab_data_prep(teachers, datasets):
         with gr.Row():
             filt_target    = gr.Slider(500, 50000, value=5000, step=500,
                                        label="Target top-N")
-            filt_min_words = gr.Slider(5, 100, value=cfg.filter.min_response_words, step=5,
-                                       label="Min response words")
+            filt_min_words = min_response_words_slider()
             filt_min_d2    = gr.Slider(0.1, 0.9, value=cfg.filter.min_distinct2, step=0.05,
                                        label="Min distinct-2")
-            filt_offline   = gr.Checkbox(value=False, label="Offline")
+            filt_offline   = plain_offline_checkbox()
         with gr.Row():
             filt_launch_btn = gr.Button("Filter", variant="primary", scale=3)
             filt_stop_btn   = stop_button()

@@ -97,11 +97,10 @@ def _render_header() -> None:
 def main() -> None:
     """Entry point used by distill-ui script and python -m distill.ui.app."""
     import argparse
-    from distill.infra.config import cfg
+    from distill.ui.server_args import add_server_args
 
     p = argparse.ArgumentParser(description="Wow Sausage Maker UI")
-    p.add_argument("--port", type=int, default=cfg.services.gradio_port)
-    p.add_argument("--host", type=str, default=cfg.services.ui_host)
+    add_server_args(p)
     p.add_argument("--share", action="store_true")
     args = p.parse_args()
 

@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import gradio as gr
 
+from .gradio_ui_widgets import model_dir_textbox
+
 from distill.compute.backend_choices import EVAL_BACKENDS
 
 from .gradio_ui_tab_compare import build_compare_panel
@@ -36,11 +38,7 @@ def build_batch_eval_tab(path: str) -> dict:
         "Run quality, perplexity, and WikiText-2 benchmark evaluations on any model dir."
     )
 
-    model_dir = gr.Textbox(
-        label="Model directory",
-        value=path,
-        placeholder="/path/to/distilled-model",
-    )
+    model_dir = model_dir_textbox(path)
 
     cmp_widgets = build_compare_panel(path)
 

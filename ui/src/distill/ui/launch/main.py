@@ -25,12 +25,11 @@ except ModuleNotFoundError:
 import gradio as gr
 
 from .ui import build_ui
-from distill.infra.config import cfg
+from distill.ui.server_args import add_server_args
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--port", type=int, default=cfg.services.gradio_port)
-    p.add_argument("--host", type=str, default=cfg.services.ui_host)
+    add_server_args(p)
     args = p.parse_args()
     free_port(args.port)
     demo = build_ui()

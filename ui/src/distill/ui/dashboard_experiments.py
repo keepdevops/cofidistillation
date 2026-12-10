@@ -54,6 +54,12 @@ def load_experiments(log_path):
     return rows, fig
 
 
+def _time_axis(ax, x, timestamps) -> None:
+    """Label the x axis with one slanted timestamp per record."""
+    ax.set_xticks(x)
+    ax.set_xticklabels(timestamps, rotation=30, ha="right", fontsize=7)
+
+
 def _build_trend_plot(records):
     """Build a matplotlib trend figure from experiment records."""
     timestamps = [r.get("timestamp", "")[:10] for r in records]
@@ -73,8 +79,7 @@ def _build_trend_plot(records):
     ax = axes[ax_idx][0]
     ax.plot(x, [p or float("nan") for p in ppls], "b-o", markersize=4,
             label="eval_perplexity")
-    ax.set_xticks(x)
-    ax.set_xticklabels(timestamps, rotation=30, ha="right", fontsize=7)
+    _time_axis(ax, x, timestamps)
     ax.set_ylabel("Eval perplexity")
     ax.grid(True, alpha=0.3)
     ax_idx += 1
@@ -83,8 +88,7 @@ def _build_trend_plot(records):
         ax = axes[ax_idx][0]
         ax.plot(x, [w or float("nan") for w in wt2], "g-o", markersize=4,
                 label="wikitext2_ppl")
-        ax.set_xticks(x)
-        ax.set_xticklabels(timestamps, rotation=30, ha="right", fontsize=7)
+        _time_axis(ax, x, timestamps)
         ax.set_ylabel("WikiText-2 PPL")
         ax.grid(True, alpha=0.3)
         ax_idx += 1
@@ -93,8 +97,7 @@ def _build_trend_plot(records):
         ax = axes[ax_idx][0]
         ax.plot(x, [j or float("nan") for j in judges], "m-o", markersize=4,
                 label="judge_avg_score")
-        ax.set_xticks(x)
-        ax.set_xticklabels(timestamps, rotation=30, ha="right", fontsize=7)
+        _time_axis(ax, x, timestamps)
         ax.set_ylabel("Judge score / 10")
         ax.set_ylim(0, 10)
         ax.grid(True, alpha=0.3)

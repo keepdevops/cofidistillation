@@ -11,6 +11,7 @@ from __future__ import annotations
 import logging
 
 import gradio as gr
+from distill.ui.button_widgets import cancel_button
 
 from distill.infra.optional_deps import module_available
 
@@ -61,7 +62,7 @@ def build_tab() -> None:
     with gr.Row(elem_classes=["no-stack"]):
         start_btn  = gr.Button("▶ Start Golden Pipeline", variant="primary")
         pause_btn  = gr.Button("⏸ Pause",  variant="secondary", interactive=False)
-        cancel_btn = gr.Button("⏹ Cancel", variant="stop",      interactive=False)
+        cancel_btn = cancel_button()
 
     status_md = gr.Markdown("*Idle — configure above and press Start.*")
 
