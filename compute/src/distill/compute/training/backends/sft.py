@@ -36,6 +36,7 @@ from .cli_args import (
 )
 from distill.infra.train_utils import get_device, keep_awake
 from .run_manifest import write_run_manifest
+from .tokenizer_check import assert_tokenizer_loads
 from .training_record import write_training_run
 from .sft_dataset import (  # noqa: F401 — re-exported for callers
     SFTDataset, generate_labels, label_cache_meta, load_label_cache, save_label_cache,
@@ -183,6 +184,7 @@ def main():
     merged = trainer.model.merge_and_unload()
     merged.save_pretrained(str(sft_dir))
     tokenizer.save_pretrained(str(sft_dir))
+    assert_tokenizer_loads(sft_dir)
     logger.info("SFT checkpoint saved to %s", sft_dir)
 
 

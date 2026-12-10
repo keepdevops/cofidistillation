@@ -24,6 +24,7 @@ from distill.infra.cli_common import model_cache_dir, datasets_cache_dir
 from distill.infra.train_utils import get_device, keep_awake
 from .cli_args import add_pause_callback, add_watchdog_arg
 from .run_manifest import write_run_manifest
+from .tokenizer_check import assert_tokenizer_loads
 
 
 def parse_args():
@@ -137,6 +138,7 @@ def main():
 
     trainer.train()
     trainer.save_model(args.output_dir)
+    assert_tokenizer_loads(args.output_dir)
     print(f"Distilled model saved to {args.output_dir}")
 
 

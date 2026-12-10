@@ -9,6 +9,7 @@ import numpy as np
 from distill.infra.train_utils import check_pause_flag, write_metric
 from distill.data.pipeline import pretokenize
 from distill.infra.artifacts import METRICS_FILE
+from .tokenizer_check import assert_tokenizer_loads
 
 LOG = logging.getLogger(__name__)
 
@@ -130,6 +131,7 @@ class UnslothKDTrainer:
                     LOG.info("Saving model before pause exit.")
                     model.save_pretrained(str(self.output_dir))
                     tokenizer.save_pretrained(str(self.output_dir))
+                    assert_tokenizer_loads(self.output_dir)
                     return
 
                 optimizer.zero_grad()
@@ -203,4 +205,5 @@ class UnslothKDTrainer:
 
         model.save_pretrained(str(self.output_dir))
         tokenizer.save_pretrained(str(self.output_dir))
+        assert_tokenizer_loads(self.output_dir)
         LOG.info("Saved Unsloth student: %s", self.output_dir)

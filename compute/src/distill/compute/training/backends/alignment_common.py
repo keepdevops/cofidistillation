@@ -12,6 +12,8 @@ from typing import Any, Callable
 from distill.compute.lora_targets import LORA_QV_MODULES
 from distill.infra.metrics_io import iter_jsonl
 
+from .tokenizer_check import assert_tokenizer_loads
+
 logger = logging.getLogger(__name__)
 
 # Trainer settings every backend shares.
@@ -107,6 +109,7 @@ def run_alignment(
         result = trainer.train()
         trainer.save_model(str(out))
         tokenizer.save_pretrained(out)
+        assert_tokenizer_loads(out)
 
         metrics = {f"{metric}_loss": result.training_loss, "train_steps": result.global_step}
         logger.info("%s complete: %s | loss=%.4f", label, out, metrics[f"{metric}_loss"])

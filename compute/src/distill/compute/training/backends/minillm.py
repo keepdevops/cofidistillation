@@ -41,6 +41,7 @@ LOG = logging.getLogger(__name__)
 
 from .eos import eos_ids
 from .run_manifest import write_run_manifest
+from .tokenizer_check import assert_tokenizer_loads
 from .training_record import write_training_run
 from .minillm_utils import (  # noqa: F401 — re-exported for callers
     make_response_quality_reward, check_rl_args, detect_attn_impl,
@@ -244,6 +245,7 @@ def main():
 
     trainer.model = trainer.model.merge_and_unload()
     trainer.save_model(args.output_dir)
+    assert_tokenizer_loads(args.output_dir)
     print(f"Distilled model saved to {args.output_dir}")
 
 
