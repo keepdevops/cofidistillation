@@ -10,6 +10,7 @@ import json
 import logging
 import math
 import os
+from dataclasses import dataclass
 from pathlib import Path
 
 import matplotlib
@@ -66,6 +67,81 @@ def extract_series(rows):
     }
 
 
+@dataclass(frozen=True)
+class FigureStyle:
+    """How one caller wants the shared training figure drawn."""
+    width: float = 10
+    height: float | None = None          # default: 3 per panel
+    marker: float = 4
+    legend_fontsize: float | None = None
+    title_size: float = 12
+    lr_label: str = "Learning Rate"
+    empty_note: bool = True              # write "no data" in an empty panel
+    draw_empty: bool = False             # always draw the train line and the legend, even with no points
+
+
+CLI_STYLE = FigureStyle()
+DASHBOARD_STYLE = FigureStyle(width=8, marker=3, legend_fontsize=8, title_size=11, empty_note=False)
+STATE_STYLE = FigureStyle(width=8, height=5, marker=3, legend_fontsize=8, title_size=11,
+                          lr_label="Learning rate", empty_note=False, draw_empty=True)
+
+
+def default_panels(series, lr_label="Learning Rate"):
+    """Loss, then perplexity and grad norm when the run has them, then the learning rate."""
+    panels = [("loss", "Loss")]
+    if series["perplexity"][0]:
+        panels.append(("perplexity", "Perplexity"))
+    if series["grad_norm"][0]:
+        panels.append(("grad_norm", "Grad Norm"))
+    panels.append(("lr", lr_label))
+    return panels
+
+
+def build_training_figure(series, title, style=CLI_STYLE, panels=None):
+    """One figure with a stacked panel per curve; ``series`` comes from ``extract_series``."""
+    panels = panels or default_panels(series, style.lr_label)
+    n = len(panels)
+    fig, axes = plt.subplots(n, 1, figsize=(style.width, style.height or 3 * n), sharex=True)
+    if n == 1:
+        axes = [axes]
+    fig.suptitle(title, fontsize=style.title_size)
+    legend_kw = {"fontsize": style.legend_fontsize} if style.legend_fontsize else {}
+
+    def draw(ax, xs, ys, *args, **kw):
+        if xs or style.draw_empty:
+            ax.plot(xs, ys, *args, **kw)
+        elif style.empty_note:
+            no_data_text(ax)
+
+    for ax, (panel_id, ylabel) in zip(axes, panels):
+        ax.set_ylabel(ylabel)
+        ax.grid(True, alpha=0.3)
+        if panel_id == "loss":
+            t_steps, t_loss = series["train_loss"]
+            e_steps, e_loss = series["eval_loss"]
+            if t_steps or style.draw_empty:
+                ax.plot(t_steps, t_loss, "b-", alpha=0.7, label="train loss")
+            if e_steps:
+                ax.plot(e_steps, e_loss, "g-o", markersize=style.marker, label="eval loss")
+            if t_steps or e_steps or style.draw_empty:
+                ax.legend(loc="upper right", **legend_kw)
+            elif style.empty_note:
+                no_data_text(ax)
+        elif panel_id == "perplexity":
+            draw(ax, *series["perplexity"], "m-o", markersize=style.marker)
+        elif panel_id == "grad_norm":
+            draw(ax, *series["grad_norm"], "r-", alpha=0.7)
+        elif panel_id == "lr":
+            lr_steps, lr_vals = series["lr"]
+            if lr_steps:
+                ax.plot(lr_steps, lr_vals, color="orange", alpha=0.8)
+            elif style.empty_note:
+                no_data_text(ax)
+    axes[-1].set_xlabel("Step")
+    plt.tight_layout()
+    return fig
+
+
 def plot_training(output_dir, out_file=None, title=None):
     rows = load_metrics(output_dir)
     if not rows:
@@ -74,64 +150,7 @@ def plot_training(output_dir, out_file=None, title=None):
     series = extract_series(rows)
     output_dir = Path(output_dir)
     run_name = output_dir.name or "training"
-
-    panels = []
-
-    panels.append(("loss", "Loss"))
-
-    if series["perplexity"][0]:
-        panels.append(("perplexity", "Perplexity"))
-
-    if series["grad_norm"][0]:
-        panels.append(("grad_norm", "Grad Norm"))
-
-    panels.append(("lr", "Learning Rate"))
-
-    n = len(panels)
-    fig, axes = plt.subplots(n, 1, figsize=(10, 3 * n), sharex=True)
-    if n == 1:
-        axes = [axes]
-    fig.suptitle(title or f"Training: {run_name}", fontsize=12)
-
-    for ax, (panel_id, ylabel) in zip(axes, panels):
-        ax.set_ylabel(ylabel)
-        ax.grid(True, alpha=0.3)
-
-        if panel_id == "loss":
-            t_steps, t_loss = series["train_loss"]
-            e_steps, e_loss = series["eval_loss"]
-            if t_steps:
-                ax.plot(t_steps, t_loss, "b-", alpha=0.7, label="train loss")
-            if e_steps:
-                ax.plot(e_steps, e_loss, "g-o", markersize=4, label="eval loss")
-            if t_steps or e_steps:
-                ax.legend(loc="upper right")
-            else:
-                no_data_text(ax)
-
-        elif panel_id == "perplexity":
-            p_steps, p_vals = series["perplexity"]
-            if p_steps:
-                ax.plot(p_steps, p_vals, "m-o", markersize=4)
-            else:
-                no_data_text(ax)
-
-        elif panel_id == "grad_norm":
-            g_steps, g_vals = series["grad_norm"]
-            if g_steps:
-                ax.plot(g_steps, g_vals, "r-", alpha=0.7)
-            else:
-                no_data_text(ax)
-
-        elif panel_id == "lr":
-            lr_steps, lr_vals = series["lr"]
-            if lr_steps:
-                ax.plot(lr_steps, lr_vals, color="orange", alpha=0.8)
-            else:
-                no_data_text(ax)
-
-    axes[-1].set_xlabel("Step")
-    plt.tight_layout()
+    build_training_figure(series, title or f"Training: {run_name}", CLI_STYLE)
 
     out_path = out_file or output_dir / "training_curves.png"
     try:

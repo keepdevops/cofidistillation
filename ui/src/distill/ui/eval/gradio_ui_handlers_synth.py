@@ -8,6 +8,7 @@ from __future__ import annotations
 from distill.infra.paths import project_dir
 import logging
 
+from distill.ui.data_cmds import magpie_cmd
 from distill.ui.streaming import stream_command
 
 logger = logging.getLogger(__name__)
@@ -23,7 +24,6 @@ def make_magpie_fn():
         Generator callable suitable for wiring to a Gradio ``Button.click``
         with ``outputs=[log_box]``.
     """
-    import sys
 
     def magpie_fn(
         teacher: str,
@@ -37,21 +37,9 @@ def make_magpie_fn():
         filter_chk: bool,
         target_n: int,
     ):
-        cmd = [
-            sys.executable, "-m", "distill.data.magpie",
-            "--teacher", teacher.strip(),
-            "--domain", domain,
-            "--n", str(int(n_pairs)),
-            "--output_dir", output_dir.strip(),
-            "--backend", backend,
-            "--batch_size", str(int(batch_size)),
-            "--inst_temp", str(round(inst_temp, 4)),
-            "--resp_temp", str(round(resp_temp, 4)),
-        ]
-        if filter_chk:
-            cmd.append("--filter")
-        if filter_chk and int(target_n) > 0:
-            cmd += ["--target", str(int(target_n))]
+        cmd = magpie_cmd(output_dir, teacher=teacher, domain=domain, n=n_pairs, backend=backend,
+                         batch_size=batch_size, inst_temp=inst_temp, resp_temp=resp_temp,
+                         use_filter=filter_chk, target=target_n)
 
         yield from stream_command(cmd, done="\n\u2705 Magpie synthesis complete.")
 

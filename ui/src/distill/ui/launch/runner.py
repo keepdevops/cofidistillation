@@ -18,6 +18,7 @@ from .discovery import (
     discover_students,
     discover_teachers,
 )
+from distill.infra.config import cfg
 from distill.infra.paths import project_dir, scripts_dir
 from .runner_metrics import (
     parse_line_to_json as _parse_line_to_json,
@@ -31,10 +32,8 @@ from .runner_launch import (
     build_launch_run_cmd,
     build_post_train_cmds,
     save_custom_domain,
-    build_magpie_cmd,
-    build_filter_cmd,
-    build_synth_cmd,
 )
+from ..data_cmds import filter_cmd, magpie_cmd, synth_cmd
 from ..eval_cmds import benchmarks_cmd, perplexity_cmd, quality_cmd
 
 logger = logging.getLogger(__name__)
@@ -249,20 +248,21 @@ def clear_logs():
 
 def launch_magpie(teacher, output_dir, n, batch_size, use_filter, target, offline,
                   domain=None, backend="auto"):
-    cmd = build_magpie_cmd(teacher, output_dir, n, batch_size, use_filter, target, offline,
-                           domain=domain, backend=backend)
+    cmd = magpie_cmd(output_dir, teacher=None if teacher == cfg.models.open_teacher else teacher,
+                     n=n, batch_size=batch_size, use_filter=use_filter, target=target, offline=offline,
+                     domain=domain, backend=backend)
     return _start_proc(cmd)
 
 
 def launch_filter(dataset, output_dir, target, min_response_words, min_distinct2, offline):
-    cmd = build_filter_cmd(dataset, output_dir, target, min_response_words, min_distinct2, offline)
+    cmd = filter_cmd(dataset, output_dir, target, min_response_words, min_distinct2, offline)
     return _start_proc(cmd)
 
 
 def launch_synth(teacher, use_open, output_dir, n_generate, batch_size, temperature,
                  seed_examples, offline):
-    cmd = build_synth_cmd(teacher, use_open, output_dir, n_generate, batch_size, temperature,
-                          seed_examples, offline)
+    cmd = synth_cmd(teacher, use_open, output_dir, n_generate, batch_size, temperature,
+                    seed_examples, offline)
     return _start_proc(cmd)
 
 
