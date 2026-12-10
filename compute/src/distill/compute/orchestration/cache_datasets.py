@@ -9,13 +9,14 @@ import logging
 import os
 
 from distill.infra.config import cfg
+from .airgap_catalog import ALPACA_DATASET
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger(__name__)
 
 
 _FALLBACK_DATASETS = [
-    ("tatsu-lab/alpaca", None),
+    (ALPACA_DATASET, None),
     ("glue", "sst2"),
     ("teknium/OpenHermes-2.5", None),
     ("HuggingFaceH4/no_robots", None),

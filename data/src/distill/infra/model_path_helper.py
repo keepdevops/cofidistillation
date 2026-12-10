@@ -6,7 +6,7 @@ Helper for resolving model paths with MODEL_PATH environment variable support.
 import os
 from pathlib import Path
 from typing import Optional
-from distill.infra.artifacts import METRICS_FILE
+from distill.infra.artifacts import HF_CONFIG_FILE, METRICS_FILE
 
 
 def get_model_base_path() -> Path:
@@ -66,7 +66,7 @@ def list_available_models() -> list[tuple[str, str]]:
     if model_base.exists():
         for item in model_base.iterdir():
             if item.is_dir():
-                if (item / "config.json").exists() or \
+                if (item / HF_CONFIG_FILE).exists() or \
                    list(item.glob("*.gguf")) or \
                    list(item.glob("*.npz")) or \
                    (item / METRICS_FILE).exists():

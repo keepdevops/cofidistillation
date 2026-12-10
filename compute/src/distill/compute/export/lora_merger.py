@@ -9,6 +9,7 @@ import logging
 import shutil
 from pathlib import Path
 from typing import Any
+from distill.infra.artifacts import ADAPTER_CONFIG_FILE
 
 logger = logging.getLogger(__name__)
 
@@ -78,13 +79,13 @@ def merge_lora_into_base(
 def is_lora_adapter(path: str) -> bool:
     """Return True if path looks like a PEFT LoRA adapter directory."""
     p = Path(path)
-    return (p / "adapter_config.json").exists() or (p / "adapter_model.safetensors").exists()
+    return (p / ADAPTER_CONFIG_FILE).exists() or (p / "adapter_model.safetensors").exists()
 
 
 def find_base_model_from_adapter(adapter_path: str) -> str | None:
     """Read base_model_name_or_path from adapter_config.json."""
     import json
-    cfg = Path(adapter_path) / "adapter_config.json"
+    cfg = Path(adapter_path) / ADAPTER_CONFIG_FILE
     if not cfg.exists():
         return None
     try:

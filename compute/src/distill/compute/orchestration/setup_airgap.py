@@ -10,6 +10,10 @@ import os
 import sys
 from pathlib import Path
 
+from .airgap_catalog import (
+    ALPACA_DATASET, BENCH_MODELS, DATASETS, LLAMA_MODELS, OPEN_MODELS, hub_folder,
+)
+
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger(__name__)
 
@@ -20,21 +24,8 @@ def cache_models(cache_dir, open_models=True):
     logger.info("STEP 1/3: Caching Models")
     logger.info("=" * 70)
 
-    if open_models:
-        models = [
-            "Qwen/Qwen2-0.5B-Instruct",
-            "Qwen/Qwen2-1.5B-Instruct",
-        ]
-    else:
-        models = [
-            "meta-llama/Llama-3.2-1B-Instruct",
-            "meta-llama/Llama-3.2-8B-Instruct",
-        ]
-
-    benchmark_models = [
-        "distilbert-base-uncased",
-        "bert-large-uncased",
-    ]
+    models = OPEN_MODELS if open_models else LLAMA_MODELS
+    benchmark_models = BENCH_MODELS
 
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
@@ -68,11 +59,7 @@ def cache_datasets(cache_dir, save_disk=False):
     logger.info("STEP 2/3: Caching Datasets")
     logger.info("=" * 70)
 
-    datasets_to_cache = [
-        ("tatsu-lab/alpaca", None),
-        ("wikitext", "wikitext-2-raw-v1"),
-        ("glue", "sst2"),
-    ]
+    datasets_to_cache = DATASETS
 
     from datasets import load_dataset
 
@@ -110,7 +97,7 @@ def verify_cache(cache_dir):
     hub_dir = Path(cache_dir) / "hub"
     datasets_dir = Path(cache_dir).parent / "datasets"
 
-    required_models = ["Qwen--Qwen2-0.5B-Instruct", "Qwen--Qwen2-1.5B-Instruct"]
+    required_models = [hub_folder(m) for m in OPEN_MODELS]
     found_models = []
 
     if hub_dir.exists():
@@ -128,7 +115,7 @@ def verify_cache(cache_dir):
     if datasets_dir.exists():
         alpaca_dirs = list(datasets_dir.glob("*alpaca*"))
         if alpaca_dirs:
-            logger.info("  ✓ Found dataset: tatsu-lab/alpaca")
+            logger.info("  ✓ Found dataset: %s", ALPACA_DATASET)
         else:
             logger.warning("  ⚠ Dataset not found (may be in cache with different name)")
 

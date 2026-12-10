@@ -3,7 +3,7 @@ Dashboard discovery helpers: locate training run directories.
 """
 import logging
 from pathlib import Path
-from distill.infra.artifacts import METRICS_FILE, TRAINER_STATE_FILE
+from distill.infra.artifacts import HF_CONFIG_FILE, METRICS_FILE, TRAINER_STATE_FILE
 
 logger = logging.getLogger(__name__)
 
@@ -62,7 +62,7 @@ def find_pipeline_dirs(runs_dir):
             found.add(str(d))
             continue
         if list(d.glob("*.gguf")) and (
-            (d / "config.json").exists() or (d / "training_args.bin").exists()
+            (d / HF_CONFIG_FILE).exists() or (d / "training_args.bin").exists()
         ):
             found.add(str(d))
 

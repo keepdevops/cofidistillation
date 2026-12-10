@@ -10,7 +10,7 @@ from distill.compute.backends.cpp_utils import get_binary
 from distill.infra.config import cfg
 from distill.infra.paths import hf_home, hub_dir_name
 from .subprocess_runner import run_cmd, find_llama_cpp
-from distill.infra.artifacts import DISTILL_CONFIG_FILE, MLX_WEIGHTS_FILE
+from distill.infra.artifacts import DISTILL_CONFIG_FILE, HF_CONFIG_FILE, MLX_WEIGHTS_FILE
 
 LOG = logging.getLogger(__name__)
 
@@ -22,7 +22,7 @@ def _copy_hf_config_files(model_id: str, dest_dir: Path) -> None:
     config_src_dir = None
     if snapshots_dir.exists():
         for snap in sorted(snapshots_dir.iterdir()):
-            if (snap / "config.json").exists():
+            if (snap / HF_CONFIG_FILE).exists():
                 config_src_dir = snap
                 break
     if config_src_dir is None:
@@ -31,7 +31,7 @@ def _copy_hf_config_files(model_id: str, dest_dir: Path) -> None:
             "Run with network access first to download the model."
         )
     for fname in [
-        "config.json", "generation_config.json",
+        HF_CONFIG_FILE, "generation_config.json",
         "tokenizer.json", "tokenizer_config.json",
         "special_tokens_map.json", "vocab.json", "merges.txt",
     ]:
@@ -145,7 +145,7 @@ def export_gguf(output_dir: Path, project_root: Path, outtype: str) -> None:
         return
 
     convert_dir = output_dir
-    if not (output_dir / "config.json").exists() and (output_dir / MLX_WEIGHTS_FILE).exists():
+    if not (output_dir / HF_CONFIG_FILE).exists() and (output_dir / MLX_WEIGHTS_FILE).exists():
         LOG.info("MLX output detected — converting to HF format before GGUF export...")
         convert_dir = _mlx_weights_to_hf_dir(output_dir)
 
@@ -193,8 +193,7 @@ def export_coreml(output_dir: Path, project_root: Path, quantize: str | None) ->
     cmd = [
         sys.executable, "-m", "distill.compute.export.coreml",
         "--model_dir", str(output_dir),
-        "--output_dir", str(output_dir),
-        "--compute_units", "CPU_AND_NE",
+        "--output_dir", str(output_dir),   # compute units: the coreml CLI default
     ]
     if quantize and quantize in ("int4", "int8", "float16"):
         cmd += ["--quantize", quantize]

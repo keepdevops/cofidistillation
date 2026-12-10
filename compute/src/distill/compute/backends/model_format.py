@@ -6,7 +6,7 @@ Model format detection for universal loader.
 import json
 import logging
 from pathlib import Path
-from distill.infra.artifacts import MLX_WEIGHTS_FILE
+from distill.infra.artifacts import HF_CONFIG_FILE, MLX_WEIGHTS_FILE
 
 LOG = logging.getLogger(__name__)
 
@@ -24,7 +24,7 @@ class ModelFormat:
 def _is_mlx_quantized(path: Path) -> bool:
     """True for an mlx-lm quantized export: it has a `quantization` key and no HF `quant_method`."""
     try:
-        cfg = json.loads((path / "config.json").read_text())
+        cfg = json.loads((path / HF_CONFIG_FILE).read_text())
     except (OSError, json.JSONDecodeError) as exc:
         LOG.warning(f"Could not read config.json in {path}: {exc}")
         return False
@@ -52,11 +52,11 @@ def detect_model_format(model_path: str) -> ModelFormat:
         return ModelFormat.GGUF
 
     if (path / MLX_WEIGHTS_FILE).exists() or list(path.glob("*.npz")):
-        if (path / "config.json").exists():
+        if (path / HF_CONFIG_FILE).exists():
             return ModelFormat.MLX
         return ModelFormat.MLX
 
-    has_config = (path / "config.json").exists()
+    has_config = (path / HF_CONFIG_FILE).exists()
     has_weights = (
         list(path.glob("*.safetensors"))
         or list(path.glob("model*.bin"))

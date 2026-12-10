@@ -5,13 +5,14 @@ import logging
 from pathlib import Path
 
 from distill.infra.paths import model_id_from_hub_dir
+from distill.infra.artifacts import HF_CONFIG_FILE
 
 logger = logging.getLogger(__name__)
 
 
 def is_hf_model_dir(d: Path) -> bool:
     """Return True if d looks like a complete HuggingFace model directory."""
-    if not (d / "config.json").exists():
+    if not (d / HF_CONFIG_FILE).exists():
         return False
     return bool(
         list(d.glob("*.safetensors"))

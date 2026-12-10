@@ -28,6 +28,10 @@ OUT_MLX_DIR = "distilled-mlx"                     # default output of the MLX tr
 MAGPIE_RAW_FILE = "magpie_raw.jsonl"
 REMAPPED_FILE = "remapped.jsonl"
 
+# Hugging Face model-folder files (not ours, but read and written in many places).
+HF_CONFIG_FILE = "config.json"
+ADAPTER_CONFIG_FILE = "adapter_config.json"
+
 # value -> constant name, for the test that rejects bare copies of these strings.
 ARTIFACT_NAMES = {
     value: name for name, value in sorted(globals().items())

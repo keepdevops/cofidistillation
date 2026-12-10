@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 import json
 from pathlib import Path
-from distill.infra.artifacts import PAUSE_FLAG_FILE
+from distill.infra.artifacts import ADAPTER_CONFIG_FILE, PAUSE_FLAG_FILE
 
 logger = logging.getLogger(__name__)
 
@@ -83,9 +83,9 @@ def load_student_model(checkpoint_dir: Path, student_id: str, cache_dir, offline
     tokenizer.pad_token = tokenizer.eos_token
     tokenizer.padding_side = "left"
 
-    is_adapter = (checkpoint_dir / "adapter_config.json").exists()
+    is_adapter = (checkpoint_dir / ADAPTER_CONFIG_FILE).exists()
     if is_adapter:
-        with open(checkpoint_dir / "adapter_config.json") as f:
+        with open(checkpoint_dir / ADAPTER_CONFIG_FILE) as f:
             adapter_cfg = json.load(f)
         base_id = adapter_cfg.get("base_model_name_or_path", student_id)
         from peft import PeftModel

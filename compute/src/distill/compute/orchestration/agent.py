@@ -35,6 +35,7 @@ from .pipeline_steps import (
     run_benchmark_step,
 )
 from .trial_loop import run_multi_trial
+from distill.infra.artifacts import HF_CONFIG_FILE
 
 LOG = logging.getLogger(__name__)
 
@@ -179,7 +180,7 @@ def _run_memory_check(args) -> None:
         if cache_dir:  # --cache_dir is either the hub dir itself or an HF_HOME-style root
             searches = [Path(cache_dir) / name, Path(cache_dir) / "hub" / name] + searches
         for search in searches:
-            for cfg in search.rglob("config.json"):
+            for cfg in search.rglob(HF_CONFIG_FILE):
                 cfg_path = cfg
                 break
             if cfg_path:

@@ -12,6 +12,7 @@ from typing import Any, Optional, Tuple
 from transformers import GenerationConfig
 
 from .model_format import ModelFormat
+from distill.infra.artifacts import ADAPTER_CONFIG_FILE, HF_CONFIG_FILE
 
 LOG = logging.getLogger(__name__)
 
@@ -24,7 +25,7 @@ def load_pytorch(model_path: str) -> Tuple[bool, str, Any, Any]:
         import torch
         from transformers import AutoModelForCausalLM, AutoTokenizer
 
-        adapter_config_path = Path(model_path) / "adapter_config.json"
+        adapter_config_path = Path(model_path) / ADAPTER_CONFIG_FILE
         if adapter_config_path.exists():
             with open(adapter_config_path) as f:
                 adapter_info = json.load(f)
@@ -87,7 +88,7 @@ def load_mlx(model_path: str) -> Tuple[bool, str, Any, Any]:
 
         path = Path(model_path)
 
-        if (path / "config.json").exists():
+        if (path / HF_CONFIG_FILE).exists():
             _fix_tokenizer_config(path)
             model, tokenizer = mlx_lm.load(str(path))
             return True, f"Loaded MLX model: {path.name}", model, tokenizer

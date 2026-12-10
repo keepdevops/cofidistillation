@@ -28,14 +28,13 @@ from .perplexity_utils import append_row_if_new, eval_student_checkpoint, resolv
 from .eval_provenance import backend_name, utc_now_iso
 from distill.infra.train_utils import get_device
 from distill.infra.cli_common import add_cache_and_offline, apply_offline_env, datasets_cache_dir, model_cache_dir
+from distill.compute.orchestration.airgap_catalog import WIKITEXT_CONFIG, WIKITEXT_DATASET
 from distill.infra.config import cfg
 from distill.infra.artifacts import BENCHMARK_RESULTS_FILE, METRICS_FILE
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger(__name__)
 
-WIKITEXT_DATASET = "wikitext"
-WIKITEXT_CONFIG = "wikitext-2-raw-v1"
 
 
 def parse_args():

@@ -10,23 +10,14 @@ import os
 from pathlib import Path
 
 from distill.infra.config import cfg
+from .airgap_catalog import BENCH_MODELS, LLAMA_MODELS
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger(__name__)
 
-_DEFAULT_MODELS = [
-    "meta-llama/Llama-3.2-1B-Instruct",
-    "meta-llama/Llama-3.2-8B-Instruct",
-    "distilbert-base-uncased",
-    "bert-large-uncased",
-]
+_DEFAULT_MODELS = [*LLAMA_MODELS, *BENCH_MODELS]
 
-OPEN_MODELS = [
-    cfg.models.open_student,
-    cfg.models.open_teacher,
-    "distilbert-base-uncased",
-    "bert-large-uncased",
-]
+OPEN_MODELS = [cfg.models.open_student, cfg.models.open_teacher, *BENCH_MODELS]
 
 DEFAULT_MODELS = cfg.models.cache_models or _DEFAULT_MODELS
 

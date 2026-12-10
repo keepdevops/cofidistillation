@@ -9,34 +9,11 @@ import sys
 from pathlib import Path
 
 from distill.infra.paths import hub_dir_name
+from .airgap_catalog import (  # noqa: F401 — re-exported through airgap.py
+    BENCH_MODELS, DATASETS, LLAMA_MODELS, MLX_CONVERT_MAP, OPEN_MODELS,
+)
 
 log = logging.getLogger(__name__)
-
-OPEN_MODELS = [
-    "Qwen/Qwen2-0.5B-Instruct",
-    "Qwen/Qwen2-1.5B-Instruct",
-]
-LLAMA_MODELS = [
-    "meta-llama/Llama-3.2-1B-Instruct",
-    "meta-llama/Llama-3.2-8B-Instruct",
-]
-BENCH_MODELS = [
-    "distilbert-base-uncased",
-    "bert-large-uncased",
-]
-DATASETS = [
-    ("tatsu-lab/alpaca", None),
-    ("wikitext", "wikitext-2-raw-v1"),
-    ("glue", "sst2"),
-]
-
-MLX_CONVERT_MAP = {
-    "Qwen/Qwen2-1.5B-Instruct": "qwen2-1.5b-instruct",
-    "Qwen/Qwen2-0.5B-Instruct": "qwen2-0.5b-instruct",
-    "meta-llama/Llama-3.2-8B-Instruct": "llama-3.2-8b-instruct",
-    "meta-llama/Llama-3.2-1B-Instruct": "llama-3.2-1b-instruct",
-}
-
 
 def sha256(path: Path) -> str:
     h = hashlib.sha256()

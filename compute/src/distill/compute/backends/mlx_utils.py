@@ -14,7 +14,7 @@ from __future__ import annotations
 import logging
 import math
 from typing import Optional
-from distill.infra.artifacts import DISTILL_CONFIG_FILE, MLX_WEIGHTS_FILE
+from distill.infra.artifacts import DISTILL_CONFIG_FILE, HF_CONFIG_FILE, MLX_WEIGHTS_FILE
 
 logger = logging.getLogger(__name__)
 
@@ -45,7 +45,7 @@ def load_mlx_model(model_path: str, student_name: str | None = None):
 
     p = _Path(model_path)
 
-    if not (p / "config.json").exists():
+    if not (p / HF_CONFIG_FILE).exists():
         quant_dirs = sorted(p.glob("mlx_q*/"))
         if quant_dirs:
             p = quant_dirs[-1]

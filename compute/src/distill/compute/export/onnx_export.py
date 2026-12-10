@@ -8,6 +8,7 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 from typing import Any
+from distill.infra.artifacts import HF_CONFIG_FILE
 
 logger = logging.getLogger(__name__)
 
@@ -89,7 +90,7 @@ def estimate_onnx_size(model_path: str) -> str:
     """Rough estimate of ONNX export size from HF model config."""
     try:
         import json
-        cfg_path = Path(model_path) / "config.json"
+        cfg_path = Path(model_path) / HF_CONFIG_FILE
         if not cfg_path.exists():
             return "unknown"
         cfg = json.loads(cfg_path.read_text())

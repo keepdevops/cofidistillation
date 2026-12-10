@@ -1,6 +1,7 @@
 """MLX model path resolution and availability check utilities."""
 from __future__ import annotations
 
+from distill.compute.orchestration.airgap_catalog import MLX_BUNDLE_DIR, MLX_CONVERT_MAP
 from distill.infra.paths import project_dir
 import logging
 from pathlib import Path
@@ -8,10 +9,7 @@ from pathlib import Path
 LOG = logging.getLogger(__name__)
 
 _MLX_LOCAL_PATHS: dict[str, str] = {
-    "Qwen/Qwen2-1.5B-Instruct": "airgap_bundle/mlx_models/qwen2-1.5b-instruct",
-    "Qwen/Qwen2-0.5B-Instruct": "airgap_bundle/mlx_models/qwen2-0.5b-instruct",
-    "meta-llama/Llama-3.2-8B-Instruct": "airgap_bundle/mlx_models/llama-3.2-8b-instruct",
-    "meta-llama/Llama-3.2-1B-Instruct": "airgap_bundle/mlx_models/llama-3.2-1b-instruct",
+    model: f"{MLX_BUNDLE_DIR}/{short}" for model, short in MLX_CONVERT_MAP.items()
 }
 
 

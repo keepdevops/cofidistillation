@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Dict, List, Any, Optional
 
 from .metrics_io import iter_jsonl
-from distill.infra.artifacts import METRICS_FILE, TRAINER_STATE_FILE
+from distill.infra.artifacts import ADAPTER_CONFIG_FILE, HF_CONFIG_FILE, METRICS_FILE, TRAINER_STATE_FILE
 
 LOG = logging.getLogger(__name__)
 
@@ -43,13 +43,13 @@ def detect_artifacts(output_dir: str) -> Dict[str, Any]:
         "checkpoints": []
     }
 
-    has_config = (path / "config.json").exists()
+    has_config = (path / HF_CONFIG_FILE).exists()
     has_pytorch_weights = (
         list(path.glob("*.safetensors")) or
         list(path.glob("model*.bin")) or
         (path / "pytorch_model.bin").exists()
     )
-    has_adapter = (path / "adapter_model.bin").exists() or (path / "adapter_config.json").exists()
+    has_adapter = (path / "adapter_model.bin").exists() or (path / ADAPTER_CONFIG_FILE).exists()
 
     if has_config and (has_pytorch_weights or has_adapter):
         result["formats"].append("pytorch")
@@ -62,7 +62,7 @@ def detect_artifacts(output_dir: str) -> Dict[str, Any]:
             result["artifacts"].append((w.name, "mlx", str(w), size_gb))
 
     for subdir in path.iterdir():
-        if subdir.is_dir() and list(subdir.glob("*.npz")) and (subdir / "config.json").exists():
+        if subdir.is_dir() and list(subdir.glob("*.npz")) and (subdir / HF_CONFIG_FILE).exists():
             result["formats"].append("mlx_quant")
             size_gb = sum(f.stat().st_size for f in subdir.glob("*.npz")) / (1024 ** 3)
             result["artifacts"].append((f"{subdir.name}/", "mlx_quant", str(subdir), size_gb))
