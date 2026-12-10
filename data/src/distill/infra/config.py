@@ -190,6 +190,8 @@ class EvalConfig:
 class VerifyConfig:
     """Thresholds for the distillation definition of done (``distill.compute.verify``)."""
     min_retention: float = 0.90         # student accuracy / teacher accuracy
+    min_gain_over_base: float = 5.0     # accuracy points the student must add over the untrained base student
+    max_single_answer_pct: float = 90.0 # one answer making up more than this share of responses is a collapsed model
     min_speedup: float = 1.0            # student tokens/sec / teacher tokens/sec
     max_mem_gb: float = 24.0            # peak process memory while generating (36 GB M3 Max; use 12 on a 16 GB Mac)
     max_new_tokens: int = 64            # eval answers are short; caps generation per row

@@ -24,6 +24,16 @@ def is_lora_checkpoint(path: str) -> bool:
     return (Path(path) / ADAPTER_CONFIG_FILE).exists()
 
 
+def base_model_id(args: argparse.Namespace, run_dir: str) -> str | None:
+    """The untrained student to compare against: --base, else the adapter's base, else the manifest's student."""
+    if args.base:
+        return args.base
+    adapter = Path(args.checkpoint) / ADAPTER_CONFIG_FILE
+    if adapter.exists():
+        return json.loads(adapter.read_text()).get("base_model_name_or_path")
+    return (gd.load_manifest(run_dir) or {}).get("student")
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="distill.compute.verify", description=__doc__)
     p.add_argument("--method", choices=["sft", "logits", "lora"], required=True)
@@ -34,6 +44,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--train-data", required=True)
     p.add_argument("--eval-data", required=True)
     p.add_argument("--allow-unchecked", action="store_true", help="exit 0 even when some gates are NOT_CHECKED")
+    p.add_argument("--base", help="untrained student to compare against (default: adapter base or manifest student)")
     p.add_argument("--mlx-dir", help="optional: directory of an mlx_lm.convert'd 4-bit student")
     return p
 
@@ -69,12 +80,13 @@ def collect(args: argparse.Namespace) -> Report:
         add("lora_merge_drift", lambda: gm.check_merge_drift(args.checkpoint))
 
     if is_mlx_checkpoint(args.checkpoint):
-        for n in ("capability_retention", "speed_vs_teacher", "peak_memory"):
+        for n in ("capability_retention", "speed_vs_teacher", "peak_memory", "gain_over_base", "degenerate_output"):
             report.add(unchecked(n, "MLX .npz checkpoint cannot be loaded by transformers; evaluate the HF export instead"))
     elif rows:
         from distill.compute.verify.gates_capability import run_capability
 
-        results = run_gate("capability", lambda: run_capability(args.teacher, args.checkpoint, rows, is_lora_checkpoint(args.checkpoint)))
+        results = run_gate("capability", lambda: run_capability(
+            args.teacher, args.checkpoint, rows, is_lora_checkpoint(args.checkpoint), base_model_id(args, run_dir)))
         for r in (results if isinstance(results, list) else [results]):
             report.add(r)
     report.add(unchecked("judge_quality", "LLM-as-judge floor needs a threshold and a judge run; not wired into verify yet"))

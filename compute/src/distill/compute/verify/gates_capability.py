@@ -3,12 +3,13 @@ from __future__ import annotations
 
 import logging
 import time
+from collections import Counter
 
 from distill.infra.config import cfg
 
-from distill.compute.verify.result import GateResult, failed, passed
+from distill.compute.verify.result import GateResult, failed, passed, unchecked
 from distill.compute.verify.schema import EvalRow
-from distill.compute.verify.scoring import score
+from distill.compute.verify.scoring import norm, score
 
 LOG = logging.getLogger(__name__)
 
@@ -50,6 +51,7 @@ def measure(path: str, rows: list[EvalRow], is_lora: bool = False) -> dict:
         model.generate(**_encode(tok, "Warmup prompt", device), max_new_tokens=8, pad_token_id=tok.pad_token_id)
     sync_device(device)
     correct = tokens = 0
+    answers: list[str] = []
     seconds = peak = 0.0
     for row in rows:
         inputs = _encode(tok, row.prompt, device)
@@ -63,11 +65,13 @@ def measure(path: str, rows: list[EvalRow], is_lora: bool = False) -> dict:
         peak = max(peak, memory_gb(device))
         gen = out[0][n_in:]
         tokens += len(gen)
-        correct += int(score(tok.decode(gen, skip_special_tokens=True), row))
+        text = tok.decode(gen, skip_special_tokens=True)
+        answers.append(norm(text))
+        correct += int(score(text, row))
     del model, tok
     clear_memory(device)
     return {"device": device.type, "n": len(rows), "correct": correct, "tokens": tokens,
-            "seconds": seconds, "peak_mem_gb": peak}
+            "seconds": seconds, "peak_mem_gb": peak, "answers": answers}
 
 
 def _acc(m: dict) -> float:
@@ -78,8 +82,14 @@ def _tps(m: dict) -> float:
     return m["tokens"] / m["seconds"] if m["seconds"] > 0 else 0.0
 
 
-def compare(teacher: dict, student: dict) -> list[GateResult]:
-    """Turn two ``measure`` results into the retention, speed and memory gates."""
+def top_answer_share(answers: list[str]) -> tuple[str, float]:
+    """The most common answer and the percentage of responses it makes up."""
+    top, n = Counter(answers).most_common(1)[0]
+    return top, 100 * n / len(answers)
+
+
+def compare(teacher: dict, student: dict, base: dict | None = None) -> list[GateResult]:
+    """Turn the ``measure`` results into the retention, speed, memory, gain-over-base and collapse gates."""
     v = cfg.verify
     t_acc, s_acc = _acc(teacher), _acc(student)
     if t_acc == 0:
@@ -95,12 +105,35 @@ def compare(teacher: dict, student: dict) -> list[GateResult]:
     mem = student["peak_mem_gb"]
     memory = (passed if 0 < mem <= v.max_mem_gb else failed)(
         "peak_memory", f"{mem:.2f} GB peak vs {v.max_mem_gb} GB ceiling", mem, v.max_mem_gb)
-    return [retention, speed, memory]
+    return [retention, speed, memory, _gain_over_base(student, base), _degenerate_output(student)]
 
 
-def run_capability(teacher: str, student: str, rows: list[EvalRow], is_lora: bool) -> list[GateResult]:
+def _gain_over_base(student: dict, base: dict | None) -> GateResult:
+    name, need = "gain_over_base", cfg.verify.min_gain_over_base
+    if base is None:
+        return unchecked(name, "no base model id (pass --base, or use a LoRA adapter or a run manifest that names the student)")
+    gain = 100 * (_acc(student) - _acc(base))
+    detail = f"student {_acc(student):.1%} vs untrained base {_acc(base):.1%} = {gain:+.1f} points (need >= {need})"
+    return (passed if gain >= need else failed)(name, detail, gain, need)
+
+
+def _degenerate_output(student: dict) -> GateResult:
+    name, limit = "degenerate_output", cfg.verify.max_single_answer_pct
+    if not student.get("answers"):
+        return unchecked(name, "no per-row answers were recorded")
+    top, share = top_answer_share(student["answers"])
+    detail = f"most common answer {top[:40]!r} makes up {share:.1f}% of {len(student['answers'])} responses (limit {limit}%)"
+    return (passed if share <= limit else failed)(name, detail, share, limit)
+
+
+def run_capability(teacher: str, student: str, rows: list[EvalRow], is_lora: bool,
+                   base: str | None = None) -> list[GateResult]:
     LOG.info("measuring teacher %s on %d rows", teacher, len(rows))
     t = measure(teacher, rows, is_lora=False)
     LOG.info("measuring student %s", student)
     s = measure(student, rows, is_lora=is_lora)
-    return compare(t, s)
+    b = None
+    if base and base != student:
+        LOG.info("measuring untrained base %s", base)
+        b = measure(base, rows, is_lora=False)
+    return compare(t, s, b)

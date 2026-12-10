@@ -147,8 +147,10 @@ def test_eval_size_gate():
 
 
 # ---- capability (pure comparison, no model) ----
-def m(correct, n=200, tokens=1000, seconds=10.0, mem=5.0, device="mps"):
-    return {"correct": correct, "n": n, "tokens": tokens, "seconds": seconds, "peak_mem_gb": mem, "device": device}
+def m(correct, n=200, tokens=1000, seconds=10.0, mem=5.0, device="mps", answers=None):
+    answers = answers if answers is not None else [f"label{i % 3}" for i in range(n)]
+    return {"correct": correct, "n": n, "tokens": tokens, "seconds": seconds, "peak_mem_gb": mem,
+            "device": device, "answers": answers}
 
 
 def status(results, name):
@@ -231,3 +233,52 @@ def test_run_dir_supplies_manifest_and_loss(tmp_path, monkeypatch):
                                           "--teacher", "none", "--train-data", t, "--eval-data", e])
     names = {g.name: g.status for g in cli.collect(args).gates}
     assert names["run_manifest"] == PASS and names["loss_health"] == PASS and names["teacher_license"] == PASS
+
+
+# ---- gain over the untrained base, and collapsed output ----
+def test_student_that_adds_nothing_over_base_fails():
+    res = cap.compare(m(100), m(70), m(75))
+    assert status(res, "gain_over_base") == FAIL
+
+
+def test_student_with_enough_gain_passes():
+    assert status(cap.compare(m(100), m(90), m(75)), "gain_over_base") == PASS   # +7.5 points
+
+
+def test_gain_exactly_at_margin_passes():
+    assert status(cap.compare(m(100), m(80), m(70)), "gain_over_base") == PASS   # +5.0 points
+
+
+def test_no_base_is_unchecked_not_pass():
+    assert status(cap.compare(m(100), m(90)), "gain_over_base") == NOT_CHECKED
+
+
+def test_constant_answer_student_fails_collapse_gate():
+    res = cap.compare(m(100), m(66, answers=["positive"] * 200))
+    assert status(res, "degenerate_output") == FAIL
+
+
+def test_collapse_gate_boundary_and_varied_answers():
+    ninety = ["positive"] * 180 + ["neutral"] * 20          # exactly 90%
+    assert status(cap.compare(m(100), m(100, answers=ninety)), "degenerate_output") == PASS
+    over = ["positive"] * 181 + ["neutral"] * 19            # 90.5%
+    assert status(cap.compare(m(100), m(100, answers=over)), "degenerate_output") == FAIL
+    assert status(cap.compare(m(100), m(100)), "degenerate_output") == PASS
+
+
+def test_missing_answers_is_unchecked():
+    student = m(100); del student["answers"]
+    assert status(cap.compare(m(100), student), "degenerate_output") == NOT_CHECKED
+
+
+def test_base_model_id_sources(tmp_path):
+    from argparse import Namespace
+
+    from distill.compute.verify import cli
+    run = tmp_path / "run"; run.mkdir()
+    (run / gd.MANIFEST_NAME).write_text(json.dumps({"student": "org/student-0.5b"}))
+    args = Namespace(base=None, checkpoint=str(run))
+    assert cli.base_model_id(args, str(run)) == "org/student-0.5b"
+    (run / "adapter_config.json").write_text(json.dumps({"base_model_name_or_path": "org/adapter-base"}))
+    assert cli.base_model_id(args, str(run)) == "org/adapter-base"
+    assert cli.base_model_id(Namespace(base="org/explicit", checkpoint=str(run)), str(run)) == "org/explicit"
