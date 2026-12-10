@@ -3,14 +3,16 @@ from __future__ import annotations
 
 import re
 
+from distill.infra.config import cfg
+
 from .pipeline import _extract_pair, distinct2, is_refusal, is_noise
 
 MIN_INSTRUCTION_WORDS = 5
 MAX_INSTRUCTION_WORDS = 200
-MIN_RESPONSE_WORDS = 20
+MIN_RESPONSE_WORDS = cfg.filter.min_response_words
 MAX_RESPONSE_WORDS = 600
-MIN_DISTINCT2 = 0.35
-JACCARD_DEDUP_THRESHOLD = 0.6
+MIN_DISTINCT2 = cfg.filter.min_distinct2
+JACCARD_DEDUP_THRESHOLD = cfg.filter.max_jaccard
 
 TASK_VERBS = {
     "explain", "describe", "compare", "analyze", "list", "write", "create",

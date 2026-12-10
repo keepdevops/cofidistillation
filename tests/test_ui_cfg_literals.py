@@ -21,6 +21,8 @@ MANAGED = {
     "batch size": "cfg.training.batch_size / cfg.eval.batch_size",
     "n samples": "cfg.eval.n_samples",
     "n sequences": "cfg.eval.n_sequences",
+    "min response words": "cfg.filter.min_response_words",
+    "min distinct-2": "cfg.filter.min_distinct2",
 }
 
 # (file, label) -> why this control has its own default
@@ -36,6 +38,8 @@ OWN_DEFAULT = {
     ("tab_data_prep.py", "batch size"): "generation batch for Magpie, not training",
     ("tab_domain.py", "batch size"): "generation batch for domain synthesis, not training",
     ("gradio_ui_tabs.py", "batch size"): "generation batch for synthesis, not training",
+    ("tab_domain.py", "min response words"): "per-domain filter presets (code, math, ...) override the general default",
+    ("tab_domain.py", "min distinct-2"): "per-domain filter presets (code, math, ...) override the general default",
 }
 
 

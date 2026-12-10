@@ -83,9 +83,9 @@ def parse_args():
                    help="Discard responses with teacher perplexity above this (incoherent, default: 100.0)")
     p.add_argument("--min_response_tokens", type=int, default=10)
     p.add_argument("--max_response_tokens", type=int, default=400)
-    p.add_argument("--min_distinct2", type=float, default=0.3,
+    p.add_argument("--min_distinct2", type=float, default=cfg.filter.min_distinct2,
                    help="Discard responses with distinct-2 below this (incoherent/repetitive)")
-    p.add_argument("--jaccard_threshold", type=float, default=0.7,
+    p.add_argument("--jaccard_threshold", type=float, default=cfg.filter.max_jaccard,
                    help="Discard instructions with Jaccard similarity above this vs existing")
     p.add_argument("--batch_size", type=int, default=8,
                    help="Response generation batch size (default: 8)")

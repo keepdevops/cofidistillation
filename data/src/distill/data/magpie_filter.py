@@ -1,6 +1,7 @@
 """Inline quality filter helpers for Magpie self-synthesis."""
 from __future__ import annotations
 
+from distill.infra.config import cfg
 from distill.infra.paths import project_dir
 import json
 import logging
@@ -30,17 +31,17 @@ SYSTEM_PROMPTS = [
 ]
 
 _DEFAULT_FILTER_CFG = {
-    "min_resp_words": 20, "max_resp_words": 600,
-    "min_d2": 0.30, "require_code": False, "require_numbers": False,
+    "min_resp_words": cfg.filter.min_response_words, "max_resp_words": 600,
+    "min_d2": cfg.filter.min_distinct2, "require_code": False, "require_numbers": False,
 }
 
 _DEFAULT_DOMAINS_FILE = str(project_dir() / "configs" / "domain_prompts.json")
 
 MIN_INSTRUCTION_WORDS = 5
 MAX_INSTRUCTION_WORDS = 180
-MIN_RESPONSE_WORDS    = 20
+MIN_RESPONSE_WORDS    = cfg.filter.min_response_words
 MAX_RESPONSE_WORDS    = 600
-MIN_DISTINCT2         = 0.30
+MIN_DISTINCT2         = cfg.filter.min_distinct2
 
 
 def load_domain_registry(domains_file: Path) -> tuple[dict, dict]:

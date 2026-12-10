@@ -135,9 +135,9 @@ def build_tab_data_prep(teachers, datasets):
         with gr.Row():
             filt_target    = gr.Slider(500, 50000, value=5000, step=500,
                                        label="Target top-N")
-            filt_min_words = gr.Slider(5, 100, value=20, step=5,
+            filt_min_words = gr.Slider(5, 100, value=cfg.filter.min_response_words, step=5,
                                        label="Min response words")
-            filt_min_d2    = gr.Slider(0.1, 0.9, value=0.35, step=0.05,
+            filt_min_d2    = gr.Slider(0.1, 0.9, value=cfg.filter.min_distinct2, step=0.05,
                                        label="Min distinct-2")
             filt_offline   = gr.Checkbox(value=False, label="Offline")
         with gr.Row():

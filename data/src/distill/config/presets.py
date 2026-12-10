@@ -3,8 +3,10 @@ from __future__ import annotations
 
 from typing import Any
 
-# The dataset the launcher, presets and TrainingConfig start from.
-DEFAULT_DATASET = "yahma/alpaca-cleaned"
+from distill.infra.config import cfg
+
+# The dataset the launcher, presets and TrainingConfig start from: the same one the CLIs use.
+DEFAULT_DATASET = cfg.models.default_dataset
 
 KNOWN_TEACHERS = [
     "Qwen/Qwen2-1.5B-Instruct",
