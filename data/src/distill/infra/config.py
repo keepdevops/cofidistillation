@@ -27,7 +27,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from .paths import project_dir
+from .paths import hf_home, project_dir
 
 LOG = logging.getLogger(__name__)
 
@@ -85,11 +85,7 @@ class PathConfig:
     llama_cpp_root: Path | None = field(default_factory=_resolve_llama_root)
     llama_models_dir: Path | None = None
     mactop_bin: str = field(default_factory=_resolve_mactop)
-    hf_cache_dir: Path = field(
-        default_factory=lambda: Path(
-            os.environ.get("HF_HOME", Path.home() / ".cache" / "huggingface")
-        )
-    )
+    hf_cache_dir: Path = field(default_factory=hf_home)
 
     def __post_init__(self) -> None:
         if self.llama_models_dir is None and self.llama_cpp_root is not None:
