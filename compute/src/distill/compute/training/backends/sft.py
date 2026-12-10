@@ -27,9 +27,10 @@ import torch
 from datasets import Dataset
 from peft import LoraConfig, get_peft_model
 
-from distill.data.pipeline import load_dataset_split, format_prompt_only, validate_dataset_schema, DATASET_HELP
+from distill.data.pipeline import load_dataset_split, format_prompt_only, validate_dataset_schema
 from distill.infra.cli_common import add_cache_and_offline, apply_offline_env, datasets_cache_dir, model_cache_dir
 from distill.infra.config import cfg
+from .cli_args import add_model_args, resolve_open_models
 from distill.infra.train_utils import get_device, keep_awake
 from .training_record import write_training_run
 from .sft_dataset import (  # noqa: F401 — re-exported for callers
@@ -48,18 +49,14 @@ logger = logging.getLogger(__name__)
 
 def parse_args():
     p = argparse.ArgumentParser(description="SFT warmup for curriculum distillation")
-    p.add_argument("--teacher", type=str, default=cfg.models.default_teacher)
-    p.add_argument("--student", type=str, default=cfg.models.default_student)
-    p.add_argument("--open", action="store_true",
-                   help="Use open Qwen2 models (no HF login)")
-    p.add_argument("--dataset", type=str, default=cfg.models.default_dataset, help=DATASET_HELP)
+    add_model_args(p)
     p.add_argument("--output_dir", type=str, default="./distilled-minillm")
     p.add_argument("--epochs", type=int, default=cfg.training.sft_epochs,
                    help="SFT warmup epochs (default: 1 — just one pass)")
     p.add_argument("--batch_size", type=int, default=cfg.training.batch_size, help="Physical batch size (default: 8, optimized for M3 Max)")
     p.add_argument("--grad_acc", type=int, default=cfg.training.grad_accumulation_torch, help="Gradient accumulation steps (default: 8, effective batch = 64)")
     p.add_argument("--lora_r", type=int, default=cfg.training.lora_r)
-    p.add_argument("--max_samples", type=int, default=2000)
+    p.add_argument("--max_samples", type=int, default=cfg.training.max_samples)
     p.add_argument("--max_new_tokens", type=int, default=cfg.training.sft_max_new_tokens,
                    help="Max tokens teacher generates per prompt (default: 256; 128 truncated most "
                         "answers mid-sentence)")
@@ -79,10 +76,7 @@ def parse_args():
 
 def main():
     args = parse_args()
-    if args.open:
-        args.teacher = cfg.models.open_teacher
-        args.student = cfg.models.open_student
-        logger.info("Using open models: teacher=%s  student=%s", args.teacher, args.student)
+    resolve_open_models(args)
 
     import random as _random
     _random.seed(args.seed)

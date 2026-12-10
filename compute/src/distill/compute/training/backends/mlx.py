@@ -20,13 +20,13 @@ from pathlib import Path
 import numpy as np
 
 from distill.infra.cli_common import add_cache_and_offline, apply_offline_env
-from distill.data.pipeline import DATASET_HELP
 from .mlx_lora import resolve_mlx_path as _resolve_mlx_path, check_mlx as _check_mlx
 from .mlx_trainer_state import write_trainer_state as _write_trainer_state
 from .mlx_loss import kd_loss
 from .mlx_prepare import prepare_dataset, setup_student
 from .mlx_train_loop import run_training_loop
 from distill.infra.config import cfg
+from .cli_args import add_model_args, resolve_open_models
 from distill.infra.train_utils import keep_awake
 
 LOG = logging.getLogger(__name__)
@@ -39,16 +39,13 @@ logging.basicConfig(
 
 def parse_args():
     p = argparse.ArgumentParser(description="MLX knowledge distillation")
-    p.add_argument("--teacher", type=str, default=cfg.models.default_teacher)
-    p.add_argument("--student", type=str, default=cfg.models.default_student)
-    p.add_argument("--open", action="store_true", help="Use open Qwen2 models (no HF login)")
-    p.add_argument("--dataset", type=str, default=cfg.models.default_dataset, help=DATASET_HELP)
+    add_model_args(p)
     p.add_argument("--output_dir", type=str, default="./distilled-mlx")
-    p.add_argument("--epochs", type=int, default=2)
+    p.add_argument("--epochs", type=int, default=cfg.training.epochs)
     p.add_argument("--batch_size", type=int, default=cfg.training.batch_size_mlx, help="Training batch size (default: 2)")
     p.add_argument("--lora_r", type=int, default=cfg.training.lora_r)
     p.add_argument("--kd_temp", type=float, default=cfg.training.kd_temperature, help="KD temperature")
-    p.add_argument("--max_samples", type=int, default=2000)
+    p.add_argument("--max_samples", type=int, default=cfg.training.max_samples)
     p.add_argument("--eval_steps", type=int, default=50)
     p.add_argument("--log_steps", type=int, default=10)
     p.add_argument("--learning_rate", type=float, default=cfg.training.learning_rate)
@@ -104,9 +101,7 @@ def main():  # noqa: C901
     except Exception as e:
         LOG.error("Could not query Metal device info: %s", e)
 
-    if args.open:
-        args.teacher, args.student = cfg.models.open_teacher, cfg.models.open_student
-        LOG.info("Using open models: teacher=%s  student=%s", args.teacher, args.student)
+    resolve_open_models(args)
     apply_offline_env(args.offline)
 
     output_dir = Path(args.output_dir).resolve()

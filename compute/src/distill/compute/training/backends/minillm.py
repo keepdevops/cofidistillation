@@ -15,9 +15,10 @@ from pathlib import Path
 import torch
 from peft import LoraConfig, get_peft_model
 
-from distill.data.pipeline import load_dataset_split, format_prompt_only, validate_dataset_schema, DATASET_HELP
+from distill.data.pipeline import load_dataset_split, format_prompt_only, validate_dataset_schema
 from distill.infra.cli_common import add_cache_and_offline, apply_offline_env, datasets_cache_dir, model_cache_dir
 from distill.infra.config import cfg
+from .cli_args import add_model_args, resolve_open_models
 from distill.infra.train_utils import get_device, keep_awake
 from transformers import (
     AutoModelForCausalLM,
@@ -45,19 +46,15 @@ from .minillm_utils import (  # noqa: F401 — re-exported for callers
 
 def parse_args():
     p = argparse.ArgumentParser(description="MiniLLM distillation on M3")
-    p.add_argument("--teacher", type=str, default=cfg.models.default_teacher)
-    p.add_argument("--student", type=str, default=cfg.models.default_student)
-    p.add_argument("--open", action="store_true",
-                   help="Use open models (Qwen2 1.5B→0.5B) — no HF login or Meta license")
-    p.add_argument("--dataset", type=str, default=cfg.models.default_dataset, help=DATASET_HELP)
+    add_model_args(p)
     p.add_argument("--output_dir", type=str, default="./distilled-minillm")
-    p.add_argument("--epochs", type=int, default=2)
+    p.add_argument("--epochs", type=int, default=cfg.training.epochs)
     p.add_argument("--batch_size", type=int, default=cfg.training.batch_size, help="Physical batch size (default: 8, optimized for M3 Max)")
     p.add_argument("--grad_acc", type=int, default=cfg.training.grad_accumulation_torch, help="Gradient accumulation steps (default: 8, effective batch = 64)")
     p.add_argument("--lora_r", type=int, default=cfg.training.lora_r)
     p.add_argument("--use_4bit_teacher", action="store_true")
     p.add_argument("--minillm_temp", type=float, default=cfg.training.kd_temperature, help="KD temperature")
-    p.add_argument("--max_samples", type=int, default=2000, help="Max train samples (for quick runs)")
+    p.add_argument("--max_samples", type=int, default=cfg.training.max_samples, help="Max train samples (for quick runs)")
     p.add_argument("--eval_steps", type=int, default=20, help="Run eval every N steps (default: 20; lower gives more detail, higher is faster)")
     p.add_argument("--num_generations", type=int, default=4, help="Generations per prompt for GRPO/MiniLLM (default: 4; more gives better advantage variance at cost of speed)")
     p.add_argument("--max_new_tokens", type=int, default=256, help="Max tokens to generate (default: 256; the reward's clipping check follows this value)")
@@ -78,10 +75,7 @@ def parse_args():
 
 def main():
     args = parse_args()
-    if args.open:
-        args.teacher = cfg.models.open_teacher
-        args.student = cfg.models.open_student
-        print("Using open models (no login):", args.teacher)
+    resolve_open_models(args)
     import random as _random
     _random.seed(args.seed)
     torch.manual_seed(args.seed)

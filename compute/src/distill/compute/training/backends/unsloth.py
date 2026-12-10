@@ -24,9 +24,10 @@ import os
 import sys
 from pathlib import Path
 
-from distill.data.pipeline import load_dataset_split, format_prompt_full, validate_dataset_schema, DATASET_HELP
+from distill.data.pipeline import load_dataset_split, format_prompt_full, validate_dataset_schema
 from distill.infra.cli_common import apply_offline_env
 from distill.infra.config import cfg
+from .cli_args import add_model_args, resolve_open_models
 from distill.infra.train_utils import keep_awake
 from .unsloth_trainer import UnslothKDTrainer  # noqa: F401 — re-exported for callers
 
@@ -40,16 +41,13 @@ logging.basicConfig(
 
 def parse_args():
     p = argparse.ArgumentParser(description="Unsloth knowledge distillation")
-    p.add_argument("--teacher", type=str, default=cfg.models.default_teacher)
-    p.add_argument("--student", type=str, default=cfg.models.default_student)
-    p.add_argument("--open", action="store_true", help="Use open Qwen2 models (no HF login)")
-    p.add_argument("--dataset", type=str, default=cfg.models.default_dataset, help=DATASET_HELP)
+    add_model_args(p)
     p.add_argument("--output_dir", type=str, default="./distilled-unsloth")
-    p.add_argument("--epochs", type=int, default=2)
+    p.add_argument("--epochs", type=int, default=cfg.training.epochs)
     p.add_argument("--batch_size", type=int, default=cfg.training.batch_size, help="Batch size (default: 8, tuned for M3 Max)")
     p.add_argument("--lora_r", type=int, default=cfg.training.lora_r)
     p.add_argument("--kd_temp", type=float, default=cfg.training.kd_temperature, help="KD temperature")
-    p.add_argument("--max_samples", type=int, default=2000)
+    p.add_argument("--max_samples", type=int, default=cfg.training.max_samples)
     p.add_argument("--eval_steps", type=int, default=50)
     p.add_argument("--learning_rate", type=float, default=cfg.training.learning_rate)
     p.add_argument("--q_bits", type=int, default=4, choices=[4, 8],
@@ -113,10 +111,7 @@ def main():
         )
         sys.exit(1)
 
-    if args.open:
-        args.teacher = cfg.models.open_teacher
-        args.student = cfg.models.open_student
-        LOG.info("Using open models: teacher=%s  student=%s", args.teacher, args.student)
+    resolve_open_models(args)
 
     import random as _random
     _random.seed(args.seed)

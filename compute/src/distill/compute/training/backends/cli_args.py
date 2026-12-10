@@ -1,0 +1,26 @@
+"""CLI flags and post-parse steps the distillation trainers (mlx, sft, minillm, unsloth) share."""
+from __future__ import annotations
+
+import argparse
+import logging
+
+from distill.data.pipeline import DATASET_HELP
+from distill.infra.config import cfg
+
+logger = logging.getLogger(__name__)
+
+
+def add_model_args(p: argparse.ArgumentParser) -> None:
+    """--teacher, --student, --open and --dataset, defaulting from ``cfg.models``."""
+    p.add_argument("--teacher", type=str, default=cfg.models.default_teacher)
+    p.add_argument("--student", type=str, default=cfg.models.default_student)
+    p.add_argument("--open", action="store_true",
+                   help="Use the open Qwen2 models (1.5B teacher, 0.5B student) — no HF login or licence")
+    p.add_argument("--dataset", type=str, default=cfg.models.default_dataset, help=DATASET_HELP)
+
+
+def resolve_open_models(args: argparse.Namespace) -> None:
+    """With ``--open``, replace the teacher and student by the open pair."""
+    if args.open:
+        args.teacher, args.student = cfg.models.teacher_student(True)
+        logger.info("Using open models: teacher=%s  student=%s", args.teacher, args.student)
