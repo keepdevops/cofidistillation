@@ -26,6 +26,7 @@ import sys
 from pathlib import Path
 
 from distill.data.pipeline import load_dataset_split, format_prompt_full, validate_dataset_schema, DATASET_HELP
+from distill.infra.cli_common import apply_offline_env
 from distill.infra.config import cfg
 from .unsloth_trainer import UnslothKDTrainer  # noqa: F401 — re-exported for callers
 
@@ -120,9 +121,7 @@ def main():
     import random as _random
     _random.seed(args.seed)
 
-    if args.offline:
-        os.environ["HF_HUB_OFFLINE"] = "1"
-        os.environ["HF_DATASETS_OFFLINE"] = "1"
+    apply_offline_env(args.offline)
 
     output_dir = Path(args.output_dir).resolve()
     output_dir.mkdir(parents=True, exist_ok=True)

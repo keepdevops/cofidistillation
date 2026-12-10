@@ -16,7 +16,7 @@ import math
 import os
 from pathlib import Path
 
-from distill.infra.cli_common import add_cache_and_offline
+from distill.infra.cli_common import add_cache_and_offline, apply_offline_env
 from distill.data.pipeline import load_dataset_split, format_prompt_full
 from ..backends.cpp_utils import find_gguf
 from distill.infra.config import cfg
@@ -65,10 +65,7 @@ def main():
     checkpoint_dir = Path(args.checkpoint) if args.checkpoint else output_dir
     jsonl_path = output_dir / "metrics.jsonl"
 
-    offline = args.offline or os.environ.get("HF_HUB_OFFLINE") == "1"
-    if offline:
-        os.environ["HF_HUB_OFFLINE"] = "1"
-        os.environ["HF_DATASETS_OFFLINE"] = "1"
+    offline = apply_offline_env(args.offline)
 
     cache_dir = os.environ.get("HF_HOME") or args.cache_dir
 

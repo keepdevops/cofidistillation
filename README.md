@@ -1439,7 +1439,6 @@ Python sources are split into three **separately installable packages** that sha
 │   └── src/distill/ui/
 │       ├── launch/                Gradio launcher (tabs, runner, wiring)
 │       ├── eval/                  Cofi Model Evaluator (Gradio)
-│       ├── reflex/                Reflex front-end
 │       ├── components/ tabs/ core/   Hardware gauges, A/B compare, export matrix UI, event bus, …
 ├── scripts/
 │   ├── install.sh                 Hardware-aware installer

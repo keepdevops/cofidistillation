@@ -39,7 +39,7 @@ logger = logging.getLogger(__name__)
 
 
 def parse_args():
-    from distill.infra.cli_common import add_cache_and_offline
+    from distill.infra.cli_common import add_cache_and_offline, apply_offline_env
     p = argparse.ArgumentParser(description="Generation-based quality eval: diversity + judge")
     p.add_argument("output_dir", type=str, help="Training output dir")
     p.add_argument("--checkpoint", type=str, default=None,
@@ -71,10 +71,7 @@ def main():
     checkpoint_dir = Path(args.checkpoint) if args.checkpoint else output_dir
     out_path = output_dir / "quality_metrics.json"
 
-    offline = args.offline or os.environ.get("HF_HUB_OFFLINE") == "1"
-    if offline:
-        os.environ["HF_HUB_OFFLINE"] = "1"
-        os.environ["HF_DATASETS_OFFLINE"] = "1"
+    offline = apply_offline_env(args.offline)
 
     cache_dir = os.environ.get("HF_HOME") or args.cache_dir
     device = get_device()

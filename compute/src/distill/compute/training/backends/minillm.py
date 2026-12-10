@@ -17,6 +17,7 @@ import torch
 from peft import LoraConfig, get_peft_model
 
 from distill.data.pipeline import load_dataset_split, format_prompt_only, validate_dataset_schema, DATASET_HELP
+from distill.infra.cli_common import apply_offline_env
 from distill.infra.config import cfg
 from distill.infra.train_utils import get_device
 from transformers import (
@@ -91,10 +92,7 @@ def main():
     device = get_device()
     print(f"Device: {device}")
 
-    offline = args.offline or os.environ.get("HF_HUB_OFFLINE") == "1"
-    if offline:
-        os.environ["HF_HUB_OFFLINE"] = "1"
-        os.environ["HF_DATASETS_OFFLINE"] = "1"
+    offline = apply_offline_env(args.offline)
 
     cache_dir = os.environ.get("HF_HOME") or args.cache_dir
     tokenizer = AutoTokenizer.from_pretrained(

@@ -93,9 +93,8 @@ def _check_torch():
 
 def load_model_and_tokenizer(model_dir: str, offline: bool):
     """Load HF model and tokenizer for tracing."""
-    import os
-    if offline:
-        os.environ["HF_HUB_OFFLINE"] = "1"
+    from distill.infra.cli_common import apply_offline_env
+    apply_offline_env(offline)
 
     from transformers import AutoModelForCausalLM, AutoTokenizer
     import torch

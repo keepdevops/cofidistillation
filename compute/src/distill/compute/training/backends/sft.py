@@ -30,6 +30,7 @@ from datasets import Dataset
 from peft import LoraConfig, get_peft_model
 
 from distill.data.pipeline import load_dataset_split, format_prompt_only, validate_dataset_schema, DATASET_HELP
+from distill.infra.cli_common import apply_offline_env
 from distill.infra.config import cfg
 from distill.infra.train_utils import get_device
 from .training_record import write_training_run
@@ -95,10 +96,7 @@ def main():
     labels_path = output_dir / "sft_labels.jsonl"
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    offline = args.offline or os.environ.get("HF_HUB_OFFLINE") == "1"
-    if offline:
-        os.environ["HF_HUB_OFFLINE"] = "1"
-        os.environ["HF_DATASETS_OFFLINE"] = "1"
+    offline = apply_offline_env(args.offline)
 
     cache_dir = os.environ.get("HF_HOME") or args.cache_dir
     ds_cache = os.environ.get("HF_DATASETS_CACHE") or args.cache_dir

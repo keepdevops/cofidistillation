@@ -28,6 +28,7 @@ from .perplexity import detect_step, last_step_in_jsonl
 from .perplexity_utils import append_row_if_new, eval_student_checkpoint, resolve_eval_backend
 from .eval_provenance import backend_name, utc_now_iso
 from distill.infra.train_utils import get_device
+from distill.infra.cli_common import apply_offline_env
 from distill.infra.config import cfg
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
@@ -96,10 +97,7 @@ def main():
     jsonl_path = output_dir / "metrics.jsonl"
     results_path = output_dir / "benchmark_results.json"
 
-    offline = args.offline or os.environ.get("HF_HUB_OFFLINE") == "1"
-    if offline:
-        os.environ["HF_HUB_OFFLINE"] = "1"
-        os.environ["HF_DATASETS_OFFLINE"] = "1"
+    offline = apply_offline_env(args.offline)
 
     cache_dir = os.environ.get("HF_HOME") or args.cache_dir
     ds_cache = os.environ.get("HF_DATASETS_CACHE") or args.cache_dir

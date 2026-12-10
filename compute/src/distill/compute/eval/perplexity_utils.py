@@ -9,6 +9,7 @@ from typing import Optional
 
 import torch
 
+from distill.infra.metrics_io import iter_jsonl
 from distill.infra.train_utils import clear_device_cache, get_device, load_student_model
 
 from ..backends.cpp_inference import compute_gguf_perplexity
@@ -56,14 +57,8 @@ def last_step_in_jsonl(jsonl_path) -> int:
         return 0
     last = 0
     try:
-        with open(jsonl_path) as f:
-            for line in f:
-                try:
-                    row = json.loads(line)
-                    last = max(last, row.get("step", 0))
-                except json.JSONDecodeError as exc:
-                    logger.warning("last_step_in_jsonl: %s: %s", type(exc).__name__, exc)
-                    continue
+        for row in iter_jsonl(jsonl_path, label="last_step_in_jsonl"):
+            last = max(last, row.get("step", 0))
     except OSError as exc:
         logger.warning("last_step_in_jsonl: %s: %s", type(exc).__name__, exc)
     return last
@@ -81,15 +76,10 @@ def append_row_if_new(jsonl_path, row: dict) -> bool:
     path = Path(jsonl_path)
     if path.exists():
         try:
-            with open(path) as f:
-                for line in f:
-                    try:
-                        if json.loads(line) == row:
-                            logger.info("Identical row already in %s; not appending", path)
-                            return False
-                    except json.JSONDecodeError as exc:
-                        logger.warning("append_row_if_new: %s: %s", type(exc).__name__, exc)
-                        continue
+            for existing in iter_jsonl(path, label="append_row_if_new"):
+                if existing == row:
+                    logger.info("Identical row already in %s; not appending", path)
+                    return False
         except OSError as e:
             logger.error("Could not read %s to check for duplicates: %s", path, e)
             raise

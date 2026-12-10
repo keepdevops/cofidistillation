@@ -9,6 +9,8 @@ import logging
 from pathlib import Path
 from typing import Any, Callable
 
+from distill.infra.metrics_io import iter_jsonl
+
 logger = logging.getLogger(__name__)
 
 # Trainer settings every backend shares.
@@ -20,17 +22,7 @@ def load_preference_dataset(dataset_path: str) -> Any:
     from datasets import load_dataset, Dataset
     p = Path(dataset_path)
     if p.exists() and p.suffix == ".jsonl":
-        import json
-        rows = []
-        for line in p.read_text().splitlines():
-            line = line.strip()
-            if line:
-                try:
-                    rows.append(json.loads(line))
-                except json.JSONDecodeError as exc:
-                    logger.warning("load_preference_dataset: %s: %s", type(exc).__name__, exc)
-                    continue
-        return Dataset.from_list(rows)
+        return Dataset.from_list(list(iter_jsonl(p, label="load_preference_dataset")))
     if dataset_path == "__flywheel__":
         from distill.data.flywheel import get_flywheel_dataset
         return get_flywheel_dataset()

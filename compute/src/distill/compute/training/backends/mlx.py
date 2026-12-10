@@ -20,7 +20,7 @@ from pathlib import Path
 
 import numpy as np
 
-from distill.infra.cli_common import add_cache_and_offline
+from distill.infra.cli_common import add_cache_and_offline, apply_offline_env
 from distill.data.pipeline import DATASET_HELP
 from .mlx_lora import resolve_mlx_path as _resolve_mlx_path, check_mlx as _check_mlx
 from .mlx_trainer_state import write_trainer_state as _write_trainer_state
@@ -107,9 +107,7 @@ def main():  # noqa: C901
     if args.open:
         args.teacher, args.student = cfg.models.open_teacher, cfg.models.open_student
         LOG.info("Using open models: teacher=%s  student=%s", args.teacher, args.student)
-    if args.offline:
-        os.environ["HF_HUB_OFFLINE"] = "1"
-        os.environ["HF_DATASETS_OFFLINE"] = "1"
+    apply_offline_env(args.offline)
 
     output_dir = Path(args.output_dir).resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
