@@ -8,9 +8,9 @@ import os
 import subprocess
 import sys
 
-logger = logging.getLogger(__name__)
+from distill.compute.monitoring.mfc import MFC_CLI
 
-MFC_CLI = "/Applications/Macs Fan Control.app/Contents/MacOS/Macs Fan Control"
+logger = logging.getLogger(__name__)
 
 def check_mfc_installed():
     """Check if Macs Fan Control app is installed."""

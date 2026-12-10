@@ -24,10 +24,9 @@ from distill.infra.config import cfg
 from distill.infra.log_once import warn_once
 
 from .mactop import MACTOP_BIN, MactopError, run_mactop
+from .mfc import MFC_CLI
 
 logger = logging.getLogger(__name__)
-
-MFC_CLI = "/Applications/Macs Fan Control.app/Contents/MacOS/Macs Fan Control"
 
 FAN_CURVE = [tuple(pair) for pair in cfg.thermal.fan_curve]
 

@@ -23,10 +23,9 @@ from pathlib import Path
 from distill.infra.log_once import warn_once
 
 from .mactop import MACTOP_BIN, MactopError, read_soc_metrics
+from .mfc import MFC_CLI
 
 logger = logging.getLogger(__name__)
-
-MFC_CLI = "/Applications/Macs Fan Control.app/Contents/MacOS/Macs Fan Control"
 
 
 def is_mfc_app_running():

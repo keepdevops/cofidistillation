@@ -30,7 +30,8 @@ from peft import LoraConfig, get_peft_model
 from distill.data.pipeline import load_dataset_split, format_prompt_only, validate_dataset_schema
 from distill.infra.cli_common import add_cache_and_offline, apply_offline_env, datasets_cache_dir, model_cache_dir
 from distill.infra.config import cfg
-from .cli_args import add_model_args, resolve_open_models
+from distill.compute.lora_targets import LORA_ATTENTION_MODULES
+from .cli_args import add_common_train_args, add_model_args, resolve_open_models
 from distill.infra.train_utils import get_device, keep_awake
 from .training_record import write_training_run
 from .sft_dataset import (  # noqa: F401 — re-exported for callers
@@ -52,13 +53,12 @@ logger = logging.getLogger(__name__)
 def parse_args():
     p = argparse.ArgumentParser(description="SFT warmup for curriculum distillation")
     add_model_args(p)
+    add_common_train_args(p)
     p.add_argument("--output_dir", type=str, default=f"./{OUT_TORCH_DIR}")
     p.add_argument("--epochs", type=int, default=cfg.training.sft_epochs,
                    help="SFT warmup epochs (default: 1 — just one pass)")
     p.add_argument("--batch_size", type=int, default=cfg.training.batch_size, help="Physical batch size (default: 8, optimized for M3 Max)")
     p.add_argument("--grad_acc", type=int, default=cfg.training.grad_accumulation_torch, help="Gradient accumulation steps (default: 8, effective batch = 64)")
-    p.add_argument("--lora_r", type=int, default=cfg.training.lora_r)
-    p.add_argument("--max_samples", type=int, default=cfg.training.max_samples)
     p.add_argument("--max_new_tokens", type=int, default=cfg.training.sft_max_new_tokens,
                    help="Max tokens teacher generates per prompt (default: 256; 128 truncated most "
                         "answers mid-sentence)")
@@ -67,9 +67,6 @@ def parse_args():
     p.add_argument("--learning_rate", type=float, default=cfg.training.sft_learning_rate,
                    help="Learning rate (default: 5e-5; 2e-4 doubled WikiText-2 perplexity)")
     add_cache_and_offline(p)
-    p.add_argument("--watchdog", action="store_true",
-                   help="Enable pause.flag callback for watchdog")
-    p.add_argument("--seed", type=int, default=cfg.training.seed, help="Random seed for reproducibility (default: 42)")
     return p.parse_args()
 
 
@@ -138,7 +135,7 @@ def main():
     peft_cfg = LoraConfig(
         r=args.lora_r,
         lora_alpha=args.lora_r * 2,
-        target_modules=["q_proj", "k_proj", "v_proj", "o_proj"],
+        target_modules=LORA_ATTENTION_MODULES,
         lora_dropout=0.0,
         bias="none",
         task_type="CAUSAL_LM",

@@ -18,7 +18,8 @@ from peft import LoraConfig, get_peft_model
 from distill.data.pipeline import load_dataset_split, split_train_val, format_prompt_only, validate_dataset_schema
 from distill.infra.cli_common import add_cache_and_offline, apply_offline_env, datasets_cache_dir, model_cache_dir
 from distill.infra.config import cfg
-from .cli_args import add_model_args, resolve_open_models
+from distill.compute.lora_targets import LORA_ATTENTION_MODULES
+from .cli_args import add_common_train_args, add_model_args, resolve_open_models
 from distill.infra.train_utils import get_device, keep_awake
 from transformers import (
     AutoModelForCausalLM,
@@ -48,14 +49,13 @@ from distill.infra.artifacts import OUT_TORCH_DIR
 def parse_args():
     p = argparse.ArgumentParser(description="MiniLLM distillation on M3")
     add_model_args(p)
+    add_common_train_args(p)
     p.add_argument("--output_dir", type=str, default=f"./{OUT_TORCH_DIR}")
     p.add_argument("--epochs", type=int, default=cfg.training.epochs)
     p.add_argument("--batch_size", type=int, default=cfg.training.batch_size, help="Physical batch size (default: 8, optimized for M3 Max)")
     p.add_argument("--grad_acc", type=int, default=cfg.training.grad_accumulation_torch, help="Gradient accumulation steps (default: 8, effective batch = 64)")
-    p.add_argument("--lora_r", type=int, default=cfg.training.lora_r)
     p.add_argument("--use_4bit_teacher", action="store_true")
     p.add_argument("--minillm_temp", type=float, default=cfg.training.kd_temperature, help="KD temperature")
-    p.add_argument("--max_samples", type=int, default=cfg.training.max_samples, help="Max train samples (for quick runs)")
     p.add_argument("--eval_steps", type=int, default=cfg.training.eval_steps, help="Run eval every N steps (default: 20; lower gives more detail, higher is faster)")
     p.add_argument("--num_generations", type=int, default=cfg.training.num_generations, help="Generations per prompt for GRPO/MiniLLM (default: 4; more gives better advantage variance at cost of speed)")
     p.add_argument("--max_new_tokens", type=int, default=cfg.training.max_new_tokens, help="Max tokens to generate (default: 256; the reward's clipping check follows this value)")
@@ -67,8 +67,6 @@ def parse_args():
                    help="Save a checkpoint every N steps (default: 20) so quality can be evaluated mid-run")
     p.add_argument("--eval_split", type=float, default=cfg.eval.val_size, help="Eval dataset size as fraction of train (default: 0.02 = 2%%)")
     add_cache_and_offline(p)
-    p.add_argument("--watchdog", action="store_true", help="Enable pause.flag callback for watchdog")
-    p.add_argument("--seed", type=int, default=cfg.training.seed, help="Random seed for reproducibility (default: 42)")
     return p.parse_args()
 
 
@@ -132,7 +130,7 @@ def main():
     peft_config = LoraConfig(
         r=args.lora_r,
         lora_alpha=args.lora_r * 2,
-        target_modules=["q_proj", "k_proj", "v_proj", "o_proj"],
+        target_modules=LORA_ATTENTION_MODULES,
         lora_dropout=0.0,
         bias="none",
         task_type="CAUSAL_LM",

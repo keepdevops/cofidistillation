@@ -22,6 +22,7 @@ from transformers import (
 from torch.utils.data import Dataset
 from distill.infra.cli_common import model_cache_dir, datasets_cache_dir
 from distill.infra.train_utils import get_device, keep_awake
+from .cli_args import add_watchdog_arg
 
 
 def parse_args():
@@ -36,7 +37,7 @@ def parse_args():
     p.add_argument("--temperature", type=float, default=5.0)
     p.add_argument("--alpha", type=float, default=0.5)
     p.add_argument("--cache_dir", type=str, default=None)
-    p.add_argument("--watchdog", action="store_true", help="Enable pause.flag callback for watchdog")
+    add_watchdog_arg(p)
     return p.parse_args()
 
 

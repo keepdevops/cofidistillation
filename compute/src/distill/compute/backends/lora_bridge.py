@@ -10,6 +10,7 @@ from typing import Any
 
 from distill.config.schemas import LoRAConfig as PyLoRAConfig
 from distill.compute.backends.struct_wrappers import validate_thermal
+from distill.compute.lora_targets import LORA_QV_MODULES
 
 logger = logging.getLogger(__name__)
 
@@ -38,7 +39,7 @@ def build_lora_config(
     """
     if alpha is None:
         alpha = rank * 2
-    targets = target_modules or ["q_proj", "v_proj"]
+    targets = target_modules or LORA_QV_MODULES
 
     CppLoRA, _ = _try_cpp_lora()
     if CppLoRA is not None:

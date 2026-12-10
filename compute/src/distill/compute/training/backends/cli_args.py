@@ -24,3 +24,18 @@ def resolve_open_models(args: argparse.Namespace) -> None:
     if args.open:
         args.teacher, args.student = cfg.models.teacher_student(True)
         logger.info("Using open models: teacher=%s  student=%s", args.teacher, args.student)
+
+
+def add_watchdog_arg(p: argparse.ArgumentParser) -> None:
+    """--watchdog: honour the pause.flag the thermal watchdog writes."""
+    p.add_argument("--watchdog", action="store_true", help="Enable pause.flag callback for watchdog")
+
+
+def add_common_train_args(p: argparse.ArgumentParser) -> None:
+    """--lora_r, --max_samples, --seed and --watchdog, defaulting from ``cfg.training``."""
+    p.add_argument("--lora_r", type=int, default=cfg.training.lora_r)
+    p.add_argument("--max_samples", type=int, default=cfg.training.max_samples,
+                   help="Max train samples (for quick runs)")
+    p.add_argument("--seed", type=int, default=cfg.training.seed,
+                   help="Random seed for reproducibility (default: 42)")
+    add_watchdog_arg(p)

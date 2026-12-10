@@ -9,6 +9,7 @@ import logging
 from pathlib import Path
 from typing import Any, Callable
 
+from distill.compute.lora_targets import LORA_QV_MODULES
 from distill.infra.metrics_io import iter_jsonl
 
 logger = logging.getLogger(__name__)
@@ -82,7 +83,7 @@ def run_alignment(
             tokenizer.pad_token = tokenizer.eos_token
         model = get_peft_model(model, LoraConfig(
             task_type=TaskType.CAUSAL_LM, r=lora_rank, lora_alpha=lora_alpha,
-            target_modules=["q_proj", "v_proj"],
+            target_modules=LORA_QV_MODULES,
         ))
 
         dataset = load_preference_dataset(dataset_path)
