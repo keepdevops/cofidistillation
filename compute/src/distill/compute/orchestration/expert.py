@@ -36,6 +36,7 @@ import os
 import sys
 from pathlib import Path
 
+from distill.compute.backend_choices import TRAIN_BACKENDS
 from distill.infra.config import cfg
 from distill.infra.paths import project_dir
 from distill.infra.logging_setup import LOG_DATE_FORMAT, setup_logging
@@ -206,7 +207,7 @@ def main() -> None:
     ap.add_argument("--n_parallel", type=int, default=4)
     ap.add_argument("--batch_size", type=int, default=16)
     ap.add_argument("--backend", type=str, default="mlx",
-                    choices=["mlx", "pytorch", "unsloth"])
+                    choices=TRAIN_BACKENDS)
     ap.add_argument("--epochs", type=int, default=3)
     ap.add_argument("--lora_r", type=int, default=32)
     ap.add_argument("--export", type=str, default="gguf")

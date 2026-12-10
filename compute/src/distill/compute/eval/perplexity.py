@@ -15,6 +15,7 @@ import logging
 import math
 from pathlib import Path
 
+from distill.compute.backend_choices import EVAL_BACKENDS
 from distill.infra.cli_common import add_cache_and_offline, apply_offline_env, datasets_cache_dir, model_cache_dir
 from distill.data.pipeline import load_dataset_split, split_train_val, format_prompt_full
 from ..backends.cpp_utils import find_gguf
@@ -49,7 +50,7 @@ def parse_args():
     p.add_argument("--step", type=int, default=None,
                    help="Step number to record in metrics.jsonl (default: auto-detect from checkpoint)")
     add_cache_and_offline(p)
-    p.add_argument("--backend", type=str, default="auto", choices=["auto", "pytorch", "mlx", "gguf"],
+    p.add_argument("--backend", type=str, default="auto", choices=EVAL_BACKENDS,
                    help="Inference backend: gguf (llama.cpp/Metal) > mlx > pytorch for speed (default: auto)")
     p.add_argument("--compare_teacher", action="store_true",
                    help="Also eval teacher model and log perplexity gap")

@@ -11,6 +11,7 @@ import os
 from distill.infra.config import cfg
 from .airgap_catalog import ALPACA_DATASET
 from distill.infra.logging_setup import setup_logging
+from distill.infra.paths import set_hf_cache_env
 
 setup_logging()
 logger = logging.getLogger(__name__)
@@ -52,7 +53,7 @@ def main():
     args = p.parse_args()
 
     os.makedirs(args.output, exist_ok=True)
-    os.environ["HF_DATASETS_CACHE"] = os.path.abspath(args.output)
+    set_hf_cache_env(datasets_cache=os.path.abspath(args.output))
 
     from datasets import load_dataset
 

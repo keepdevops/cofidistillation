@@ -8,6 +8,8 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
+from distill.infra.paths import HF_DATASETS_CACHE_VAR, HF_HOME_VAR
+
 
 def add_cache_and_offline(p: argparse.ArgumentParser) -> None:
     """--cache_dir and --offline (shared by eval, filtering, and several distill scripts)."""
@@ -48,9 +50,9 @@ def hf_datasets_offline() -> Iterator[None]:
 
 def model_cache_dir(args: argparse.Namespace) -> str | None:
     """Where to cache models: $HF_HOME if set, else ``--cache_dir``."""
-    return os.environ.get("HF_HOME") or args.cache_dir
+    return os.environ.get(HF_HOME_VAR) or args.cache_dir
 
 
 def datasets_cache_dir(args: argparse.Namespace) -> str | None:
     """Where to cache datasets: $HF_DATASETS_CACHE if set, else ``--cache_dir``."""
-    return os.environ.get("HF_DATASETS_CACHE") or args.cache_dir
+    return os.environ.get(HF_DATASETS_CACHE_VAR) or args.cache_dir

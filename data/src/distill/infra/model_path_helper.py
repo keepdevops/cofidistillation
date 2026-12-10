@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 from typing import Optional
 from distill.infra.artifacts import HF_CONFIG_FILE, METRICS_FILE
+from distill.infra.paths import HF_HOME_VAR
 
 
 def get_model_base_path() -> Path:
@@ -97,7 +98,7 @@ def get_hf_cache_path() -> Optional[Path]:
     3. ./scripts/hf_cache
     4. ~/.cache/huggingface
     """
-    hf_home = os.environ.get("HF_HOME")
+    hf_home = os.environ.get(HF_HOME_VAR)
     if hf_home:
         path = Path(hf_home)
         if path.exists():

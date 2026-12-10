@@ -26,6 +26,7 @@ from datasets import load_dataset
 from .perplexity import detect_step, last_step_in_jsonl
 from .perplexity_utils import append_row_if_new, eval_student_checkpoint, resolve_eval_backend
 from .eval_provenance import backend_name, utc_now_iso
+from distill.compute.backend_choices import EVAL_BACKENDS
 from distill.infra.train_utils import get_device
 from distill.infra.cli_common import add_cache_and_offline, apply_offline_env, datasets_cache_dir, model_cache_dir
 from distill.compute.orchestration.airgap_catalog import WIKITEXT_CONFIG, WIKITEXT_DATASET
@@ -57,7 +58,7 @@ def parse_args():
     p.add_argument("--step", type=int, default=None,
                    help="Step number to record (default: auto-detect)")
     add_cache_and_offline(p)
-    p.add_argument("--backend", type=str, default="auto", choices=["auto", "pytorch", "mlx", "gguf"],
+    p.add_argument("--backend", type=str, default="auto", choices=EVAL_BACKENDS,
                    help="Inference backend: gguf (llama.cpp/Metal) > mlx > pytorch for speed (default: auto)")
     return p.parse_args()
 

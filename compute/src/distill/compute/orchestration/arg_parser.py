@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import logging
 
+from distill.compute.backend_choices import TRAIN_BACKENDS
 from distill.infra.config import cfg
 from distill.infra.artifacts import EXPERIMENT_LOG_FILE, OUT_TORCH_DIR
 from distill.infra.logging_setup import LOG_DATE_FORMAT, setup_logging
@@ -45,7 +46,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
         "--backend",
         type=str,
         default="pytorch",
-        choices=["pytorch", "mlx", "unsloth"],
+        choices=TRAIN_BACKENDS,
         help="Training backend (default: pytorch — existing behavior unchanged)",
     )
     ap.add_argument(

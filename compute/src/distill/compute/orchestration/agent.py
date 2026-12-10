@@ -15,7 +15,7 @@ Usage:
 from __future__ import annotations
 
 from distill.infra.config import cfg as app_cfg  # `cfg` is a local name in places below
-from distill.infra.paths import hf_home, hub_dir_name, project_dir
+from distill.infra.paths import HF_HOME_VAR, hf_home, hub_dir_name, project_dir
 import json
 import logging
 import os
@@ -194,7 +194,7 @@ def _run_memory_check(args) -> None:
         )
         return params * 2 * 4 / 1e9
 
-    cache_dir = os.environ.get("HF_HOME") or args.__dict__.get("cache_dir")
+    cache_dir = os.environ.get(HF_HOME_VAR) or args.__dict__.get("cache_dir")
     teacher_id, student_id = app_cfg.models.teacher_student(args.open)
     est = _estimate_gb(teacher_id, cache_dir) + _estimate_gb(student_id, cache_dir)
     if est > 0:

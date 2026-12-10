@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import gradio as gr
 
+from distill.compute.backend_choices import EVAL_BACKENDS
+
 from .gradio_ui_tab_compare import build_compare_panel
 from distill.infra.config import cfg
 
@@ -48,7 +50,7 @@ def build_batch_eval_tab(path: str) -> dict:
                 10, 500, value=cfg.eval.n_samples, step=10, label="N samples", scale=2
             )
             qual_backend = gr.Dropdown(
-                choices=["auto", "pytorch", "mlx", "gguf"],
+                choices=EVAL_BACKENDS,
                 value="auto",
                 label="Backend",
                 scale=1,
@@ -78,7 +80,7 @@ def build_batch_eval_tab(path: str) -> dict:
         )
         with gr.Row():
             ppl_backend = gr.Dropdown(
-                choices=["auto", "pytorch", "mlx", "gguf"],
+                choices=EVAL_BACKENDS,
                 value="auto",
                 label="Backend",
                 scale=1,
@@ -103,7 +105,7 @@ def build_batch_eval_tab(path: str) -> dict:
                 50, 1000, value=cfg.eval.n_sequences, step=50, label="N sequences", scale=2
             )
             bench_backend = gr.Dropdown(
-                choices=["auto", "pytorch", "mlx", "gguf"],
+                choices=EVAL_BACKENDS,
                 value="auto",
                 label="Backend",
                 scale=1,

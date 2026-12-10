@@ -4,6 +4,7 @@ from __future__ import annotations
 import gradio as gr
 from pathlib import Path
 
+from distill.compute.backend_choices import TRAIN_BACKENDS
 from distill.infra.paths import project_dir
 from distill.config.presets import KNOWN_STUDENTS
 from distill.infra.config import cfg
@@ -160,7 +161,7 @@ def build_tab_expert(students):
                     scale=2,
                 )
                 ep_distill_backend = gr.Dropdown(
-                    choices=["mlx", "pytorch", "unsloth"],
+                    choices=TRAIN_BACKENDS,
                     value="mlx",
                     label="Backend",
                     scale=1,

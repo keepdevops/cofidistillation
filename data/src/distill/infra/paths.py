@@ -45,9 +45,21 @@ def scripts_dir() -> Path:
     return project_dir() / "scripts"
 
 
+HF_HOME_VAR = "HF_HOME"
+HF_DATASETS_CACHE_VAR = "HF_DATASETS_CACHE"
+
+
 def hf_home() -> Path:
     """The Hugging Face cache root: $HF_HOME, else ~/.cache/huggingface."""
-    return Path(os.environ.get("HF_HOME") or Path.home() / ".cache" / "huggingface")
+    return Path(os.environ.get(HF_HOME_VAR) or Path.home() / ".cache" / "huggingface")
+
+
+def set_hf_cache_env(hf_home_dir: str | Path | None = None, datasets_cache: str | Path | None = None) -> None:
+    """Point the Hugging Face libraries at these folders (whichever are given) for this process."""
+    if hf_home_dir is not None:
+        os.environ[HF_HOME_VAR] = str(hf_home_dir)
+    if datasets_cache is not None:
+        os.environ[HF_DATASETS_CACHE_VAR] = str(datasets_cache)
 
 
 def hub_dir_name(model_id: str) -> str:

@@ -23,6 +23,7 @@ from pathlib import Path
 
 import torch
 
+from distill.compute.backend_choices import EVAL_BACKENDS
 from distill.data.pipeline import load_dataset_split, split_train_val, format_prompt_only
 from .eval_provenance import backend_name
 from distill.infra.cli_common import (
@@ -59,7 +60,7 @@ def parse_args():
     p.add_argument("--temperature", type=float, default=cfg.eval.temperature)
     p.add_argument("--batch_size", type=int, default=cfg.eval.batch_size)
     p.add_argument("--backend", type=str, default="auto",
-                   choices=["auto", "pytorch", "mlx", "gguf"])
+                   choices=EVAL_BACKENDS)
     p.add_argument("--judge", action="store_true",
                    help="Run LLM-as-judge scoring")
     p.add_argument("--judge_teacher_ppl", action="store_true",

@@ -26,6 +26,7 @@ from pathlib import Path
 
 from distill.data.pipeline import load_dataset_split, format_prompt_full, validate_dataset_schema
 from distill.infra.cli_common import apply_offline_env
+from distill.infra.paths import HF_DATASETS_CACHE_VAR
 from distill.infra.config import cfg
 from distill.compute.lora_targets import LORA_ATTENTION_MODULES
 from .cli_args import add_common_train_args, add_model_args, resolve_open_models
@@ -146,7 +147,7 @@ def main():
     )
     LOG.info("Student loaded with Unsloth LoRA.")
 
-    ds_cache = os.environ.get("HF_DATASETS_CACHE")
+    ds_cache = os.environ.get(HF_DATASETS_CACHE_VAR)
     LOG.info("Loading dataset: %s", args.dataset)
     train_split = load_dataset_split(args.dataset, args.max_samples, ds_cache, args.offline)
     validate_dataset_schema(train_split, args.dataset, logger=LOG)

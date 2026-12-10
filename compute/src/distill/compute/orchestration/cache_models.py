@@ -12,6 +12,7 @@ from pathlib import Path
 from distill.infra.config import cfg
 from .airgap_catalog import BENCH_MODELS, LLAMA_MODELS
 from distill.infra.logging_setup import setup_logging
+from distill.infra.paths import set_hf_cache_env
 
 setup_logging()
 logger = logging.getLogger(__name__)
@@ -34,7 +35,7 @@ def main():
     models = args.models or (OPEN_MODELS if args.open else DEFAULT_MODELS)
 
     os.makedirs(args.output, exist_ok=True)
-    os.environ["HF_HOME"] = os.path.abspath(args.output)
+    set_hf_cache_env(os.path.abspath(args.output))
 
     from transformers import AutoModelForCausalLM, AutoModelForSequenceClassification, AutoTokenizer
 

@@ -16,8 +16,10 @@ import os
 import sys
 from pathlib import Path
 
+from distill.compute.backend_choices import TRAIN_BACKENDS
 from distill.infra.cli_common import OFFLINE_ENV
 from distill.infra.logging_setup import setup_logging
+from distill.infra.paths import set_hf_cache_env
 
 setup_logging()
 log = logging.getLogger(__name__)
@@ -46,11 +48,8 @@ def cmd_run(args):
     else:
         log.warning("No SHA256SUMS found — skipping integrity check")
 
-    os.environ.update({
-        "HF_HOME": str(hf_cache),
-        "HF_DATASETS_CACHE": str(ds_cache),
-        **OFFLINE_ENV,
-    })
+    set_hf_cache_env(hf_cache, ds_cache)
+    os.environ.update(OFFLINE_ENV)
     log.info("Offline env set: HF_HOME=%s", hf_cache)
 
     try:
@@ -107,7 +106,7 @@ def main():
     run.add_argument("--bundle", default="./airgap_bundle",
                      help="Path to bundle directory created by 'prepare'")
     run.add_argument("--open", action="store_true", help="Use open models (Qwen2)")
-    run.add_argument("--backend", default="mlx", choices=["mlx", "pytorch", "unsloth"],
+    run.add_argument("--backend", default="mlx", choices=TRAIN_BACKENDS,
                      help="Training backend (default: mlx)")
     run.add_argument("--export", default="gguf", choices=["gguf", "coreml", "all", "none"],
                      help="Export format after training (default: gguf)")

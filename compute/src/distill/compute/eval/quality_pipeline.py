@@ -232,12 +232,7 @@ def run_embedding_phase(
             device,
             batch_size=batch_size,
         )
-        result = {
-            "enabled": True,
-            "mean_pairwise_distance": emb_div["mean_pairwise_distance"],
-            "std_pairwise_distance": emb_div["std_pairwise_distance"],
-            "coverage_radius_95": emb_div["coverage_radius_95"],
-        }
+        result = {"enabled": True, **{k: v for k, v in emb_div.items() if k != "embeddings"}}
         logger.info(
             "  Mean pairwise distance: %.4f", emb_div["mean_pairwise_distance"]
         )

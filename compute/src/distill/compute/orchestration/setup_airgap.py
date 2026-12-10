@@ -14,6 +14,7 @@ from .airgap_catalog import (
     ALPACA_DATASET, BENCH_MODELS, DATASETS, LLAMA_MODELS, OPEN_MODELS, hub_folder,
 )
 from distill.infra.logging_setup import setup_logging
+from distill.infra.paths import set_hf_cache_env
 
 setup_logging()
 logger = logging.getLogger(__name__)
@@ -197,11 +198,10 @@ Examples:
     if args.output:
         cache_dir = os.path.abspath(args.output)
         os.makedirs(cache_dir, exist_ok=True)
-        os.environ["HF_HOME"] = cache_dir
-        os.environ["HF_DATASETS_CACHE"] = cache_dir
+        set_hf_cache_env(cache_dir, cache_dir)
     else:
         cache_dir = os.path.expanduser("~/.cache/huggingface")
-        os.environ["HF_HOME"] = cache_dir
+        set_hf_cache_env(cache_dir)
 
     logger.info("Caching to: %s", cache_dir)
     logger.info("Models: %s", "Qwen2 (open)" if args.open else "Llama (requires HF login)")

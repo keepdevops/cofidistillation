@@ -8,7 +8,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from distill.infra.paths import hub_dir_name
+from distill.infra.paths import hub_dir_name, set_hf_cache_env
 from .airgap_catalog import (  # noqa: F401 — re-exported through airgap.py
     BENCH_MODELS, DATASETS, LLAMA_MODELS, MLX_CONVERT_MAP, OPEN_MODELS,
 )
@@ -80,8 +80,7 @@ def cmd_prepare(args) -> None:
     ds_cache.mkdir(parents=True, exist_ok=True)
     mlx_models.mkdir(parents=True, exist_ok=True)
 
-    os.environ["HF_HOME"] = str(hf_cache)
-    os.environ["HF_DATASETS_CACHE"] = str(ds_cache)
+    set_hf_cache_env(hf_cache, ds_cache)
 
     models = OPEN_MODELS if args.open else LLAMA_MODELS
     if not args.skip_bench:
