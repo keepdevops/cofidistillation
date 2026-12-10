@@ -16,6 +16,8 @@ import os
 import sys
 from pathlib import Path
 
+from distill.infra.cli_common import OFFLINE_ENV
+
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 log = logging.getLogger(__name__)
 
@@ -46,9 +48,7 @@ def cmd_run(args):
     os.environ.update({
         "HF_HOME": str(hf_cache),
         "HF_DATASETS_CACHE": str(ds_cache),
-        "HF_HUB_OFFLINE": "1",
-        "HF_DATASETS_OFFLINE": "1",
-        "TRANSFORMERS_OFFLINE": "1",
+        **OFFLINE_ENV,
     })
     log.info("Offline env set: HF_HOME=%s", hf_cache)
 

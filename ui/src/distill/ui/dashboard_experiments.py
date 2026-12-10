@@ -1,11 +1,11 @@
 """
 Dashboard experiments tab: experiment history from experiment_log.jsonl.
 """
-import json
 import logging
 from pathlib import Path
 
 import gradio as gr
+from distill.data.experiments.experiment_log import ExperimentLog
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -15,20 +15,8 @@ logger = logging.getLogger(__name__)
 
 def load_experiments(log_path):
     """Load experiment_log.jsonl and return (rows, trend_fig)."""
-    p = Path(log_path)
-    if not p.exists():
-        return [], None
-    records = []
     try:
-        with open(p) as f:
-            for line in f:
-                line = line.strip()
-                if line:
-                    try:
-                        records.append(json.loads(line))
-                    except json.JSONDecodeError as exc:
-                        logger.error("load_experiments JSON decode error in %s: %s", log_path, exc)
-                        continue
+        records = ExperimentLog(log_path).load_all()
     except OSError as exc:
         logger.error("load_experiments OSError reading %s: %s", log_path, exc)
         return [], None

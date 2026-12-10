@@ -12,6 +12,7 @@ from functools import lru_cache
 from typing import Any
 
 import gradio as gr
+from distill.infra.cli_common import OFFLINE_ENV
 from distill.ui.tokens import COLOR_SUCCESS, COLOR_TEXT_MUTED, rgba
 
 logger = logging.getLogger(__name__)
@@ -63,11 +64,7 @@ def airgap_env_vars() -> dict[str, str]:
     """Return environment variable overrides for offline operation."""
     if not is_airgap():
         return {}
-    return {
-        "HF_DATASETS_OFFLINE": "1",
-        "TRANSFORMERS_OFFLINE": "1",
-        "HF_HUB_OFFLINE": "1",
-    }
+    return dict(OFFLINE_ENV)
 
 
 def apply_airgap_env() -> None:
