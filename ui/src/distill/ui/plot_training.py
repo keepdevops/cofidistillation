@@ -19,8 +19,9 @@ import matplotlib.pyplot as plt
 from ..infra.metrics_io import load_metrics
 from distill.compute.export.plot_helpers import no_data_text
 from distill.infra.artifacts import OUT_TORCH_DIR
+from distill.infra.logging_setup import setup_logging
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
+setup_logging()
 logger = logging.getLogger(__name__)
 
 

@@ -29,13 +29,10 @@ from distill.infra.config import cfg
 from .cli_args import add_model_args, resolve_open_models
 from distill.infra.train_utils import keep_awake
 from distill.infra.artifacts import CHECKPOINT_FILE, DISTILL_CONFIG_FILE, METRICS_FILE, MLX_WEIGHTS_FILE, OUT_MLX_DIR, TRAINER_STATE_FILE
+from distill.infra.logging_setup import LOG_DATE_FORMAT, setup_logging
 
 LOG = logging.getLogger(__name__)
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s [%(levelname)s] %(message)s",
-    datefmt="%Y-%m-%d %H:%M:%S",
-)
+setup_logging(datefmt=LOG_DATE_FORMAT)
 
 
 def parse_args():

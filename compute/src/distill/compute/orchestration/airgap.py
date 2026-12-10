@@ -17,8 +17,9 @@ import sys
 from pathlib import Path
 
 from distill.infra.cli_common import OFFLINE_ENV
+from distill.infra.logging_setup import setup_logging
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
+setup_logging()
 log = logging.getLogger(__name__)
 
 from .airgap_prepare import (  # noqa: F401 — re-exported for callers

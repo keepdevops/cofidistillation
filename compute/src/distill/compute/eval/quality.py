@@ -36,8 +36,9 @@ from .quality_backend import select_backend, load_student_backend
 from .quality_pipeline import run_generation_phase, run_quality_gate_phase, run_embedding_phase
 from .quality_teacher_eval import run_teacher_eval
 from distill.infra.artifacts import QUALITY_METRICS_FILE
+from distill.infra.logging_setup import setup_logging
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
+setup_logging()
 logger = logging.getLogger(__name__)
 
 

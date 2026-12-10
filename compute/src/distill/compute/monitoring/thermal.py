@@ -16,12 +16,9 @@ import argparse
 import logging
 import os
 import sys
+from distill.infra.logging_setup import LOG_DATE_FORMAT, setup_logging
 
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s [%(levelname)s] %(message)s",
-    datefmt="%Y-%m-%d %H:%M:%S",
-)
+setup_logging(datefmt=LOG_DATE_FORMAT)
 logger = logging.getLogger(__name__)
 
 from distill.infra.config import cfg  # noqa: E402

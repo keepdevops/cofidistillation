@@ -8,6 +8,7 @@ import logging
 
 from distill.infra.config import cfg
 from distill.infra.artifacts import EXPERIMENT_LOG_FILE, OUT_TORCH_DIR
+from distill.infra.logging_setup import LOG_DATE_FORMAT, setup_logging
 
 
 def resolve_backend_defaults(args: argparse.Namespace) -> argparse.Namespace:
@@ -145,8 +146,4 @@ def build_arg_parser() -> argparse.ArgumentParser:
 def setup_logging(verbose: bool = False) -> None:
     """Configure root logger level and format."""
     level = logging.DEBUG if verbose else logging.INFO
-    logging.basicConfig(
-        level=level,
-        format="%(asctime)s [%(levelname)s] %(message)s",
-        datefmt="%Y-%m-%d %H:%M:%S",
-    )
+    setup_logging(level, datefmt=LOG_DATE_FORMAT)

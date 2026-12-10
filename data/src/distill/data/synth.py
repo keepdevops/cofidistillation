@@ -40,8 +40,9 @@ from .synth_helpers import (  # noqa: F401 — re-exported for callers
     generate_text, batch_generate_texts, compute_perplexity,
     load_seeds, format_seed_examples,
 )
+from distill.infra.logging_setup import setup_logging
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
+setup_logging()
 logger = logging.getLogger(__name__)
 
 INSTRUCTION_PROMPT = """\

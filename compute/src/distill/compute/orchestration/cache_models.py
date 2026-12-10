@@ -11,8 +11,9 @@ from pathlib import Path
 
 from distill.infra.config import cfg
 from .airgap_catalog import BENCH_MODELS, LLAMA_MODELS
+from distill.infra.logging_setup import setup_logging
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
+setup_logging()
 logger = logging.getLogger(__name__)
 
 _DEFAULT_MODELS = [*LLAMA_MODELS, *BENCH_MODELS]

@@ -21,13 +21,10 @@ import argparse
 import logging
 import sys
 from pathlib import Path
+from distill.infra.logging_setup import LOG_DATE_FORMAT, setup_logging
 
 LOG = logging.getLogger(__name__)
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s [%(levelname)s] %(message)s",
-    datefmt="%Y-%m-%d %H:%M:%S",
-)
+setup_logging(datefmt=LOG_DATE_FORMAT)
 
 SWIFT_SNIPPET_TEMPLATE = """
 // ── Swift inference snippet ────────────────────────────────────────────────

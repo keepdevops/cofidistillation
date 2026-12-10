@@ -26,8 +26,9 @@ from .perplexity_utils import (  # noqa: F401 — re-exported for callers
 )
 from .eval_provenance import backend_name, utc_now_iso, write_json
 from distill.infra.artifacts import METRICS_FILE, PERPLEXITY_RESULTS_FILE
+from distill.infra.logging_setup import setup_logging
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
+setup_logging()
 logger = logging.getLogger(__name__)
 
 

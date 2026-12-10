@@ -29,8 +29,9 @@ import logging
 import re
 from multiprocessing import Pool, cpu_count
 from pathlib import Path
+from distill.infra.logging_setup import setup_logging
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
+setup_logging()
 logger = logging.getLogger(__name__)
 
 from ..infra.cli_common import add_cache_and_offline, apply_offline_env, datasets_cache_dir, model_cache_dir
@@ -39,7 +40,7 @@ from .pipeline import load_dataset_split, ngrams
 from .filter_rules import (
     MIN_INSTRUCTION_WORDS, MAX_INSTRUCTION_WORDS,
     MIN_RESPONSE_WORDS, MAX_RESPONSE_WORDS,
-    MIN_DISTINCT2, JACCARD_DEDUP_THRESHOLD,
+    MIN_DISTINCT2, JACCARD_DEDUP_THRESHOLD, FILTER_REASONS,
     score_example, _filter_one, _score_one,
 )
 from .filter_score import (  # noqa: F401 — re-exported for callers
@@ -94,12 +95,7 @@ def main():
     stats = {
         "source": args.dataset,
         "n_loaded": len(ds),
-        "filtered_empty": 0,
-        "filtered_instruction_length": 0,
-        "filtered_response_length": 0,
-        "filtered_refusal": 0,
-        "filtered_noise": 0,
-        "filtered_distinct2": 0,
+        **dict.fromkeys(FILTER_REASONS, 0),
         "filtered_dedup": 0,
         "n_passed": 0,
         "n_final": 0,
@@ -122,15 +118,9 @@ def main():
                 passed.append(item)
 
     logger.info(
-        "Pass 1 complete: %d / %d passed  "
-        "(empty=%d, instr_len=%d, resp_len=%d, refusal=%d, noise=%d, d2=%d)",
+        "Pass 1 complete: %d / %d passed  (%s)",
         len(passed), len(ds),
-        stats["filtered_empty"],
-        stats["filtered_instruction_length"],
-        stats["filtered_response_length"],
-        stats["filtered_refusal"],
-        stats["filtered_noise"],
-        stats["filtered_distinct2"],
+        ", ".join(f"{label}={stats[key]}" for key, label in FILTER_REASONS.items()),
     )
     stats["n_passed"] = len(passed)
 

@@ -38,12 +38,9 @@ from pathlib import Path
 
 from distill.infra.config import cfg
 from distill.infra.paths import project_dir
+from distill.infra.logging_setup import LOG_DATE_FORMAT, setup_logging
 
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s [%(levelname)s] %(message)s",
-    datefmt="%Y-%m-%d %H:%M:%S",
-)
+setup_logging(datefmt=LOG_DATE_FORMAT)
 LOG = logging.getLogger(__name__)
 
 PROJECT_DIR = project_dir()

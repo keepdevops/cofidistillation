@@ -19,8 +19,9 @@ from pathlib import Path
 
 from distill.infra.metrics_io import load_trainer_state
 from distill.infra.artifacts import OUT_TORCH_DIR, PAUSE_FLAG_FILE
+from distill.infra.logging_setup import setup_logging
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
+setup_logging()
 logger = logging.getLogger(__name__)
 
 

@@ -31,8 +31,9 @@ from distill.infra.cli_common import add_cache_and_offline, apply_offline_env, d
 from distill.compute.orchestration.airgap_catalog import WIKITEXT_CONFIG, WIKITEXT_DATASET
 from distill.infra.config import cfg
 from distill.infra.artifacts import BENCHMARK_RESULTS_FILE, METRICS_FILE
+from distill.infra.logging_setup import setup_logging
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
+setup_logging()
 logger = logging.getLogger(__name__)
 
 

@@ -10,8 +10,9 @@ import os
 
 from distill.infra.config import cfg
 from .airgap_catalog import ALPACA_DATASET
+from distill.infra.logging_setup import setup_logging
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
+setup_logging()
 logger = logging.getLogger(__name__)
 
 

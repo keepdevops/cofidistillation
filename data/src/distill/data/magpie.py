@@ -22,8 +22,9 @@ from distill.infra.cli_common import apply_offline_env, model_cache_dir
 from distill.infra.config import cfg
 from distill.infra.paths import project_dir
 from distill.infra.train_utils import get_device
+from distill.infra.logging_setup import setup_logging
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
+setup_logging()
 LOG = logging.getLogger(__name__)
 
 from .magpie_filter import (  # noqa: E402

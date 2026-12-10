@@ -14,9 +14,10 @@ import logging
 import subprocess
 import sys
 from pathlib import Path
+from distill.infra.logging_setup import setup_logging
 
 logger = logging.getLogger(__name__)
-logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
+setup_logging()
 
 
 def _ensure_gradio() -> None:

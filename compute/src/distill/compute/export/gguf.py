@@ -16,6 +16,7 @@ from pathlib import Path
 
 from distill.infra.config import cfg
 from distill.infra.paths import project_dir
+from distill.infra.logging_setup import setup_logging
 
 logger = logging.getLogger(__name__)
 
@@ -31,7 +32,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 
 def main(argv: list[str] | None = None) -> int:
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
+    setup_logging()
     args = parse_args(argv)
     model_dir = Path(args.model_dir).expanduser()
     if not model_dir.is_dir():

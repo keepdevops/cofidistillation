@@ -14,6 +14,23 @@ MAX_RESPONSE_WORDS = cfg.filter.max_response_words
 MIN_DISTINCT2 = cfg.filter.min_distinct2
 JACCARD_DEDUP_THRESHOLD = cfg.filter.max_jaccard
 
+# Why an example was rejected -> short label for the pass-1 log line. The worker returns the key;
+# filter.py counts them in this order.
+REASON_EMPTY = "filtered_empty"
+REASON_INSTRUCTION_LENGTH = "filtered_instruction_length"
+REASON_RESPONSE_LENGTH = "filtered_response_length"
+REASON_REFUSAL = "filtered_refusal"
+REASON_NOISE = "filtered_noise"
+REASON_DISTINCT2 = "filtered_distinct2"
+FILTER_REASONS = {
+    REASON_EMPTY: "empty",
+    REASON_INSTRUCTION_LENGTH: "instr_len",
+    REASON_RESPONSE_LENGTH: "resp_len",
+    REASON_REFUSAL: "refusal",
+    REASON_NOISE: "noise",
+    REASON_DISTINCT2: "d2",
+}
+
 TASK_VERBS = {
     "explain", "describe", "compare", "analyze", "list", "write", "create",
     "summarize", "calculate", "solve", "translate", "classify", "define",
@@ -58,19 +75,19 @@ def _filter_one(args):
     ex, min_instr, max_instr, min_resp, max_resp, min_d2 = args
     instruction, response = _extract_pair(ex)
     if not instruction or not response:
-        return "filtered_empty", None
+        return REASON_EMPTY, None
     i_words = len(instruction.split())
     r_words = len(response.split())
     if i_words < min_instr or i_words > max_instr:
-        return "filtered_instruction_length", None
+        return REASON_INSTRUCTION_LENGTH, None
     if r_words < min_resp or r_words > max_resp:
-        return "filtered_response_length", None
+        return REASON_RESPONSE_LENGTH, None
     if is_refusal(response):
-        return "filtered_refusal", None
+        return REASON_REFUSAL, None
     if is_noise(response):
-        return "filtered_noise", None
+        return REASON_NOISE, None
     if distinct2(response) < min_d2:
-        return "filtered_distinct2", None
+        return REASON_DISTINCT2, None
     return None, {
         "instruction": instruction,
         "input": ex.get("input", "").strip() if hasattr(ex, "get") else "",

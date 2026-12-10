@@ -12,7 +12,18 @@ import urllib.request
 from dataclasses import dataclass
 from typing import Any
 
+from .webhook_config import (
+    EVENT_CHECKPOINT_SAVED, EVENT_RUN_COMPLETE, EVENT_RUN_FAILED, EVENT_THERMAL_ALERT,
+)
+
 logger = logging.getLogger(__name__)
+
+EVENT_ICONS = {
+    EVENT_RUN_COMPLETE:     "✅",
+    EVENT_RUN_FAILED:       "❌",
+    EVENT_THERMAL_ALERT:    "🌡",
+    EVENT_CHECKPOINT_SAVED: "💾",
+}
 
 
 @dataclass
@@ -28,12 +39,7 @@ class WebhookEvent:
             self.data = {}
 
     def to_slack_payload(self) -> dict:
-        icon = {
-            "run_complete":      "✅",
-            "run_failed":        "❌",
-            "thermal_alert":     "🌡",
-            "checkpoint_saved":  "💾",
-        }.get(self.event, "ℹ")
+        icon = EVENT_ICONS.get(self.event, "ℹ")
         return {
             "text": f"{icon} *{self.title}*",
             "blocks": [
@@ -127,7 +133,7 @@ def notify_run_complete(
     elapsed: str, dry_run: bool = False,
 ) -> None:
     send(
-        event="run_complete",
+        event=EVENT_RUN_COMPLETE,
         title=f"Run Complete — {model}",
         body=(
             f"Backend: `{backend}` · Loss: `{loss:.4f}` · "
@@ -140,7 +146,7 @@ def notify_run_complete(
 
 def notify_thermal_alert(cpu: float, gpu: float, threshold: float, dry_run: bool = False) -> None:
     send(
-        event="thermal_alert",
+        event=EVENT_THERMAL_ALERT,
         title="⚠ Thermal Alert",
         body=f"CPU: `{cpu:.0f}°C` · GPU: `{gpu:.0f}°C` · Threshold: `{threshold:.0f}°C`",
         data={"cpu_temp": cpu, "gpu_temp": gpu, "threshold": threshold},

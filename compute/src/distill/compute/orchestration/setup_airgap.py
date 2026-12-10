@@ -13,8 +13,9 @@ from pathlib import Path
 from .airgap_catalog import (
     ALPACA_DATASET, BENCH_MODELS, DATASETS, LLAMA_MODELS, OPEN_MODELS, hub_folder,
 )
+from distill.infra.logging_setup import setup_logging
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
+setup_logging()
 logger = logging.getLogger(__name__)
 
 

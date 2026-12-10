@@ -43,8 +43,9 @@ from transformers import (
     TrainingArguments,
 )
 from distill.infra.artifacts import OUT_TORCH_DIR, SFT_CHECKPOINT_DIR
+from distill.infra.logging_setup import setup_logging
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
+setup_logging()
 logger = logging.getLogger(__name__)
 
 
