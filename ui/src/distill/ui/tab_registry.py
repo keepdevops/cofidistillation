@@ -125,7 +125,6 @@ _DYNAMIC: dict[str, tuple[str, str]] = {
     "swarm_export":   ("distill.ui.tabs.swarm_export",      "build_tab"),
     "alignment":      ("distill.ui.tabs.alignment",         "build_tab"),
     "experiments":    ("distill.ui.tabs.experiments",       "build_tab"),
-    "training_live":   ("distill.ui.tabs.training_live",    "build_tab"),
     "eval_comparison": ("distill.ui.tabs.eval_comparison",  "build_tab"),
     "quantize_export":   ("distill.ui.tabs.quantize_export",   "build_tab"),
     "configure_backend": ("distill.ui.tabs.configure_backend", "build_tab"),

@@ -22,7 +22,6 @@ TAB_MANIFEST = [
     ("🎓 SFT",               "sft"),
     ("🧠 Distillation",      "distillation"),
     ("⚖ Alignment",         "alignment"),
-    ("📈 Training Live",     "training_live"),
     ("📊 Eval & Compare",    "eval_comparison"),
     ("📋 Eval Config",       "eval"),
     ("💬 Generate",          "generate"),

@@ -43,45 +43,33 @@ _SCAN_ROOTS = [
 ]
 
 
-def detect_artifacts_summary() -> tuple[str, list[str]]:
-    """Scan known paths for trained model artifacts.
-
-    Returns (markdown_summary, list_of_paths).
-    Reuses distill.infra.artifact_detector where available.
-    """
-    try:
-        from distill.infra.artifact_detector import detect_artifacts
-        artifacts = detect_artifacts()
-        if not artifacts:
-            return "_No artifacts found in standard output directories._", []
-        lines = ["| Path | Format | Size |", "|---|---|---|"]
-        paths = []
-        for a in artifacts:
-            path = str(a.get("path", ""))
-            fmt  = a.get("format", "unknown")
-            size = _dir_size_str(path)
-            lines.append(f"| `{path}` | {fmt} | {size} |")
-            paths.append(path)
-        return "\n".join(lines), paths
-    except ImportError as exc:
-        logger.info("detect_artifacts_summary: optional import unavailable: %s", exc)
-
-    found: list[str] = []
+def _scan_dirs():
+    """Each existing scan root and its immediate sub-folders (one folder per run)."""
     for root in _SCAN_ROOTS:
-        if not root.exists():
+        if root.exists():
+            yield root
+            yield from (d for d in sorted(root.iterdir()) if d.is_dir())
+
+
+def detect_artifacts_summary() -> tuple[str, list[str]]:
+    """Scan the known output folders for trained model artifacts.
+
+    Returns (markdown_summary, list_of_folders). `detect_artifacts` takes one output folder and returns a dict, so it is
+    called per folder; a folder with no model formats is left out.
+    """
+    from distill.infra.artifact_detector import detect_artifacts
+
+    paths: list[str] = []
+    lines = ["| Path | Format | Size |", "|---|---|---|"]
+    for d in _scan_dirs():
+        info = detect_artifacts(str(d))
+        if info.get("error") or not info.get("formats"):
             continue
-        for p in root.rglob("*.gguf"):
-            found.append(str(p))
-        for p in root.glob("*/config.json"):
-            found.append(str(p.parent))
-
-    if not found:
-        return "_No artifacts found. Run a training job first._", []
-
-    lines = ["| Path | Size |", "|---|---|"]
-    for f in found[:20]:
-        lines.append(f"| `{f}` | {_dir_size_str(f)} |")
-    return "\n".join(lines), found[:20]
+        paths.append(str(d))
+        lines.append(f"| `{d}` | {', '.join(info['formats'])} | {_dir_size_str(str(d))} |")
+    if not paths:
+        return "_No artifacts found in the standard output folders. Run a training job first._", []
+    return "\n".join(lines[:2] + lines[2:52]), paths[:50]
 
 
 def generate_swarm_config(

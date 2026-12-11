@@ -54,7 +54,7 @@ def test_registry_tabs():
     from distill.infra.registry import registry
     keys = registry.tab_keys()
     assert len(keys) >= 12
-    for required in ("hardware", "swarm_export", "alignment", "training_live"):
+    for required in ("hardware", "swarm_export", "alignment"):
         assert required in keys, f"Missing tab: {required}"
 
 

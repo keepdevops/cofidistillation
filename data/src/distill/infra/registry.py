@@ -198,7 +198,6 @@ def _register_defaults() -> None:
         ("sft",              "distill.ui.launch.tabs.tab_configure", "build_tab_configure", "🎓 SFT", "🎓"),
         ("distillation",     "distill.ui.launch.tabs.tab_expert",  "build_tab_expert", "🧠 Distil", "🧠"),
         ("alignment",        "distill.ui.tabs.alignment",          "build_tab", "⚖ Align",          "⚖"),
-        ("training_live",    "distill.ui.tabs.training_live",      "build_tab", "📈 Live",           "📈"),
         ("eval_comparison",  "distill.ui.tabs.eval_comparison",    "build_tab", "📊 Eval",           "📊"),
         ("quantize_export",  "distill.ui.tabs.quantize_export",    "build_tab", "📤 Export",         "📤"),
         ("swarm_export",     "distill.ui.tabs.swarm_export",       "build_tab", "🚀 Swarm",          "🚀"),

@@ -1,7 +1,7 @@
 """Reusable hardware gauge components (CPU%, RAM, GPU temp, power).
 
 Renders as HTML metric cards that can be placed in any tab.
-Separate from hardware.py to allow reuse in training_live.py sidebar.
+Separate from hardware.py so other tabs can reuse it.
 """
 from __future__ import annotations
 
