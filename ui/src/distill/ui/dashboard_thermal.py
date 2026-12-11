@@ -59,8 +59,8 @@ def read_mactop():
             try:
                 if float(val) >= _pause_threshold:
                     lines.append(f"⚠ {label} >= {_pause_threshold:.0f}°C — watchdog pause threshold")
-            except (TypeError, ValueError):
-                logger.error("read_mactop: non-numeric temp value for %s: %r", label, val)
+            except (TypeError, ValueError) as exc:
+                logger.error("read_mactop: non-numeric temp value for %s: %r (%s)", label, val, exc)
         return "\n".join(lines)
     except Exception as exc:
         logger.error("read_mactop error: %s", exc)

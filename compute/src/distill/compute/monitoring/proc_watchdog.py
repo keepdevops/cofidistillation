@@ -86,8 +86,8 @@ class ProcWatchdog:
         try:
             self.sender(pid, sig)
             return "ok"
-        except ProcessLookupError:
-            logger.warning("pid %d already gone", pid)
+        except ProcessLookupError as exc:
+            logger.warning("pid %d already gone: %s", pid, exc)
             return "gone"
         except OSError as exc:
             logger.error("cannot signal pid %d (%s): %s", pid, sig.name, exc)

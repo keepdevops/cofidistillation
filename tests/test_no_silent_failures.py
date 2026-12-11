@@ -1,4 +1,4 @@
-"""Every `except` in the three packages must log at warning level or above, or re-raise.
+"""Every `except` in the three packages must log at warning level or above, or re-raise, and the log must say what failed (the exception, or exc_info). Bare `except:` and `except BaseException` must re-raise.
 
 A handler that only passes, returns or continues hides the failure from everyone,
 including whoever is debugging it later; a debug or info line is invisible at the
@@ -40,6 +40,25 @@ def _handled(handler: ast.ExceptHandler) -> bool:
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "warn_once":
             return True
     return False
+
+
+def _drops_cause(handler: ast.ExceptHandler) -> bool:
+    """A handler that logs but never mentions the exception (no `as e` use, exc_info, or .exception)."""
+    if _caught(handler) & (EXPECTED | {"queue.Empty", "Empty", "queue"}):
+        return False
+    nodes = list(ast.walk(handler))
+    if any(isinstance(n, ast.Raise) for n in nodes):
+        return False
+    if handler.name and any(isinstance(n, ast.Name) and n.id == handler.name for n in nodes):
+        return False
+    return not any((isinstance(n, ast.keyword) and n.arg == "exc_info")
+                   or (isinstance(n, ast.Attribute) and n.attr == "exception") for n in nodes)
+
+
+def _bare_catch_all(handler: ast.ExceptHandler) -> bool:
+    """`except:` / `except BaseException:` that does not re-raise also eats SystemExit and Ctrl-C."""
+    broad = handler.type is None or ast.unparse(handler.type) == "BaseException"
+    return broad and not any(isinstance(n, ast.Raise) for n in ast.walk(handler))
 
 
 def _suppress_names(tree: ast.AST) -> set[str]:
@@ -85,3 +104,30 @@ def test_guard_rejects_quiet_handlers_and_accepts_loud_ones():
     assert _handled(_handler("try:\n    x()\nexcept queue.Empty:\n    pass"))
     assert not _handled(_handler("try:\n    x()\nexcept Empty:\n    pass"))
     assert _handled(_handler("try:\n    x()\nexcept OSError:\n    warn_once(logger, 'k', 'x')"))
+
+
+def _handlers():
+    for _, path in source_files():
+        for node in ast.walk(ast.parse(path.read_text())):
+            if isinstance(node, ast.ExceptHandler):
+                yield f"{path.relative_to(ROOT)}:{node.lineno}", node
+
+
+def test_handlers_say_what_failed():
+    lost = [where for where, h in _handlers() if _drops_cause(h)]
+    assert not lost, "except blocks that log but drop the exception (use `as exc` and log it, or exc_info=True):\n  " + "\n  ".join(lost)
+
+
+def test_no_bare_catch_all_without_reraise():
+    bad = [where for where, h in _handlers() if _bare_catch_all(h)]
+    assert not bad, "bare `except:` / `except BaseException` that swallows SystemExit and Ctrl-C:\n  " + "\n  ".join(bad)
+
+
+def test_new_rules_reject_the_bad_shapes():
+    assert _drops_cause(_handler("try:\n    x()\nexcept OSError:\n    logger.error('failed')"))
+    assert not _drops_cause(_handler("try:\n    x()\nexcept OSError as e:\n    logger.error('failed: %s', e)"))
+    assert not _drops_cause(_handler("try:\n    x()\nexcept OSError:\n    logger.error('failed', exc_info=True)"))
+    assert not _drops_cause(_handler("try:\n    x()\nexcept ImportError:\n    logger.info('no dep')"))
+    assert _bare_catch_all(_handler("try:\n    x()\nexcept:\n    logger.error('x')"))
+    assert _bare_catch_all(_handler("try:\n    x()\nexcept BaseException as e:\n    logger.error('x', e)"))
+    assert not _bare_catch_all(_handler("try:\n    x()\nexcept BaseException:\n    cleanup()\n    raise"))
