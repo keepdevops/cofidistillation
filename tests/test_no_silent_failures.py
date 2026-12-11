@@ -131,3 +131,27 @@ def test_new_rules_reject_the_bad_shapes():
     assert _bare_catch_all(_handler("try:\n    x()\nexcept:\n    logger.error('x')"))
     assert _bare_catch_all(_handler("try:\n    x()\nexcept BaseException as e:\n    logger.error('x', e)"))
     assert not _bare_catch_all(_handler("try:\n    x()\nexcept BaseException:\n    cleanup()\n    raise"))
+
+
+# Fan control talks to Macs Fan Control, whose CLI/exit codes are not relied on; the owner drives the fans by hand.
+FAN_FILES = {"fan_control.py", "temp_logger.py", "dashboard_thermal.py"}
+
+
+def _discarded_subprocess(tree: ast.AST) -> list[int]:
+    """Lines of `subprocess.run/call(...)` used as a statement with no `check=`: the exit code is dropped."""
+    return [n.lineno for n in ast.walk(tree)
+            if isinstance(n, ast.Expr) and isinstance(n.value, ast.Call)
+            and ast.unparse(n.value.func) in ("subprocess.run", "subprocess.call")
+            and not any(k.arg == "check" for k in n.value.keywords)]
+
+
+def test_subprocess_exit_codes_are_not_discarded():
+    bad = [f"{path.relative_to(ROOT)}:{line}" for _, path in source_files() if path.name not in FAN_FILES
+           for line in _discarded_subprocess(ast.parse(path.read_text()))]
+    assert not bad, "subprocess result dropped (add check=True, or keep and test the returncode):\n  " + "\n  ".join(bad)
+
+
+def test_subprocess_rule_shapes():
+    assert _discarded_subprocess(ast.parse("subprocess.run(['x'])"))
+    assert not _discarded_subprocess(ast.parse("subprocess.run(['x'], check=True)"))
+    assert not _discarded_subprocess(ast.parse("r = subprocess.run(['x'])"))
