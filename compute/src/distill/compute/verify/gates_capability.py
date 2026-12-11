@@ -101,7 +101,8 @@ def top_answer_share(answers: list[str]) -> tuple[str, float]:
     return top, 100 * n / len(answers)
 
 
-def compare(teacher: dict, student: dict, base: dict | None = None) -> list[GateResult]:
+def compare(teacher: dict, student: dict, base: dict | None = None, control: dict | None = None,
+            control_gate=None) -> list[GateResult]:
     """Turn the ``measure`` results into the retention, speed, memory, gain-over-base and collapse gates."""
     v = cfg.verify
     t_acc, s_acc = _acc(teacher), _acc(student)
@@ -119,7 +120,8 @@ def compare(teacher: dict, student: dict, base: dict | None = None) -> list[Gate
     memory = (passed if 0 < mem <= v.max_mem_gb else failed)(
         "peak_memory", f"{mem:.2f} GB peak vs {v.max_mem_gb} GB ceiling", mem, v.max_mem_gb)
     return [retention, speed, memory, _gain_over_base(student, base), _degenerate_output(student), top5.gate(teacher, student),
-            *_paired_gates(teacher, student, base)]
+            *_paired_gates(teacher, student, base),
+            *([control_gate(student.get("hits"), control["hits"] if control else None)] if control_gate else [])]
 
 
 def _paired_gates(teacher: dict, student: dict, base: dict | None) -> list[GateResult]:
@@ -147,8 +149,8 @@ def _degenerate_output(student: dict) -> GateResult:
     return (passed if share <= limit else failed)(name, detail, share, limit)
 
 
-def run_capability(teacher: str, student: str, rows: list[EvalRow], is_lora: bool,
-                   base: str | None = None) -> list[GateResult]:
+def run_capability(teacher: str, student: str, rows: list[EvalRow], is_lora: bool, base: str | None = None,
+                   control: str | None = None, control_is_lora: bool = False, control_gate=None) -> list[GateResult]:
     LOG.info("measuring teacher %s on %d rows", teacher, len(rows))
     t = measure(teacher, rows, is_lora=False)
     LOG.info("measuring student %s", student)
@@ -157,4 +159,8 @@ def run_capability(teacher: str, student: str, rows: list[EvalRow], is_lora: boo
     if base and base != student:
         LOG.info("measuring untrained base %s", base)
         b = measure(base, rows, is_lora=False)
-    return compare(t, s, b)
+    c = None
+    if control:
+        LOG.info("measuring plain-SFT control %s", control)
+        c = measure(control, rows, is_lora=control_is_lora)
+    return compare(t, s, b, c, control_gate)

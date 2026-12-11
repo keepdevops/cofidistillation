@@ -202,6 +202,7 @@ class VerifyConfig:
     merge_drift: float = 1e-4           # max |merged - unmerged| logit difference (LoRA)
     min_first_token_agreement: float = 0.45  # share of eval rows where student and teacher pick the same first token;
     #   provisional: 0.538 for a student that learned the task, <= 0.362 for untrained/collapsed ones (240 rows, 1 good student)
+    min_gain_over_control: float = 0.0  # points the distilled student must add over a plain-SFT control (interval must clear it)
     ci_level: float = 0.95              # confidence level of the paired-bootstrap intervals (retention_ci, gain_ci)
     bootstrap_iters: int = 2000         # row resamples per interval
     bootstrap_seed: int = 0             # fixed so the same results always give the same verdict

@@ -63,7 +63,7 @@ def mcnemar_exact(a: list[bool], b: list[bool]) -> tuple[int, int, float]:
     return only_a, only_b, min(1.0, 2 * tail)
 
 
-def _verdict(name: str, lo: float, hi: float, threshold: float, detail: str, point: float) -> GateResult:
+def verdict(name: str, lo: float, hi: float, threshold: float, detail: str, point: float) -> GateResult:
     """PASS if the interval is above the threshold, FAIL if wholly below, otherwise NOT_CHECKED."""
     if lo >= threshold:
         return passed(name, detail + f"; the whole interval clears {threshold}", point, threshold)
@@ -85,7 +85,7 @@ def retention_ci(teacher_hits: list[bool], student_hits: list[bool]) -> GateResu
         return failed(name, "teacher scored 0 on the eval set; the eval or the scorer is broken")
     lo, hi, used = paired_bootstrap(student_hits, teacher_hits, ratio)
     detail = f"retention {s_acc / t_acc:.3f}, {level:.0%} paired-bootstrap interval [{lo:.3f}, {hi:.3f}] over {n} rows ({used} resamples)"
-    return _verdict(name, lo, hi, need, detail, s_acc / t_acc)
+    return verdict(name, lo, hi, need, detail, s_acc / t_acc)
 
 
 def gain_ci(student_hits: list[bool], base_hits: list[bool] | None) -> GateResult:
@@ -99,4 +99,4 @@ def gain_ci(student_hits: list[bool], base_hits: list[bool] | None) -> GateResul
     only_s, only_b, p = mcnemar_exact(student_hits, base_hits)
     detail = (f"gain {gain:+.1f} points, {level:.0%} paired interval [{lo:+.1f}, {hi:+.1f}] over {n} rows ({used} resamples); "
               f"McNemar: student alone right on {only_s}, base alone on {only_b}, p={p:.3g}")
-    return _verdict(name, lo, hi, need, detail, gain)
+    return verdict(name, lo, hi, need, detail, gain)
