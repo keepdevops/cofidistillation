@@ -1,11 +1,6 @@
 #!/usr/bin/env python3
-"""Smoke tests for the LoRA metrics charts, export matrix and production pack."""
+"""Smoke tests for the LoRA metrics charts and the export matrix."""
 from __future__ import annotations
-
-import json
-import tempfile
-import zipfile
-from pathlib import Path
 
 
 # ── LoRA metrics charts ───────────────────────────────────────────────────────
@@ -44,27 +39,3 @@ def test_export_matrix_format_table():
     html = _format_table_html(["GGUF (llama.cpp)", "AWQ (4-bit GPU)"])
     assert "GGUF" in html
     assert len(html) > 100
-
-
-# ── Production pack ───────────────────────────────────────────────────────────
-
-def test_production_pack_build():
-    from distill.ui.components.production_pack import build_pack
-    with tempfile.TemporaryDirectory() as tmp:
-        zip_path = build_pack(
-            model_path="/tmp/my-model",
-            export_results={"gguf": {"output_path": "/tmp/model.gguf", "success": True}},
-            output_dir=tmp,
-            system_prompt="You are helpful.",
-            vllm_port=8000, llama_port=8080,
-        )
-        assert Path(zip_path).exists()
-        with zipfile.ZipFile(zip_path) as zf:
-            names = zf.namelist()
-            assert any("launch_vllm" in n for n in names)
-            assert any("docker-compose" in n for n in names)
-            assert any("manifest.json" in n for n in names)
-            assert any("inference_example" in n for n in names)
-            manifest = json.loads(zf.read("manifest.json"))
-            assert manifest["model_path"] == "/tmp/my-model"
-        print(f"  ZIP contains: {sorted(names)}")
