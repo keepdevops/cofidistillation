@@ -10,6 +10,7 @@ In polling loops use `warn_once` (distill.infra.log_once): a warning the first t
 from __future__ import annotations
 
 import ast
+import re
 
 from _sources import ROOT, source_files
 
@@ -17,6 +18,27 @@ from _sources import ROOT, source_files
 LOUD = {"warning", "warn", "error", "exception", "critical"}
 ANY_LEVEL = LOUD | {"debug", "info"}
 EXPECTED = {"ImportError", "ModuleNotFoundError", "KeyboardInterrupt"}
+
+
+NESTED = (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef)
+LOGGER_NAME = re.compile(r"^(self\.)?_?(logger|log|logging)$", re.IGNORECASE)
+
+
+def _body_nodes(handler: ast.ExceptHandler):
+    """Nodes that run when the handler runs: not those inside a nested def/lambda/class, which may never be called."""
+    stack = list(handler.body)
+    while stack:
+        node = stack.pop()
+        yield node
+        if not isinstance(node, NESTED):
+            stack.extend(ast.iter_child_nodes(node))
+
+
+def _is_logger(receiver: ast.expr) -> bool:
+    """A real logger: `logger`, `LOG`, `log`, `self.logger`, `logging`, or `logging.getLogger(...)`.
+    Matching on the substring "log" accepted `dialog.warning(...)` and `catalog.error(...)`."""
+    text = ast.unparse(receiver)
+    return bool(LOGGER_NAME.match(text)) or text.endswith("logging.getLogger(__name__)") or text.startswith("logging.getLogger(")
 
 
 def _caught(handler: ast.ExceptHandler) -> set[str]:
@@ -30,12 +52,11 @@ def _handled(handler: ast.ExceptHandler) -> bool:
     if caught == {"queue.Empty", "queue"}:
         return True
     levels = ANY_LEVEL if caught & EXPECTED else LOUD
-    for node in ast.walk(handler):
+    for node in _body_nodes(handler):
         if isinstance(node, ast.Raise):
             return True
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
-            receiver = ast.unparse(node.func.value).lower()
-            if node.func.attr in levels and "log" in receiver:
+            if node.func.attr in levels and _is_logger(node.func.value):
                 return True
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "warn_once":
             return True
@@ -46,7 +67,7 @@ def _drops_cause(handler: ast.ExceptHandler) -> bool:
     """A handler that logs but never mentions the exception (no `as e` use, exc_info, or .exception)."""
     if _caught(handler) & (EXPECTED | {"queue.Empty", "Empty", "queue"}):
         return False
-    nodes = list(ast.walk(handler))
+    nodes = list(_body_nodes(handler))
     if any(isinstance(n, ast.Raise) for n in nodes):
         return False
     if handler.name and any(isinstance(n, ast.Name) and n.id == handler.name for n in nodes):
@@ -58,7 +79,7 @@ def _drops_cause(handler: ast.ExceptHandler) -> bool:
 def _bare_catch_all(handler: ast.ExceptHandler) -> bool:
     """`except:` / `except BaseException:` that does not re-raise also eats SystemExit and Ctrl-C."""
     broad = handler.type is None or ast.unparse(handler.type) == "BaseException"
-    return broad and not any(isinstance(n, ast.Raise) for n in ast.walk(handler))
+    return broad and not any(isinstance(n, ast.Raise) for n in _body_nodes(handler))
 
 
 def _suppress_names(tree: ast.AST) -> set[str]:
@@ -137,12 +158,40 @@ def test_new_rules_reject_the_bad_shapes():
 FAN_FILES = {"fan_control.py", "temp_logger.py", "dashboard_thermal.py"}
 
 
+SUBPROCESS_CALLS = {"subprocess.run", "subprocess.call", "os.system"}
+
+
 def _discarded_subprocess(tree: ast.AST) -> list[int]:
-    """Lines of `subprocess.run/call(...)` used as a statement with no `check=`: the exit code is dropped."""
-    return [n.lineno for n in ast.walk(tree)
-            if isinstance(n, ast.Expr) and isinstance(n.value, ast.Call)
-            and ast.unparse(n.value.func) in ("subprocess.run", "subprocess.call")
-            and not any(k.arg == "check" for k in n.value.keywords)]
+    """Lines where a subprocess result is dropped:
+    - `subprocess.run(...)` without `check=`, `subprocess.call(...)`, `os.system(...)` used as a statement (exit code lost),
+      including `from subprocess import run` and aliases;
+    - `subprocess.Popen(...)` used as a statement outside any `try`: a background launch is fine only when a failure to
+      start (OSError) can be caught and logged."""
+    imported = {}
+    for n in ast.walk(tree):
+        if isinstance(n, ast.ImportFrom) and n.module in ("subprocess", "os"):
+            for a in n.names:
+                imported[a.asname or a.name] = f"{n.module}.{a.name}"
+    parents = {c: p for p in ast.walk(tree) for c in ast.iter_child_nodes(p)}
+
+    def in_try(node):
+        while node in parents:
+            node = parents[node]
+            if isinstance(node, ast.Try):
+                return True
+        return False
+
+    bad = []
+    for n in ast.walk(tree):
+        if not (isinstance(n, ast.Expr) and isinstance(n.value, ast.Call)):
+            continue
+        name = ast.unparse(n.value.func)
+        name = imported.get(name, name)
+        if name in SUBPROCESS_CALLS and not any(k.arg == "check" for k in n.value.keywords):
+            bad.append(n.lineno)
+        elif name == "subprocess.Popen" and not in_try(n):
+            bad.append(n.lineno)
+    return bad
 
 
 def test_subprocess_exit_codes_are_not_discarded():
@@ -155,3 +204,21 @@ def test_subprocess_rule_shapes():
     assert _discarded_subprocess(ast.parse("subprocess.run(['x'])"))
     assert not _discarded_subprocess(ast.parse("subprocess.run(['x'], check=True)"))
     assert not _discarded_subprocess(ast.parse("r = subprocess.run(['x'])"))
+    assert _discarded_subprocess(ast.parse("os.system('x')"))
+    assert _discarded_subprocess(ast.parse("subprocess.call(['x'])"))
+    assert _discarded_subprocess(ast.parse("from subprocess import run\nrun(['x'])"))
+    assert _discarded_subprocess(ast.parse("from subprocess import run as r\nr(['x'])"))
+    assert _discarded_subprocess(ast.parse("subprocess.Popen(['x'])"))
+    assert not _discarded_subprocess(ast.parse("try:\n    subprocess.Popen(['x'])\nexcept OSError as e:\n    logger.error('x %s', e)"))
+
+
+def test_logger_must_be_a_logger_and_reachable():
+    assert not _handled(_handler("try:\n    x()\nexcept Exception as e:\n    dialog.warning('x', e)"))
+    assert not _handled(_handler("try:\n    x()\nexcept Exception as e:\n    catalog.error('x', e)"))
+    assert _handled(_handler("try:\n    x()\nexcept Exception as e:\n    self.logger.warning('x', e)"))
+    assert _handled(_handler("try:\n    x()\nexcept Exception as e:\n    LOG.error('x', e)"))
+    assert _handled(_handler("try:\n    x()\nexcept Exception as e:\n    logging.getLogger(__name__).error('x', e)"))
+    # a log call (or raise) inside a nested def/lambda never runs with the handler
+    assert not _handled(_handler("try:\n    x()\nexcept Exception as e:\n    def later():\n        logger.error('x', e)"))
+    assert not _handled(_handler("try:\n    x()\nexcept Exception as e:\n    cb = lambda: logger.error('x', e)"))
+    assert not _handled(_handler("try:\n    x()\nexcept Exception:\n    def later():\n        raise"))
