@@ -92,8 +92,12 @@ def build_gguf(hf_dir: str, work: Path) -> tuple[Path, str]:
 
 def ask(port: int, prompt: str) -> str:
     """One greedy chat turn against the local server; raises on any HTTP or schema problem."""
-    body = json.dumps({"messages": [{"role": "user", "content": prompt}], "temperature": 0,
-                       "max_tokens": cfg.verify.max_new_tokens, "cache_prompt": False}).encode()
+    return chat(port, [{"role": "user", "content": prompt}], cfg.verify.max_new_tokens)
+
+
+def chat(port: int, messages: list[dict], max_tokens: int) -> str:
+    """Greedy chat completion from the local llama-server, with the reply schema-checked."""
+    body = json.dumps({"messages": messages, "temperature": 0, "max_tokens": max_tokens, "cache_prompt": False}).encode()
     req = urllib.request.Request(f"http://127.0.0.1:{port}/v1/chat/completions", data=body,
                                  headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=120) as resp:

@@ -59,6 +59,7 @@ def measure(path: str, rows: list[EvalRow], is_lora: bool = False) -> dict:
     correct = tokens = 0
     hits: list[bool] = []
     answers: list[str] = []
+    texts: list[str] = []
     trace: list[dict] = []
     seconds = peak = 0.0
     for row in rows:
@@ -75,6 +76,7 @@ def measure(path: str, rows: list[EvalRow], is_lora: bool = False) -> dict:
         tokens += len(gen)
         text = tok.decode(gen, skip_special_tokens=True)
         answers.append(norm(text))
+        texts.append(text)
         hits.append(bool(score(text, row)))
         correct += int(hits[-1])
         top, ent = first_position(model, inputs["input_ids"][0].cpu())
@@ -83,7 +85,7 @@ def measure(path: str, rows: list[EvalRow], is_lora: bool = False) -> dict:
     del model, tok
     clear_memory(device)
     return {"device": device.type, "n": len(rows), "correct": correct, "tokens": tokens,
-            "seconds": seconds, "peak_mem_gb": peak, "answers": answers, "hits": hits,
+            "seconds": seconds, "peak_mem_gb": peak, "answers": answers, "texts": texts, "hits": hits,
             "trace": trace or None, "vocab_id": vocab_id}
 
 
@@ -165,5 +167,5 @@ def run_capability(teacher: str, student: str, rows: list[EvalRow], is_lora: boo
         LOG.info("measuring plain-SFT control %s", control)
         c = measure(control, rows, is_lora=control_is_lora)
     if out is not None:
-        out["student_hits"] = s.get("hits")
+        out["student_hits"], out["student_texts"], out["teacher_texts"] = s.get("hits"), s.get("texts"), t.get("texts")
     return compare(t, s, b, c, control_gate)

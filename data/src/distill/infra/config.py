@@ -205,6 +205,11 @@ class VerifyConfig:
     min_gain_over_control: float = 0.0  # points the distilled student must add over a plain-SFT control (interval must clear it)
     gguf_quant: str = "Q4_K_M"           # the quantization served and tested by gguf_export (the deployed file)
     max_gguf_drop: float = 5.0          # accuracy points the GGUF may lose against the HF student (paired interval must clear it)
+    min_judge_retention: float = 0.90   # judge score of the student's answers / judge score of the teacher's (same judge, same rows)
+    judge_good_min: float = 8.0         # the judge must give the reference answer itself at least this much...
+    judge_bad_max: float = 3.0          # ...and another row's reference answer at most this much, or it is not trusted
+    judge_control_rows: int = 60        # rows used for those two controls
+    max_judge_unparseable_pct: float = 10.0  # share of judge replies without a "Score: N" before the judge is not trusted
     ci_level: float = 0.95              # confidence level of the paired-bootstrap intervals (retention_ci, gain_ci)
     bootstrap_iters: int = 2000         # row resamples per interval
     bootstrap_seed: int = 0             # fixed so the same results always give the same verdict

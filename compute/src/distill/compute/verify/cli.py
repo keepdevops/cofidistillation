@@ -10,7 +10,7 @@ from pathlib import Path
 from distill.infra.artifacts import ADAPTER_CONFIG_FILE, HF_CONFIG_FILE, MLX_WEIGHTS_GLOB
 from distill.compute.verify import gates_control as gc
 from distill.compute.verify import gates_data as gd
-from distill.compute.verify import gates_gguf
+from distill.compute.verify import gates_gguf, gates_judge
 from distill.compute.verify import gates_model as gm
 from distill.compute.verify.result import GateResult, Report, passed, run_gate, unchecked
 
@@ -51,6 +51,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--control-run-dir", help="folder holding the control's run_manifest.json (default: --control)")
     p.add_argument("--teacher-license", default="", help="teacher license you read off its model card; used only when the "
                    "run manifest records none, and must match it when it does")
+    p.add_argument("--judge", help="GGUF judge model (a different family from the teacher and student) for judge_quality")
     p.add_argument("--no-gguf", action="store_true", help="skip the GGUF convert + llama-server check (minutes)")
     p.add_argument("--mlx-dir", help="optional: directory of an mlx_lm.convert'd 4-bit student")
     return p
@@ -89,7 +90,7 @@ def collect(args: argparse.Namespace) -> Report:
     if is_mlx_checkpoint(args.checkpoint):
         for n in ("capability_retention", "speed_vs_teacher", "peak_memory", "gain_over_base", "degenerate_output", "first_token_agreement",
                   "retention_ci", "gain_ci", "distilled_vs_sft",
-                  "gguf_export", "gguf_parity"):
+                  "gguf_export", "gguf_parity", "judge_reliability", "judge_quality"):
             report.add(unchecked(n, "MLX .npz checkpoint cannot be loaded by transformers; evaluate the HF export instead"))
     elif rows:
         from distill.compute.verify.gates_capability import run_capability
@@ -101,7 +102,10 @@ def collect(args: argparse.Namespace) -> Report:
             args.control, bool(args.control) and is_lora_checkpoint(args.control), control_gate, measured))
         for r in (results if isinstance(results, list) else [results]):
             report.add(r)
-    report.add(unchecked("judge_quality", "LLM-as-judge floor needs a threshold and a judge run; not wired into verify yet"))
+    if not is_mlx_checkpoint(args.checkpoint):
+        judged = run_gate("judge", lambda: gates_judge.run(args.judge, rows, measured.get("student_texts"), measured.get("teacher_texts")))
+        for r in (judged if isinstance(judged, list) else [judged]):
+            report.add(r)
     if not is_mlx_checkpoint(args.checkpoint):
         if args.no_gguf or not rows:
             report.add(unchecked("gguf_export", "skipped (--no-gguf or no eval rows)"))
