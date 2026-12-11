@@ -134,16 +134,3 @@ class EventBus:
 
 
 bus = EventBus()
-
-
-def wire_live_monitor(monitor: Any) -> None:
-    """Connect a LiveMonitor instance to the global bus."""
-    def on_job_update(job: Any) -> None:
-        bus.emit(Topic.TRAINING_STEP, {
-            "step":  job.step,
-            "loss":  job.loss,
-            "phase": job.phase,
-        }, source="live_monitor")
-
-    monitor.on_update(on_job_update)
-    logger.info("LiveMonitor wired to EventBus")
