@@ -1,0 +1,33 @@
+:root {
+  --bg: #0f1115; --panel: #181b22; --line: #2a2f3a; --text: #e6e8ee; --muted: #8b93a7;
+  --accent: #6aa2ff; --ok: #3ecf8e; --warn: #f5b942; --bad: #ff6b6b;
+  --gap: 0.75rem; --pad: 1rem; --radius: 8px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 system-ui, sans-serif; }
+header { display: flex; align-items: center; gap: var(--gap); padding: var(--pad); border-bottom: 1px solid var(--line); }
+header h1 { font-size: 1.1rem; margin: 0; flex: 1; }
+main { display: grid; grid-template-columns: minmax(18rem, 24rem) minmax(0, 1fr); gap: var(--pad); padding: var(--pad); }
+@media (max-width: 800px) { main { grid-template-columns: 1fr; } }
+main > div { min-width: 0; }
+section { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--pad); margin-bottom: var(--pad); }
+h2 { font-size: 0.95rem; margin: 0 0 var(--gap); color: var(--muted); font-weight: 600; }
+label { display: block; color: var(--muted); font-size: 0.8rem; margin-top: var(--gap); }
+input, select { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 0.4rem; }
+input[type=checkbox] { width: auto; }
+button { background: var(--accent); color: var(--bg); border: 0; border-radius: 4px; padding: 0.5rem 1rem; font-weight: 600; cursor: pointer; margin-top: var(--gap); }
+button.stop { background: var(--bad); }
+button.busy { opacity: 0.6; }
+.htmx-request button { opacity: 0.6; }
+.pill { padding: 0.15rem 0.6rem; border-radius: 99px; font-size: 0.8rem; background: var(--line); }
+.pill.ok { color: var(--ok); } .pill.warn { color: var(--warn); } .pill.bad { color: var(--bad); }
+.msg { margin-top: var(--gap); padding: 0.5rem; border-radius: 4px; border: 1px solid var(--line); }
+.msg.err { color: var(--bad); border-color: var(--bad); } .msg.ok { color: var(--ok); border-color: var(--ok); }
+pre { background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 0.5rem; height: 18rem; overflow: auto; font-size: 0.75rem; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+th, td { text-align: left; padding: 0.3rem 0.4rem; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 600; }
+svg.spark { width: 100%; height: 5rem; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; }
+svg.spark polyline { fill: none; stroke: var(--accent); stroke-width: 2; }
+.kv { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--gap); }
+.kv div span { display: block; color: var(--muted); font-size: 0.75rem; }
