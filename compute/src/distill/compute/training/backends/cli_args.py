@@ -11,6 +11,13 @@ from distill.infra.config import cfg
 logger = logging.getLogger(__name__)
 
 
+def add_teacher_license_arg(p: argparse.ArgumentParser) -> None:
+    """--teacher_license: the teacher's license as attested by a person; recorded in run_manifest.json."""
+    p.add_argument("--teacher_license", "--teacher-license", dest="teacher_license", type=str, default="",
+                   help="License of the teacher model, e.g. apache-2.0, read from its model card by you. Recorded in "
+                        "run_manifest.json; the verifier's teacher_license gate stays NOT_CHECKED without it")
+
+
 def add_model_args(p: argparse.ArgumentParser) -> None:
     """--teacher, --student, --open and --dataset, defaulting from ``cfg.models``."""
     p.add_argument("--teacher", type=str, default=cfg.models.default_teacher)
@@ -18,6 +25,7 @@ def add_model_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("--open", action="store_true",
                    help="Use the open Qwen2 models (1.5B teacher, 0.5B student) — no HF login or licence")
     p.add_argument("--dataset", type=str, default=cfg.models.default_dataset, help=DATASET_HELP)
+    add_teacher_license_arg(p)
 
 
 def resolve_open_models(args: argparse.Namespace) -> None:

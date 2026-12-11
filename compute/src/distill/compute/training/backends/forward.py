@@ -22,7 +22,7 @@ from transformers import (
 from torch.utils.data import Dataset
 from distill.infra.cli_common import model_cache_dir, datasets_cache_dir
 from distill.infra.train_utils import get_device, keep_awake
-from .cli_args import add_pause_callback, add_watchdog_arg
+from .cli_args import add_pause_callback, add_teacher_license_arg, add_watchdog_arg
 from .run_manifest import write_run_manifest
 from .tokenizer_check import assert_tokenizer_loads
 
@@ -32,6 +32,7 @@ def parse_args():
     p.add_argument("--teacher", type=str, default="bert-large-uncased")
     p.add_argument("--student", type=str, default="distilbert-base-uncased")
     p.add_argument("--dataset", type=str, default="glue")
+    add_teacher_license_arg(p)
     p.add_argument("--dataset_config", type=str, default="sst2")
     p.add_argument("--output_dir", type=str, default="./distilled-forward")
     p.add_argument("--epochs", type=int, default=3)

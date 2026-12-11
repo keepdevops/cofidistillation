@@ -65,7 +65,7 @@ def write_run_manifest(output_dir, args, backend: str, hyperparameters: dict | N
         "teacher": getattr(args, "teacher", None),
         "student": getattr(args, "student", None),
         "dataset": str(getattr(args, "dataset", "")),
-        "teacher_license": "",
+        "teacher_license": str(getattr(args, "teacher_license", "") or "").strip(),
         "captured_at": captured_at,
         "recorded_at": datetime.now(timezone.utc).isoformat(),
         "args": {k: v for k, v in vars(args).items()},

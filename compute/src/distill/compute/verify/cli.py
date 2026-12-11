@@ -49,6 +49,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--base", help="untrained student to compare against (default: adapter base or manifest student)")
     p.add_argument("--control", help="plain-SFT checkpoint (ce_alpha 1.0) trained on the same data; enables distilled_vs_sft")
     p.add_argument("--control-run-dir", help="folder holding the control's run_manifest.json (default: --control)")
+    p.add_argument("--teacher-license", default="", help="teacher license you read off its model card; used only when the "
+                   "run manifest records none, and must match it when it does")
     p.add_argument("--no-gguf", action="store_true", help="skip the GGUF convert + llama-server check (minutes)")
     p.add_argument("--mlx-dir", help="optional: directory of an mlx_lm.convert'd 4-bit student")
     return p
@@ -61,7 +63,7 @@ def collect(args: argparse.Namespace) -> Report:
     run_dir = args.run_dir or args.checkpoint
     add = lambda name, fn: report.add(run_gate(name, fn))  # noqa: E731
     add("run_manifest", lambda: gd.check_manifest(run_dir))
-    add("teacher_license", lambda: gd.check_license(run_dir))
+    add("teacher_license", lambda: gd.check_license(run_dir, args.teacher_license))
     add("data_isolation", lambda: gd.check_data_isolation(args.train_data, args.eval_data))
     rows = []
     measured: dict = {}      # filled by run_capability: the HF student's per-row hits, for gguf_parity

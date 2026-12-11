@@ -129,12 +129,19 @@ def check_manifest(checkpoint: str) -> GateResult:
     return passed(name, f"seed={manifest['seed']} commit={str(manifest['git_commit'])[:10]}")
 
 
-def check_license(checkpoint: str) -> GateResult:
+def check_license(checkpoint: str, attested: str = "") -> GateResult:
+    """The teacher's license must be on the allowlist. It comes from the manifest, recorded at training time;
+    ``attested`` (``--teacher-license`` on the verifier) fills in only when the manifest has none, and the two
+    must agree when both exist."""
     name = "teacher_license"
     manifest = load_manifest(checkpoint) or {}
-    lic = str(manifest.get("teacher_license", "")).strip().lower()
+    recorded = str(manifest.get("teacher_license", "")).strip().lower()
+    given = (attested or "").strip().lower()
+    if recorded and given and recorded != given:
+        return failed(name, f"manifest records '{recorded}' but --teacher-license says '{given}'")
+    lic, source = (recorded, "recorded in the manifest") if recorded else (given, "attested at verify time, not in the manifest")
     if not lic:
-        return unchecked(name, "no teacher_license recorded in the manifest (needs a human attestation)")
+        return unchecked(name, "no teacher_license recorded in the manifest (train with --teacher_license, or pass --teacher-license)")
     if lic not in cfg.verify.allowed_licenses:
-        return failed(name, f"teacher license '{lic}' is not in the allowlist {cfg.verify.allowed_licenses}")
-    return passed(name, f"teacher license '{lic}' allowed")
+        return failed(name, f"teacher license '{lic}' ({source}) is not in the allowlist {cfg.verify.allowed_licenses}")
+    return passed(name, f"teacher license '{lic}' allowed ({source})")

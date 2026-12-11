@@ -137,6 +137,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
                     help="Estimate memory usage before starting and warn if near 36GB")
     ap.add_argument("--n_trials", type=int, default=1,
                     help="Run N independent trials; best by eval_perplexity wins (default: 1)")
+    ap.add_argument("--teacher_license", "--teacher-license", dest="teacher_license", default="",
+                    help="Teacher model license you read off its model card (e.g. apache-2.0); recorded in run_manifest.json")
     ap.add_argument("--verify_eval_data", default=None,
                     help="Eval JSONL (EvalRow schema); runs the definition-of-done verifier on the winning model")
     ap.add_argument("--verify_train_data", default=None,

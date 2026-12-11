@@ -119,4 +119,6 @@ def _build_distill_cmd(
         if args.watchdog:
             cmd.append("--watchdog")
 
+    if getattr(args, "teacher_license", ""):
+        cmd += ["--teacher_license", args.teacher_license]
     return cmd
