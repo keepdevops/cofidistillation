@@ -918,8 +918,8 @@ distill-dashboard --port 7860
 
 ## Air-Gapped Operation
 
-Three phases: **stage** on an online machine (`python -m distill.setup_airgap --open`, or cache the
-models and datasets by hand), **transfer** the caches, code and
+Three phases: **stage** on an online machine (cache the
+models and datasets with `distill.cache_models` and `distill.cache_datasets`), **transfer** the caches, code and
 `SHA256SUMS` by USB or SSD, then **run** on the offline machine with `--offline`:
 
 ```bash

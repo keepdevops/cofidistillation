@@ -1,13 +1,11 @@
-"""One catalog feeds every airgap script; the HF filenames come from infra.artifacts."""
+"""One catalog feeds the caching scripts; the HF filenames come from infra.artifacts."""
 from __future__ import annotations
 
-from distill.compute.orchestration import airgap, airgap_catalog as cat, cache_datasets, cache_models
+from distill.compute.orchestration import airgap_catalog as cat, cache_datasets, cache_models
 from distill.compute.training.backends import mlx_lora
 
 
 def test_every_script_uses_the_catalog_lists():
-    assert airgap.OPEN_MODELS is cat.OPEN_MODELS and airgap.LLAMA_MODELS is cat.LLAMA_MODELS
-    assert airgap.DATASETS is cat.DATASETS and airgap.BENCH_MODELS is cat.BENCH_MODELS
     assert cache_models._DEFAULT_MODELS == [*cat.LLAMA_MODELS, *cat.BENCH_MODELS]
     assert cache_datasets._FALLBACK_DATASETS[0] == (cat.ALPACA_DATASET, None)
 

@@ -46,19 +46,18 @@ and multi-format export to GGUF, CoreML, MLX, AWQ, GPTQ, ONNX, and EXL2.
     - [EXL2](#exl2)
     - [Export Matrix](#export-matrix)
 13. [C++ Bindings](#c-bindings)
-14. [Distributed Training (Ray)](#distributed-training-ray)
-15. [Notifications (Webhooks)](#notifications-webhooks)
-16. [Gradio UIs](#gradio-uis)
+14. [Notifications (Webhooks)](#notifications-webhooks)
+15. [Gradio UIs](#gradio-uis)
     - [Distillation Launcher](#distillation-launcher)
     - [Cofi Model Evaluator](#cofi-model-evaluator)
-17. [Algorithm Reference](#algorithm-reference)
-18. [Configuration Reference](#configuration-reference)
-19. [Air-Gap Mode](#air-gap-mode)
-20. [Multi-User Shared Storage](#multi-user-shared-storage)
-21. [Session Management](#session-management)
-22. [Output Artifacts](#output-artifacts)
-23. [Troubleshooting](#troubleshooting)
-24. [Project Structure](#project-structure)
+16. [Algorithm Reference](#algorithm-reference)
+17. [Configuration Reference](#configuration-reference)
+18. [Air-Gap Mode](#air-gap-mode)
+19. [Multi-User Shared Storage](#multi-user-shared-storage)
+20. [Session Management](#session-management)
+21. [Output Artifacts](#output-artifacts)
+22. [Troubleshooting](#troubleshooting)
+23. [Project Structure](#project-structure)
 
 ---
 
@@ -80,7 +79,6 @@ rather than fitting hard labels, capturing nuance that simple fine-tuning cannot
 | Export formats | GGUF (llama.cpp), CoreML (.mlpackage), MLX Q4/Q8, AWQ, GPTQ, ONNX, EXL2, SafeTensors |
 | Protection | Thermal agent (hardware temps/power), Training watchdog (plateau/divergence), OOM auto-recovery |
 | C++ bindings | Native pybind11 bindings for llama.cpp, LoRA, thermal, export, and metric streaming |
-| Distributed | Ray-based parallel job orchestration for ablation sweeps and A/B experiments |
 | Notifications | Webhook (Slack/Discord) on run completion, failure, checkpoint save, thermal alert |
 | Evaluation | Quality metrics, MT-Bench, WikiText-2, standard benchmarks, LLM-as-judge |
 | UI | Enhanced Gradio launcher + standalone evaluator with live hardware gauges, A/B comparisons, export matrix |
@@ -500,7 +498,6 @@ writes hyperparameter suggestions for the next run.
 | Domain expert | `expert_pipeline.py --mode distill` |
 | Hyperparameter search | `--n_trials 3 --curriculum` |
 | Full production run | `bash scripts/run.sh golden` |
-| Parallel ablations | `ray_distributed.py` (see [Distributed Training](#distributed-training-ray)) |
 
 ---
 
@@ -1001,36 +998,6 @@ Adapter classes in `compute/src/distill/compute/backends/` wrap both paths behin
 
 ---
 
-## Distributed Training (Ray)
-
-**Module:** `distill.compute.orchestration.ray_distributed`
-
-Runs multiple distillation jobs in parallel using [Ray](https://ray.io) remote tasks.
-Useful for large ablation sweeps, A/B model comparisons, and multi-student distillation.
-Falls back to sequential execution if Ray is not installed.
-
-```bash
-pixi run pip install "ray>=2.9"
-
-pixi run python -m distill.compute.orchestration.ray_distributed \
-  --jobs configs/ablation_sweep.json \
-  --max_parallel 2
-```
-
-**Job descriptor format** (`configs/ablation_sweep.json`):
-```json
-[
-  {"job_id": "lr_1e4", "backend": "mlx", "teacher": "Qwen/Qwen2-1.5B-Instruct",
-   "student": "Qwen/Qwen2-0.5B", "dataset": "yahma/alpaca-cleaned",
-   "output_dir": "./runs/lr_1e4", "lr": 1e-4, "epochs": 3},
-  {"job_id": "lr_2e4", "lr": 2e-4, "output_dir": "./runs/lr_2e4", "epochs": 3}
-]
-```
-
-Results and best-run summary are written to `ray_results.json`.
-
----
-
 ## Notifications (Webhooks)
 
 **Module:** `distill.notifications.webhook`
@@ -1233,10 +1200,6 @@ Train with zero network access after a one-time download.
 
 **Step 1 — Pre-cache (with internet):**
 ```bash
-# All-in-one
-pixi run python -m distill.setup_airgap --open
-
-# Or separately
 pixi run python -m distill.cache_models     # → ~/.cache/huggingface/
 pixi run python -m distill.cache_datasets  # → datasets_cache/
 ```
@@ -1432,7 +1395,7 @@ Python sources are split into three **separately installable packages** that sha
 │       ├── backends/              C++ adapter wrappers (cpp_metrics_adapter, lora_bridge, …)
 │       ├── eval/                  quality, mt_bench, benchmarks, standard_benchmarks
 │       ├── export/                AWQ/GPTQ, ONNX, EXL2, export matrix, report
-│       ├── orchestration/         agent, expert pipeline, ray_distributed, checkpoint_resume
+│       ├── orchestration/         agent, expert pipeline, checkpoint_resume
 │       ├── monitoring/            thermal agent, fan_control, temp_logger, log_parser
 │       └── cpp/                   pybind11 C++ extensions (build with scripts/build_cpp.sh)
 ├── ui/                            distill-ui      (depends on distill-compute)

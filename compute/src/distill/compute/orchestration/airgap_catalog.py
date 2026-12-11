@@ -1,6 +1,6 @@
 """What the airgap tooling caches: models, datasets and the MLX bundle layout, in one place.
 
-Used by airgap_prepare (staging), setup_airgap, cache_models, cache_datasets and the MLX
+Used by cache_models, cache_datasets and the MLX
 local-path lookup, so a model added here is cached, bundled and found offline.
 """
 from __future__ import annotations

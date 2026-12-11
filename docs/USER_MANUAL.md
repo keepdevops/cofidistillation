@@ -868,7 +868,6 @@ See [PRODUCTION_QUALITY_GATES.md](PRODUCTION_QUALITY_GATES.md) for full quality 
 | `python -m distill.data_pipeline` | Shared dataset loading, prompt formatting, and tokenization utilities |
 | `python -m distill.cache_models` | Pre-download HF models for offline use |
 | `python -m distill.cache_datasets` | Pre-download datasets for offline use |
-| `python -m distill.setup_airgap` | Air-gap setup automation |
 | `python -m distill.generate_synthetic_data` | Synthetic instruction-response data generation (batched, dedup-filtered) |
 
 ### Service management

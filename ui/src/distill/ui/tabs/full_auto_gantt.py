@@ -13,11 +13,9 @@ import logging
 import gradio as gr
 from distill.ui.button_widgets import cancel_button
 
-from distill.infra.optional_deps import module_available
 
 from .full_auto_gantt_stages import build_gantt_figure, render_stepper_html, reset_stages
 from ._choices import student_choices, teacher_choices
-from distill.config.presets import DEFAULT_DATASET
 from distill.infra.config import cfg
 
 logger = logging.getLogger(__name__)
@@ -66,9 +64,6 @@ def build_tab() -> None:
 
     status_md = gr.Markdown("*Idle — configure above and press Start.*")
 
-    with gr.Accordion("⚡ Ray Distributed (Ablation Sweep)", open=False):
-        _render_ray_panel()
-
     from distill.ui.components.cli_mirror import CliMirror
     mirror = CliMirror("Equivalent CLI")
     cli_box = mirror.render()
@@ -109,58 +104,6 @@ def build_tab() -> None:
     load_btn.click(
         fn=on_preset_load, inputs=preset_dd,
         outputs=[teacher_dd, student_dd, backend_dd],
-    )
-
-
-def _render_ray_panel() -> None:
-    has_ray = module_available("ray")
-    if not has_ray:
-        gr.Markdown(
-            '<div class="banner-warning">⚠ Ray not installed — sweeps run sequentially. '
-            "Run `pip install ray` to enable parallel execution.</div>"
-        )
-
-    gr.Markdown("Run ablation sweeps across learning rates, LoRA ranks, or backends in parallel.")
-    with gr.Row():
-        sweep_param = gr.Dropdown(
-            choices=["lr", "lora_rank", "backend", "epochs"],
-            value="lr", label="Sweep Parameter",
-        )
-        sweep_values = gr.Textbox(
-            label="Values (comma-separated)",
-            value="1e-4,2e-4,5e-4",
-        )
-        max_parallel = gr.Slider(1, 4, value=2, step=1, label="Max Parallel Jobs")
-
-    sweep_btn    = gr.Button("🔀 Run Sweep", variant="secondary")
-    sweep_status = gr.Markdown("")
-
-    def do_sweep(teacher, student, backend, out_dir, param, values_str, max_par):
-        try:
-            vals = [v.strip() for v in values_str.split(",") if v.strip()]
-            from distill.compute.orchestration.ray_distributed import DistillJob, build_sweep, run_jobs_parallel
-            base = DistillJob(
-                job_id="sweep_base", backend=backend, teacher=teacher,
-                student=student, dataset=DEFAULT_DATASET, output_dir=out_dir,
-            )
-            grid = {param: vals}
-            jobs = build_sweep(base, grid)
-            statuses: dict[str, str] = {}
-
-            def cb(jid, status):
-                statuses[jid] = status
-
-            results = run_jobs_parallel(jobs, max_parallel=int(max_par), progress_cb=cb)
-            n_ok  = sum(1 for r in results if r.success)
-            return f"✅ Sweep complete: {n_ok}/{len(results)} succeeded"
-        except Exception as exc:
-            logger.warning("do_sweep: %s: %s", type(exc).__name__, exc)
-            return f"❌ Sweep failed: {exc}"
-
-    sweep_btn.click(
-        fn=lambda p, v, mp: do_sweep("", "", "mlx", "outputs/sweep", p, v, mp),
-        inputs=[sweep_param, sweep_values, max_parallel],
-        outputs=sweep_status,
     )
 
 
