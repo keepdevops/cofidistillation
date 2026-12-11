@@ -35,7 +35,7 @@ from .pipeline_steps import (
     run_benchmark_step,
 )
 from .trial_loop import run_multi_trial
-from distill.infra.artifacts import HF_CONFIG_FILE
+from distill.infra.artifacts import HF_CONFIG_FILE, SYNTH_DATA_DIR
 
 LOG = logging.getLogger(__name__)
 
@@ -97,7 +97,7 @@ def main() -> None:
 
     if args.synthetic_data:
         _dataset_override = run_synthetic_step(args, output_dir, project_root)
-        _steps_completed.append("synthetic_data")
+        _steps_completed.append(SYNTH_DATA_DIR)
 
     _sft_checkpoint: str | None = None
     if args.curriculum:
@@ -258,7 +258,7 @@ def _log_experiment(
             "lora_r": args.lora_r,
             "curriculum": args.curriculum,
             "sft_epochs": args.sft_epochs if args.curriculum else 0,
-            "synthetic_data": args.synthetic_data,
+            SYNTH_DATA_DIR: args.synthetic_data,
             "n_synthetic": args.n_synthetic if args.synthetic_data else 0,
             "export": args.export,
             "seed": args.seed,

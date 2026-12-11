@@ -87,7 +87,7 @@ class ProcWatchdog:
             self.sender(pid, sig)
             return "ok"
         except ProcessLookupError:
-            logger.info("pid %d already gone", pid)
+            logger.warning("pid %d already gone", pid)
             return "gone"
         except OSError as exc:
             logger.error("cannot signal pid %d (%s): %s", pid, sig.name, exc)
@@ -160,7 +160,7 @@ class ProcWatchdog:
                 self.tick()
                 self._stop.wait(interval)  # wakes immediately on SIGTERM
         except KeyboardInterrupt:
-            pass
+            logger.warning("interrupted")
         finally:
             logger.info("shutting down")
             # a second signal must not interrupt the cleanup and leave jobs frozen
