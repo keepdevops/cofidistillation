@@ -9,7 +9,7 @@ Paths are relative to the repo root. One command runs everything:
 
 It prints four sections and ends with `RESULT: clean` (exit 0) or `RESULT: FAILED` (exit 1):
 
-1. **Lean 4**: `lake build` in `lean/` (Lean 4.36.0 via elan). Fails on any unproved theorem or on a `sorry`/`axiom` in `lean/`.
+1. **Lean 4**: `lake build` in `lean/` (Lean 4.36.0 via elan). Fails on: a build error; a module not imported by `lean/Distill.lean` as real code (an `import` inside a comment does not count); `sorry`, `admit`, `axiom` or `#exit` in real code (comments are stripped first); and any constant defined in a `Distill.*` module (theorems, defs, instances, private, protected or indented ones too) that depends on something other than `propext`, `Classical.choice`, `Quot.sound` (this catches `sorryAx` however it is spelled, and `native_decide`). It cannot catch a vacuous theorem whose statement is trivially true.
 2. **File size**: lists `.py` files over 300 LOC (the global 250-300 rule). Reported only, never fails the run. Currently only `data/src/distill/infra/config.py` (313).
 3. **Silent failures**: `tests/test_no_silent_failures.py`. Every `except` must log at warning or above, or re-raise.
 4. **Full suite**: `pytest tests` (420 tests at last run).

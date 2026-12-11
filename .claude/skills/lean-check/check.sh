@@ -27,17 +27,55 @@ else
   echo "$out" | grep -v '^trace' | tail -30
   fail "lake build failed"
 fi
-# every module (nested ones too) must be imported by Distill.lean, or lake silently never checks it
+strip() { perl -0pe 's{/-.*?-/}{}gs; s{--[^\n]*}{}g' "$1"; }   # drop Lean comments: only real code counts
+# every module (nested ones too) must be imported by Distill.lean (as real code, not in a comment), or lake never builds it
+imports=$(strip lean/Distill.lean)
 while IFS= read -r f; do
   m=$(echo "${f#lean/}" | sed 's/\.lean$//; s#/#.#g')
-  grep -q "^import $m\$" lean/Distill.lean || fail "$f is not imported by lean/Distill.lean (as $m), so it is never built"
+  echo "$imports" | grep -q "^import $m\$" || fail "$f is not imported by lean/Distill.lean (as $m), so it is never built"
 done < <(find lean/Distill -name '*.lean')
-# sorry/axiom outside comments (a docstring that merely says "no axiom" must not fail the run)
+# proof escape hatches in real code: sorry, admit (a synonym), axiom, and #exit (silently ignores the rest of the file)
 skipped=0
 while IFS= read -r f; do
-  if perl -0pe 's{/-.*?-/}{}gs; s{--[^\n]*}{}g' "$f" | grep -nwE 'sorry|axiom'; then fail "sorry/axiom in $f (a proof is skipped)"; skipped=1; fi
+  if strip "$f" | grep -nE '#exit|\b(sorry|admit|axiom)\b'; then fail "sorry/admit/axiom/#exit in $f (a proof is skipped or hidden)"; skipped=1; fi
 done < <(find lean/Distill lean/Distill.lean -name '*.lean')
-[ $skipped -eq 0 ] && echo "   sorry/axiom escape hatches: 0"
+[ $skipped -eq 0 ] && echo "   sorry/admit/axiom/#exit: 0"
+# ask Lean itself, over EVERY constant defined in a Distill.* module (theorems, defs, instances, private/protected/indented
+# ones too, not just `theorem` lines): none may depend on anything but the three standard axioms. Catches sorryAx however
+# it was spelled, and native_decide.
+audit=$(mktemp -d)/Audit.lean
+cat > "$audit" <<'LEANEOF'
+import Lean
+import Distill
+open Lean Elab Command
+
+#eval show CommandElabM Unit from do
+  let env ← getEnv
+  let ok : List Name := [`propext, `Classical.choice, `Quot.sound]
+  let mut checked : Nat := 0
+  let mut bad : Array String := #[]
+  for (n, _) in env.constants.map₁.toList do
+    match env.getModuleIdxFor? n with
+    | none => pure ()
+    | some i =>
+      if (env.header.moduleNames[i.toNat]!).getRoot == `Distill then
+        checked := checked + 1
+        let axs ← liftCoreM (collectAxioms n)
+        let extra := axs.filter (fun a => !ok.contains a)
+        if !extra.isEmpty then bad := bad.push s!"{n} depends on {extra}"
+  logInfo s!"AUDIT checked={checked} bad={bad.size}"
+  for b in bad do logInfo s!"AUDIT BAD {b}"
+LEANEOF
+if out=$(cd lean && lake env lean "$audit" 2>&1); then
+  line=$(echo "$out" | grep -o 'AUDIT checked=[0-9]* bad=[0-9]*' | head -1)
+  checked=$(echo "$line" | sed 's/.*checked=\([0-9]*\).*/\1/'); nbad=$(echo "$line" | sed 's/.*bad=\([0-9]*\).*/\1/')
+  if [ -z "$line" ]; then echo "$out" | tail -5; fail "axiom audit printed no result"
+  elif [ "$nbad" != "0" ]; then echo "$out" | grep 'AUDIT BAD'; fail "a constant depends on a non-standard axiom (sorryAx = a skipped proof)"
+  elif [ "$checked" = "0" ]; then fail "axiom audit checked no constants"
+  else echo "   axiom audit: $checked constants, only standard axioms"; fi
+else
+  echo "$out" | tail -10; fail "axiom audit could not run"
+fi
 
 echo "== 2. Files over 300 LOC (CLAUDE.md 250-300 rule; reported, not enforced)"
 if sizes=$(find data/src compute/src ui/src -name '*.py' -print0 | xargs -0 wc -l); then
