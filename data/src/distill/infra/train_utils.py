@@ -67,6 +67,29 @@ def write_metric(metrics_path: Path, step: int, epoch: float, **kwargs) -> None:
     append_jsonl(metrics_path, row)
 
 
+def load_bf16_causal_lm(model_id: str, cache_dir, offline: bool):
+    """A HF causal LM in bfloat16, placed automatically, from the cache (or the hub unless ``offline``)."""
+    import torch
+    from transformers import AutoModelForCausalLM
+    return AutoModelForCausalLM.from_pretrained(
+        model_id, torch_dtype=torch.bfloat16, device_map="auto",
+        cache_dir=cache_dir, local_files_only=offline,
+    )
+
+
+def place_on(model, device):
+    """``model.to(device)`` unless accelerate already dispatched it with offloaded modules (cpu/disk).
+
+    ``load_bf16_causal_lm`` uses ``device_map="auto"``; moving a model with offloaded modules raises, and
+    the dispatch already decided where each module lives.
+    """
+    dmap = getattr(model, "hf_device_map", None) or {}
+    if any(str(d) in ("cpu", "disk") for d in dmap.values()) and len(set(map(str, dmap.values()))) > 1:
+        logger.warning("model is dispatched across devices %s; not moving it to %s", sorted(set(map(str, dmap.values()))), device)
+        return model
+    return model.to(device)
+
+
 def load_student_model(checkpoint_dir: Path, student_id: str, cache_dir, offline: bool,
                        device):
     """Load model + tokenizer from checkpoint_dir, handling LoRA adapter checkpoints.

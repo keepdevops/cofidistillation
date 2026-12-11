@@ -34,7 +34,7 @@ from distill.compute.lora_targets import attention_lora_config
 from .cli_args import (
     add_common_train_args, add_model_args, add_pause_callback, add_torch_train_args, resolve_open_models,
 )
-from distill.infra.train_utils import get_device, keep_awake
+from distill.infra.train_utils import get_device, keep_awake, load_bf16_causal_lm, place_on
 from .run_manifest import write_run_manifest
 from .tokenizer_check import assert_tokenizer_loads
 from .training_record import write_training_run
@@ -42,7 +42,6 @@ from .sft_dataset import (  # noqa: F401 — re-exported for callers
     SFTDataset, generate_labels, label_cache_meta, load_label_cache, save_label_cache,
 )
 from transformers import (
-    AutoModelForCausalLM,
     AutoTokenizer,
     Trainer,
     TrainingArguments,
@@ -111,11 +110,8 @@ def main():
 
     if responses is None:
         logger.info("Loading teacher: %s", args.teacher)
-        teacher = AutoModelForCausalLM.from_pretrained(
-            args.teacher, torch_dtype=torch.bfloat16, device_map="auto",
-            cache_dir=cache_dir, local_files_only=offline,
-        )
-        teacher.to(device)
+        teacher = load_bf16_causal_lm(args.teacher, cache_dir, offline)
+        teacher = place_on(teacher, device)
         teacher.eval()
 
         responses, finished = generate_labels(
@@ -128,10 +124,7 @@ def main():
             torch.mps.empty_cache()
 
     logger.info("Loading student: %s", args.student)
-    student = AutoModelForCausalLM.from_pretrained(
-        args.student, torch_dtype=torch.bfloat16, device_map="auto",
-        cache_dir=cache_dir, local_files_only=offline,
-    )
+    student = load_bf16_causal_lm(args.student, cache_dir, offline)
     peft_cfg = attention_lora_config(args.lora_r)
     student = get_peft_model(student, peft_cfg)
     student.print_trainable_parameters()

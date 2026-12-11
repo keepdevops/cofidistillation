@@ -10,11 +10,12 @@ import logging
 import math
 
 import torch
-from transformers import AutoModelForCausalLM, AutoTokenizer
+from transformers import AutoTokenizer
 
 from ..backends.mlx_utils import load_mlx_model, mlx_generate_responses, compute_mlx_perplexity
 from ..backends.cpp_utils import find_gguf, generate_gguf_responses, compute_gguf_perplexity
 from distill.infra.config import cfg
+from distill.infra.train_utils import load_bf16_causal_lm, place_on
 from .quality_metrics import JUDGE_PROMPT, parse_judge_score
 from .quality_inference import batch_judge_responses, compute_teacher_perplexity_on_responses
 
@@ -36,20 +37,14 @@ def _load_teacher(use_gguf, use_mlx, gguf_teacher_path, args, cache_dir, offline
         return judge_model, judge_tok
 
     try:
-        judge_model = AutoModelForCausalLM.from_pretrained(
-            args.teacher,
-            torch_dtype=torch.bfloat16,
-            device_map="auto",
-            cache_dir=cache_dir,
-            local_files_only=offline,
-        )
+        judge_model = load_bf16_causal_lm(args.teacher, cache_dir, offline)
         judge_tok = AutoTokenizer.from_pretrained(
             args.teacher,
             cache_dir=cache_dir,
             local_files_only=offline,
         )
         judge_tok.pad_token = judge_tok.eos_token
-        judge_model.to(device)
+        judge_model = place_on(judge_model, device)
         judge_model.eval()
         return judge_model, judge_tok
     except Exception as e:
