@@ -7,6 +7,7 @@ from collections import Counter
 
 from distill.infra.config import cfg
 
+from distill.compute.verify import gates_paired as paired
 from distill.compute.verify import gates_top5 as top5
 from distill.compute.verify.gates_top5 import first_position
 from distill.compute.verify.result import GateResult, failed, passed, unchecked
@@ -56,6 +57,7 @@ def measure(path: str, rows: list[EvalRow], is_lora: bool = False) -> dict:
         model.generate(**_encode(tok, "Warmup prompt", device), max_new_tokens=8, pad_token_id=tok.pad_token_id)
     sync_device(device)
     correct = tokens = 0
+    hits: list[bool] = []
     answers: list[str] = []
     trace: list[dict] = []
     seconds = peak = 0.0
@@ -73,14 +75,15 @@ def measure(path: str, rows: list[EvalRow], is_lora: bool = False) -> dict:
         tokens += len(gen)
         text = tok.decode(gen, skip_special_tokens=True)
         answers.append(norm(text))
-        correct += int(score(text, row))
+        hits.append(bool(score(text, row)))
+        correct += int(hits[-1])
         top, ent = first_position(model, inputs["input_ids"][0].cpu())
         trace.append({"top5": top, "entropy": ent})
     vocab_id = hash(frozenset(tok.get_vocab().items()))
     del model, tok
     clear_memory(device)
     return {"device": device.type, "n": len(rows), "correct": correct, "tokens": tokens,
-            "seconds": seconds, "peak_mem_gb": peak, "answers": answers,
+            "seconds": seconds, "peak_mem_gb": peak, "answers": answers, "hits": hits,
             "trace": trace or None, "vocab_id": vocab_id}
 
 
@@ -115,7 +118,15 @@ def compare(teacher: dict, student: dict, base: dict | None = None) -> list[Gate
     mem = student["peak_mem_gb"]
     memory = (passed if 0 < mem <= v.max_mem_gb else failed)(
         "peak_memory", f"{mem:.2f} GB peak vs {v.max_mem_gb} GB ceiling", mem, v.max_mem_gb)
-    return [retention, speed, memory, _gain_over_base(student, base), _degenerate_output(student), top5.gate(teacher, student)]
+    return [retention, speed, memory, _gain_over_base(student, base), _degenerate_output(student), top5.gate(teacher, student),
+            *_paired_gates(teacher, student, base)]
+
+
+def _paired_gates(teacher: dict, student: dict, base: dict | None) -> list[GateResult]:
+    if not (teacher.get("hits") and student.get("hits")):
+        return [unchecked("retention_ci", "no per-row results were recorded"), unchecked("gain_ci", "no per-row results were recorded")]
+    return [paired.retention_ci(teacher["hits"], student["hits"]),
+            paired.gain_ci(student["hits"], base["hits"] if base else None)]
 
 
 def _gain_over_base(student: dict, base: dict | None) -> GateResult:

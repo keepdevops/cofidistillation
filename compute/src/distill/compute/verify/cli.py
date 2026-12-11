@@ -79,7 +79,8 @@ def collect(args: argparse.Namespace) -> Report:
         add("lora_merge_drift", lambda: gm.check_merge_drift(args.checkpoint))
 
     if is_mlx_checkpoint(args.checkpoint):
-        for n in ("capability_retention", "speed_vs_teacher", "peak_memory", "gain_over_base", "degenerate_output", "first_token_agreement"):
+        for n in ("capability_retention", "speed_vs_teacher", "peak_memory", "gain_over_base", "degenerate_output", "first_token_agreement",
+                  "retention_ci", "gain_ci"):
             report.add(unchecked(n, "MLX .npz checkpoint cannot be loaded by transformers; evaluate the HF export instead"))
     elif rows:
         from distill.compute.verify.gates_capability import run_capability
