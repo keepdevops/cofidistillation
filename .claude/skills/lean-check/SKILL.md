@@ -30,6 +30,8 @@ Lean cannot read the Python. Each file in `lean/Distill/` is a small hand-writte
 | `WarnOnce.lean` | `infra/log_once.warn_once` | first occurrence of a key logs at warning, any repeat at debug, other keys unaffected |
 | `ThermalRisk.lean` | `infra/thermal_risk.risk_for_peak` | exactly at the threshold is high; below 85% is low; a hotter peak is never a lower risk class |
 | `EarlyStop.lean` | `early_stopping_callback.on_log` stop decision | never stops before `check_step` or without a baseline; a stop means the loss really exceeded `baseline * threshold`; a healthy loss never stops; once stopped it stays stopped |
+| `Judge.lean` | `verify/gates_judge.parse_score` and `decide` | a score is accepted only in 1-10; a judge that fails reliability always leaves quality NOT_CHECKED; quality PASS needs both a reliable judge and a PASS interval; no scored pair is a FAIL |
+| `Retention.lean` | `verify/gates_paired.retention_ci` zero-teacher guard | a teacher that scored 0 FAILs; otherwise the interval verdict stands; the guard never creates a PASS |
 
 Add a module under `lean/Distill/` and import it from `lean/Distill.lean`; the baseline grows with it.
 
