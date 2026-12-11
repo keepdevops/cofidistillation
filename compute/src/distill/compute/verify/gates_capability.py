@@ -150,7 +150,8 @@ def _degenerate_output(student: dict) -> GateResult:
 
 
 def run_capability(teacher: str, student: str, rows: list[EvalRow], is_lora: bool, base: str | None = None,
-                   control: str | None = None, control_is_lora: bool = False, control_gate=None) -> list[GateResult]:
+                   control: str | None = None, control_is_lora: bool = False, control_gate=None,
+                   out: dict | None = None) -> list[GateResult]:
     LOG.info("measuring teacher %s on %d rows", teacher, len(rows))
     t = measure(teacher, rows, is_lora=False)
     LOG.info("measuring student %s", student)
@@ -163,4 +164,6 @@ def run_capability(teacher: str, student: str, rows: list[EvalRow], is_lora: boo
     if control:
         LOG.info("measuring plain-SFT control %s", control)
         c = measure(control, rows, is_lora=control_is_lora)
+    if out is not None:
+        out["student_hits"] = s.get("hits")
     return compare(t, s, b, c, control_gate)

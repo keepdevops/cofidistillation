@@ -10,6 +10,7 @@ from pathlib import Path
 from distill.infra.artifacts import ADAPTER_CONFIG_FILE, HF_CONFIG_FILE, MLX_WEIGHTS_GLOB
 from distill.compute.verify import gates_control as gc
 from distill.compute.verify import gates_data as gd
+from distill.compute.verify import gates_gguf
 from distill.compute.verify import gates_model as gm
 from distill.compute.verify.result import GateResult, Report, passed, run_gate, unchecked
 
@@ -48,6 +49,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--base", help="untrained student to compare against (default: adapter base or manifest student)")
     p.add_argument("--control", help="plain-SFT checkpoint (ce_alpha 1.0) trained on the same data; enables distilled_vs_sft")
     p.add_argument("--control-run-dir", help="folder holding the control's run_manifest.json (default: --control)")
+    p.add_argument("--no-gguf", action="store_true", help="skip the GGUF convert + llama-server check (minutes)")
     p.add_argument("--mlx-dir", help="optional: directory of an mlx_lm.convert'd 4-bit student")
     return p
 
@@ -62,6 +64,7 @@ def collect(args: argparse.Namespace) -> Report:
     add("teacher_license", lambda: gd.check_license(run_dir))
     add("data_isolation", lambda: gd.check_data_isolation(args.train_data, args.eval_data))
     rows = []
+    measured: dict = {}      # filled by run_capability: the HF student's per-row hits, for gguf_parity
 
     def _load_rows() -> GateResult:
         rows.extend(load_eval_rows(args.eval_data))
@@ -83,7 +86,8 @@ def collect(args: argparse.Namespace) -> Report:
 
     if is_mlx_checkpoint(args.checkpoint):
         for n in ("capability_retention", "speed_vs_teacher", "peak_memory", "gain_over_base", "degenerate_output", "first_token_agreement",
-                  "retention_ci", "gain_ci", "distilled_vs_sft"):
+                  "retention_ci", "gain_ci", "distilled_vs_sft",
+                  "gguf_export", "gguf_parity"):
             report.add(unchecked(n, "MLX .npz checkpoint cannot be loaded by transformers; evaluate the HF export instead"))
     elif rows:
         from distill.compute.verify.gates_capability import run_capability
@@ -92,11 +96,19 @@ def collect(args: argparse.Namespace) -> Report:
             s, c, gd.load_manifest(run_dir), gd.load_manifest(args.control_run_dir or args.control) if args.control else None)
         results = run_gate("capability", lambda: run_capability(
             args.teacher, args.checkpoint, rows, is_lora_checkpoint(args.checkpoint), base_model_id(args, run_dir),
-            args.control, bool(args.control) and is_lora_checkpoint(args.control), control_gate))
+            args.control, bool(args.control) and is_lora_checkpoint(args.control), control_gate, measured))
         for r in (results if isinstance(results, list) else [results]):
             report.add(r)
     report.add(unchecked("judge_quality", "LLM-as-judge floor needs a threshold and a judge run; not wired into verify yet"))
-    report.add(unchecked("gguf_export", "GGUF load + llama-server smoke prompt is not implemented in verify yet"))
+    if not is_mlx_checkpoint(args.checkpoint):
+        if args.no_gguf or not rows:
+            report.add(unchecked("gguf_export", "skipped (--no-gguf or no eval rows)"))
+            report.add(unchecked("gguf_parity", "skipped (--no-gguf or no eval rows)"))
+        else:
+            gg = run_gate("gguf", lambda: gates_gguf.run(
+                args.checkpoint, rows, measured.get("student_hits"), is_lora_checkpoint(args.checkpoint)))
+            for r in (gg if isinstance(gg, list) else [gg]):
+                report.add(r)
     report.add(unchecked("mlx_4bit_speed", "optional: pass --mlx-dir after mlx_lm.convert to enable") if not args.mlx_dir
                else unchecked("mlx_4bit_speed", "--mlx-dir given but 4-bit speed check is not implemented yet"))
     return report
