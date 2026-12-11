@@ -58,6 +58,8 @@ def parse_args():
     p.add_argument("--resume", action="store_true", help="Resume from last epoch checkpoint")
     p.add_argument("--multi_turn_ratio", type=float, default=0.0,
                    help="Fraction of samples as multi-turn ChatML (0.0=all single-turn, default: 0.0)")
+    p.add_argument("--no_logit_cache", action="store_true", help="Recompute teacher logits instead of using the disk cache")
+    p.add_argument("--logit_cache_dir", type=str, default=None, help="Teacher logit cache folder (default: <repo>/.cache/teacher_logits)")
     p.add_argument("--precomp_bs", type=int, default=0,
                    help="Teacher precompute batch size (0=auto: 4x batch_size min 8, default: 0)")
     p.add_argument("--temp_start", type=float, default=0.0,

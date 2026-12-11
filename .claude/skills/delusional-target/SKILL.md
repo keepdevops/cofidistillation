@@ -77,8 +77,26 @@ So dead-code deletion cannot halve this app. Halving it means removing features 
 
 ## Done so far
 
-Removed `compute/export/report_generator.py` (227 lines, no reference anywhere) and `ui/examples/demo_flow.py` (232 lines, a self-run demo with no importer; this empties `ui/examples/`, which then disappears from git). Auto-check after the cut: `lean-check` clean (434 tests), `drive.sh` all three UIs `OK`, `smoke.sh` `SMOKE OK` in 21 s. 459 of 31,526 lines (1.5%) so far.
+- Removed `compute/export/report_generator.py` (227 lines) and `ui/examples/demo_flow.py` (232 lines), both unreferenced (committed as 151b429). 459 of 31,526 lines (1.5%).
+- **Teacher logit disk cache** (`training/backends/mlx_logit_cache.py`, 71 lines, wired in `mlx_prepare.py`; flags `--no_logit_cache`, `--logit_cache_dir`; default `<repo>/.cache/teacher_logits`, git-ignored). Key = hash of teacher weight files (name, size, mtime) + token ids + K, so a changed teacher, dataset sample, tokenizer, max length or K is a miss. A corrupt or wrong-shape entry is logged and recomputed; an unwritable cache warns and the run continues. Measured with `smoke.sh` (cold, then warm on the same cache): **cold 21-22 s, warm 12-13 s**, so the 9 s precompute is skipped on a rerun. Unit tests: `tests/test_mlx_logit_cache.py` (7; four key/shape mutations each fail a test). The cache is per (teacher, data) and not size-limited: a 2000-sample run at 512 tokens is about 300 MB.
+- `smoke.sh` now runs cold and warm passes on a fresh cache dir and fails unless the warm pass really hit the cache.
+
+## Where the lines are (UI 11.5k after the Training Live cut)
+
+Import reachability from each app (`.pixi/envs/default/bin/python` over the AST import graph, lazy and by-name imports included, 2026-12-11):
+
+- **Reachable from the entry UI:** 7,986 lines.
+- **Standalone launcher** (`distill.ui.launch`): **0 launcher-only lines.** Everything it imports is also used by the entry UI, so removing the launcher app saves almost nothing.
+- **Standalone dashboard** (`distill.ui.dashboard`): **1,632 lines in 14 modules used only by it** (Plots, Pipeline, Thermal, Evaluate, Run Evals, Quality, Experiments). It has features the entry UI lacks (Plots, Pipeline, Run Evals, Quality); the entry UI already has Hardware, Experiments, Eval & Compare.
+- **Standalone eval app** (`python -m distill.eval_gradio`, README section, `services.sh start --eval`): its shell and handlers (`ui/eval/gradio_ui.py`, `gradio_ui_handlers*`, `gradio_ui_tab_compare/eval`) are not reachable from the entry UI. The entry UI does reuse `gradio_ui_tabs` (Generate) and `gradio_ui_tab_export`.
+- **Imported by nothing:** `components/production_pack.py` (187), `production_pack_templates.py` (155), `lora_metrics_charts.py` (167) = 509 lines; and, orphaned by the earlier cuts, `ui/monitoring/live_monitor.py` (148), `compute/eval/regression_tracker.py` (132), plus three unused chart functions in `ui/components/loss_charts.py`.
+
+Upper bound without removing any feature the entry UI shows: about 3.8k lines (dashboard 1.6k, eval app about 1.4k, unreferenced about 0.8k), 12% of the code. Halving the code means dropping working features (alignment methods, export formats, whole tabs), not dead code.
+
+## Done on the live run (2026-12-11)
+
+Cut the **Training Live tab** (143 lines): its charts reset to empty every 4 s, so they could never show a run, and its 3 s mactop status poll kept the page busy (a likely cause of the wedged-browser note in `verify`). Fixed the **Export and Swarm Export Scan buttons**: they called `detect_artifacts()` without its required folder (TypeError); `swarm_utils.detect_artifacts_summary` now scans each output folder (tests in `tests/test_swarm_scan.py`); live check found `/opt/llama/models` (gguf 55 GB) and its sub-folders.
 
 ## Not done yet
 
-`compute/eval/standard_benchmarks.py` (160 lines, only the README mentions it). Then ask which working features may go, tab by tab, and cache the teacher logits across runs (the 9 s precompute is 40% of the smoke loop and 14% of a full run).
+`compute/eval/standard_benchmarks.py` (160 lines, only the README mentions it). Then decide, tab by tab and with the user, which working features may go.

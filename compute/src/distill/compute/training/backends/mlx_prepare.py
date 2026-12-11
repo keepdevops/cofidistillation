@@ -1,12 +1,16 @@
 """MLX backend helpers: dataset preparation (with teacher precompute) and student setup."""
 import logging
+from pathlib import Path
 
+from distill.infra.paths import project_dir
 from distill.data.pipeline import (
     load_validated_dataset,
     format_prompt_full,
     format_multiturn_full,
     pretokenize,
 )
+from . import mlx_logit_cache as logit_cache
+from .mlx_lora import resolve_mlx_path
 from .mlx_memory import memory_safe_precomp_bs
 from .mlx_precompute import precompute_teacher_logits
 
@@ -50,11 +54,22 @@ def prepare_dataset(args, teacher_model, teacher_tokenizer):
         else len(teacher_tokenizer)
     )
     precomp_bs = memory_safe_precomp_bs(_initial_bs, seq_len, vocab_size)
+    cache_dir = None if args.no_logit_cache else (Path(args.logit_cache_dir) if args.logit_cache_dir
+                                                   else project_dir() / ".cache" / "teacher_logits")
+    key = cached = None
+    if cache_dir is not None:
+        key = logit_cache.cache_key(logit_cache.teacher_fingerprint(resolve_mlx_path(args.teacher)), all_input_ids, K)
+        cached = logit_cache.load(cache_dir, key, n_samples, seq_len, K)
+    if cached is not None:
+        LOG.info("Teacher logits loaded from disk cache (key %s): precompute skipped.", key[:8])
+        return all_input_ids, all_attention_mask, cached[0], cached[1], n_samples, seq_len, K
     LOG.info("Pre-computing teacher top-%d logits for %d samples (precomp_bs=%d, vocab=%d)...",
              K, n_samples, precomp_bs, vocab_size)
     topk_values, topk_indices = precompute_teacher_logits(
         teacher_model, all_input_ids, n_samples, seq_len, K, precomp_bs, logger=LOG,
     )
+    if cache_dir is not None:
+        logit_cache.save(cache_dir, key, topk_values, topk_indices)
     return all_input_ids, all_attention_mask, topk_values, topk_indices, n_samples, seq_len, K
 
 
