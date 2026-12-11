@@ -189,7 +189,7 @@ _stop_batch() {
 
 # ── caffeinate ───────────────────────────────────────────────────────────────
 # Only distill's own holds: any caffeinate whose argv names the distill root
-# (start.sh / services.sh / gradio.sh), plus the exact form run.sh backgrounds.
+# (start.sh / services.sh), plus the exact form run.sh backgrounds.
 # Every other caffeinate on this machine is left alone and not reported.
 _collect_caffeinate() {
   local pid cmd
@@ -222,10 +222,7 @@ _collect "chaos_monkey"           "chaos_monkey"
 _stop_batch
 
 # Group 3: web UIs.
-_collect "distill\.ui\.dashboard" "distill.ui.dashboard"
-_collect "dashboard\.py"          "dashboard.py"
-_collect "distill\.eval_gradio"   "distill.eval_gradio"
-_collect "distill\.ui\.launch"     "distill.ui.launch"
+_collect "distill\.web"            "distill.web"
 _stop_batch
 
 # Group 4: native binaries.

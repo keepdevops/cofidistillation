@@ -1,28 +1,20 @@
 ---
 name: verify
-description: Run the distill UIs and CLIs on spare ports and drive them in a browser to verify a change
+description: Run the distill web UI and CLIs on spare ports and drive them in a browser to verify a change
 ---
 
-Never touch the live service on :7860 (tmux `distill-gradio`). Use spare ports and kill them after.
+Never touch anything on :7860 (the old live Gradio service, `tmux distill-gradio`, if it is ever running). Use spare ports and kill them after.
 
-Fast path (run from the repo root): `.claude/skills/verify/drive.sh` starts entry/dashboard/launcher on 17862/17863/17861, waits for `/config`, prints title and tab-item count, then kills them and deletes `pipeline_summary.png`. Verified output: entry `tabitems=21` (counts every tab item in `/config`, nested ones included; the UI shows 13 tabs plus a "..." overflow), dashboard 7, launcher 7. `drive.sh entry --keep` leaves the entry UI up on :17862 for a browser, and the cleanup `pkill` is printed. The script is macOS bash 3.2 safe (no associative arrays). Logs go to `$TMPDIR/distill-drive/`.
+Fast path (run from the repo root): `.claude/skills/verify/drive.sh` starts the web UI on 17870, checks the page, the run form, `/job`, `/experiments`, `/thermal` and the vendored htmx, fails on a traceback in the server log, then kills it. `drive.sh --keep` leaves it up for a browser; the cleanup `pkill` is printed. Logs go to `$TMPDIR/distill-drive/`.
 
-Launch (repo root, each in the background, `KMP_DUPLICATE_LIB_OK=TRUE`, interpreter `.pixi/envs/default/bin/python`):
-- `-m distill.ui.entry --port 17862`   main UI, 15 tabs (title "Wow Sausage Maker")
-- `-m distill.ui.dashboard --port 17863`   plots/eval dashboard, 7 tabs
-- `-m distill.ui.launch --port 17861`   launcher
-Wait for `curl :PORT/config` (up to ~90 s). `/config` is the served page definition: dropdown choices, banners.
-Cleanup: `pkill -f "distill.ui.(dashboard|entry|launch) --port 1786"`, delete `pipeline_summary.png` (the dashboard rewrites it in the repo root).
+Launch by hand (repo root, background, `KMP_DUPLICATE_LIB_OK=TRUE`, interpreter `.pixi/envs/default/bin/python`): `-m distill.web --port 17870`. Cleanup: `pkill -f "distill.web --port 17870"`.
 
-Playwright gotchas:
-- Gradio duplicates every tab as a hidden measuring button: click `getByRole('tab', { name })`, not the `aria-hidden` buttons. Tabs that don't fit are under the "..." overflow menu.
-- Refs go stale after any re-render: use role locators. Screenshots must go under the allowed roots; paths resolve against the workspace root.
-- Clicking into a heavy tab can wedge the browser tool (even `browser_close` hangs). Don't retry, fall back to `/config` and the CLIs.
+Real run through the form (verified): `curl -X POST localhost:17870/run -d "backend=mlx&max_samples=32&epochs=1&offline=on&export=none&output_dir=$(mktemp -d)/run"`, then poll `/job`. Training takes ~22 s; the agent then runs its slow post-training steps (evals, quality) for many minutes, so end it with `curl -X POST localhost:17870/cancel` (exit -15) once the weights are written. A real run appends to `experiment_log.jsonl`: `git checkout -- experiment_log.jsonl` afterwards.
 
-Flows worth driving:
-- Dashboard > Pipeline > Refresh (the plot is blank until Refresh), Evaluate > Generate / Load judge (use a local MLX dir such as `distilled-qwen-m3/mlx_q4`)
-- Entry UI header pill + Hardware tab (live `mactop` readings; verified in a screenshot: CPU/GPU/SoC temps, power, thermal charts render on load, no click needed)
+Playwright notes: the page is light, so navigating and screenshotting works. Screenshots go under the workspace; delete `web-ui*.png` and `.playwright-mcp/` afterwards. The stylesheet link carries an mtime query, so CSS edits show after a reload.
+
+CLI flows worth driving:
 - `python -m distill.data.magpie --n 0 --output_dir DIR --filter --offline` with a hand-made `DIR/magpie_raw.jsonl` ({"instruction","response"} lines)
 - `python -m distill.compute.eval.perplexity|benchmarks OUTDIR --backend gguf` (output_dir is positional; expect "llama.cpp binaries not found" here)
 
-Known breakage (not regressions): Evaluate tab cannot load any model (`universal_loader.load`: `detected.value` on a str, and HF ids get resolved as cwd paths).
+The Gradio apps (entry, dashboard, launcher, evaluator) were removed in the rebuild on `rebuild/2026-12-11`.

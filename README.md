@@ -47,9 +47,7 @@ and multi-format export to GGUF, CoreML, MLX, AWQ, GPTQ, ONNX, and EXL2.
     - [Export Matrix](#export-matrix)
 13. [C++ Bindings](#c-bindings)
 14. [Notifications (Webhooks)](#notifications-webhooks)
-15. [Gradio UIs](#gradio-uis)
-    - [Distillation Launcher](#distillation-launcher)
-    - [Cofi Model Evaluator](#cofi-model-evaluator)
+15. [Web UI](#web-ui)
 16. [Algorithm Reference](#algorithm-reference)
 17. [Configuration Reference](#configuration-reference)
 18. [Air-Gap Mode](#air-gap-mode)
@@ -81,7 +79,7 @@ rather than fitting hard labels, capturing nuance that simple fine-tuning cannot
 | C++ bindings | Native pybind11 bindings for llama.cpp, LoRA, thermal, export, and metric streaming |
 | Notifications | Webhook (Slack/Discord) on run completion, failure, checkpoint save, thermal alert |
 | Evaluation | Quality metrics, MT-Bench, WikiText-2, standard benchmarks, LLM-as-judge |
-| UI | Enhanced Gradio launcher + standalone evaluator with live hardware gauges, A/B comparisons, export matrix |
+| UI | Thin FastAPI + htmx web UI: start/stop a run, live log and loss, temperatures, experiment history |
 | Air-gap | Full offline mode — pre-cache models & datasets, train without network |
 
 ---
@@ -186,9 +184,9 @@ bash scripts/run.sh golden
 pixi run python -m distill.run_distillation_agent \
   --open --backend mlx --export all --curriculum --watchdog
 
-# Launch the full Gradio UI
-pixi run python -m distill.ui.launch
-# → http://127.0.0.1:7861
+# Launch the web UI
+pixi run python -m distill.web
+# → http://127.0.0.1:7870
 
 # Quick smoke test (10 samples, ~5 min)
 pixi run python -m distill.run_distillation_agent \
@@ -213,7 +211,7 @@ pixi run python -m distill.run_distillation_agent \
 | macOS arm64 (Apple Silicon) | PyTorch (MPS), MLX + mlx-lm, coremltools, mactop, llama.cpp |
 | Linux + `nvidia-smi` | PyTorch cu121/cu118 (auto-selected by `nvcc` version), bitsandbytes |
 | Fallback (CPU) | PyTorch CPU build |
-| All platforms | transformers, datasets, trl, peft, gradio, evaluate, rich, tqdm, psutil |
+| All platforms | transformers, datasets, trl, peft, fastapi, evaluate, rich, tqdm, psutil |
 
 The script also:
 - Installs [pixi](https://pixi.sh) if missing
@@ -239,7 +237,7 @@ pixi run pip install mlx "mlx-lm>=0.20" "coremltools>=8.0"
 
 # Common packages
 pixi run pip install "transformers>=4.38" "datasets>=2.14" "trl>=0.10" \
-  "accelerate>=0.24" peft evaluate gradio rich tqdm psutil
+  "accelerate>=0.24" peft evaluate fastapi uvicorn python-multipart rich tqdm psutil
 ```
 
 ---
@@ -1029,97 +1027,26 @@ Enable in the agent with `--notify` or configure in `configs/defaults.json`:
 
 ---
 
-## Gradio UIs
+## Web UI
 
-### Distillation Launcher
-
-**Module:** `distill.ui.launch` (`python -m distill.ui.launch`)
-
-Full-featured parameter form for launching, monitoring, and evaluating distillation
-runs from a browser — no terminal required.
+**Module:** `distill.web` (`python -m distill.web`), a small FastAPI app with htmx; htmx is vendored, so it works offline.
 
 ```bash
-pixi run python -m distill.ui.launch
-# → http://127.0.0.1:7861
+pixi run python -m distill.web --port 7870      # → http://127.0.0.1:7870
 ```
 
-**Seven tabs:**
-
-| Tab | Purpose |
-|-----|---------|
-| **Configure & Launch** | All training parameters with backend-aware defaults |
-| **Data Prep** | Magpie synthesis, Self-Instruct generation, Dataset Filter |
-| **Domain Synthesis** | Domain-specific Magpie with domain selector + system prompt editor |
-| **Eval** | Perplexity, Quality Eval, WikiText-2, MT-Bench runner |
-| **Expert Pipeline** | 4-step CoT workflow: inspect → remap → CoT generation → distill |
-| **Live Logs** | Real-time log stream + training loss / gradient norm charts |
-| **Help** | Full operation guide, parameter reference, algorithm reference |
-
-**UI features:**
-- Progress bar on every tab (parses `Step X/Y`, `Epoch X/Y`, tqdm `75%|`)
-- Live loss and gradient norm charts updated every 2 seconds
-- Live hardware gauges — CPU/GPU/SoC temp and power via `mactop`
-- Stop button (SIGKILL) — last checkpoint always preserved
-- Refresh buttons for model / dataset dropdowns (auto-scans HF cache + local dirs)
-- Backend toggle auto-updates `batch_size`, `grad_acc`, `lora_r` defaults
-- A/B experiment comparison panel (side-by-side generation + metric diff)
-- Export matrix UI — select target formats and generate all in one click
-- All runs log to `runs/` with paired `.log` and `.jsonl` files
-
-The enhanced `distill/ui/` component library provides the underlying widgets
-(LoRA metrics charts, regression tracker, production pack). Launch it
-directly for a standalone dashboard:
-
-```bash
-pixi run python -m distill.ui.entry
-# → http://127.0.0.1:7862
-```
-
-### Cofi Model Evaluator
-
-**Module:** `distill.eval_gradio` (`python -m distill.eval_gradio`)
-
-Standalone evaluator with auto-format detection — works with PyTorch, MLX, GGUF,
-and vLLM backends.
-
-```bash
-pixi run python -m distill.eval_gradio
-pixi run python -m distill.eval_gradio --model_path ./distilled-mlx --backend mlx
-pixi run python -m distill.eval_gradio --model_path /Users/Shared/llama/models/model.gguf
-# → http://127.0.0.1:7860
-```
-
-**Five tabs:**
-
-| Tab | Purpose |
-|-----|---------|
-| **Model Info** | Artifact summary, training method, formats, checkpoint list |
-| **Generate** | Interactive generation with temperature + max-token sliders |
-| **Batch Eval** | Quality eval command reference for the loaded model |
-| **Algorithms** | LaTeX algorithm reference rendered via MathJax |
-| **Help** | Full pipeline reference + appended algorithm reference |
-
-**Format auto-detection priority:**
-1. File ends in `.gguf` → GGUF
-2. Dir contains `mlx_model.npz` / `mlx_student_weights.npz` → MLX
-3. Dir contains `mlx_q4/` subdir → MLX
-4. Dir contains `adapter_config.json` + `*.safetensors` → PyTorch (LoRA)
-5. Dir contains `*.safetensors` / `pytorch_model.bin` → PyTorch
-
-**Backend speed on M3 Max:**
-
-| Backend | Speed | Memory | Best for |
-|---------|-------|--------|---------|
-| **gguf** | 8–15× baseline | ~2 GB Q4 | Production inference, PPL benchmarks |
-| **mlx** | 3–5× baseline | 4–8 GB | Training + eval on Apple Silicon |
-| **pytorch** | baseline | 4–16 GB | Full fine-tuning, LoRA merge |
-| **vllm** | 5–10× baseline | NVIDIA VRAM | High-throughput GPU serving |
+One page: a run form (backend, dataset, max samples, epochs, learning rate, LoRA rank, output folder, export, offline),
+a Stop button, the live log with the loss line, a temperature pill (`mactop`, read at most once every 10 s) and the
+last 15 experiments. Starting a run launches `python -m distill.run_distillation_agent --open ...` with the validated
+form values; the teacher and student are the agent's `--open` Qwen2 pair. Only one run at a time. The old Gradio
+launcher, dashboard and evaluator were removed in the rebuild; use the CLIs under [Quick Start](#quick-start) for
+evals, exports and the rest.
 
 ---
 
 ## Algorithm Reference
 
-Rendered with LaTeX / MathJax in both Gradio UIs (Help tab + Algorithms tab).
+
 Run standalone to open an interactive browser view:
 
 ```bash
@@ -1245,22 +1172,18 @@ bash scripts/install/full.sh   # sets MODEL_PATH=/Users/Shared/models in ~/.zshr
 
 ```bash
 # Start background services in tmux (recommended for long runs)
-bash scripts/services.sh start              # watchdog + dashboard
+bash scripts/services.sh start              # watchdog + web UI
 bash scripts/services.sh start --monitor    # + thermal agent
-bash scripts/services.sh start --eval       # use eval_gradio instead of dashboard
 
 # Attach to running session
 tmux attach -t distill
 
 # Stop everything cleanly
 bash scripts/services.sh stop
-
-# Quick Gradio launcher (foreground)
-bash scripts/gradio.sh
 ```
 
 `services.sh` launches `caffeinate` to prevent the machine sleeping during long runs and
-opens three tmux windows: **watchdog**, **dashboard/eval**, and optionally **thermal**.
+opens three tmux windows: **watchdog**, **web**, and optionally **thermal**.
 
 ---
 
@@ -1333,10 +1256,9 @@ decay_steps = max(1, total_steps - warmup_steps)
 **`mx.metal.clear_cache()` deprecated**
 Use `mx.clear_cache()` (MLX ≥ 0.18).
 
-**`No module named 'trl'` / `gradio`**
+**`No module named 'trl'` / `fastapi`**
 ```bash
-pixi run pip install trl transformers peft datasets gradio
-# Or relaunch: pixi run python -m distill.ui.launch
+pixi run pip install trl transformers peft datasets fastapi uvicorn
 ```
 
 **Thermal pauses too frequent**
@@ -1399,16 +1321,12 @@ Python sources are split into three **separately installable packages** that sha
 │       ├── monitoring/            thermal agent, fan_control, temp_logger, log_parser
 │       └── cpp/                   pybind11 C++ extensions (build with scripts/build_cpp.sh)
 ├── ui/                            distill-ui      (depends on distill-compute)
-│   └── src/distill/ui/
-│       ├── launch/                Gradio launcher (tabs, runner, wiring)
-│       ├── eval/                  Cofi Model Evaluator (Gradio)
-│       ├── components/ tabs/ core/   Hardware gauges, A/B compare, export matrix UI, event bus, …
+│   └── src/distill/web/           FastAPI + htmx web UI (app, jobs, views, static/)
 ├── scripts/
 │   ├── install.sh                 Hardware-aware installer
 │   ├── install/                   Modular install components (components.sh, full.sh)
 │   ├── run.sh                     Distillation runs: golden, production, phase2, export, …
 │   ├── services.sh                Service management: start, stop, monitor
-│   ├── gradio.sh                  Quick Gradio launcher
 │   ├── build_cpp.sh               Build C++ pybind11 extensions
 │   ├── chaos_monkey.py            UX stress-tester
 │   └── uninstall.sh               Clean uninstall

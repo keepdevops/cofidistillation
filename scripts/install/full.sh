@@ -71,7 +71,7 @@ _install_python_packages() {
   info "Common packages..."
   _pix_pip \
     "transformers>=4.38" "datasets>=2.14" "accelerate>=0.24" \
-    peft evaluate "trl>=0.10" "gradio>=6.0" \
+    peft evaluate "trl>=0.10" fastapi uvicorn python-multipart \
     matplotlib seaborn tqdm rich psutil
 
   info "llama-cpp-python (native build)..."
@@ -147,7 +147,7 @@ checks = [
   ("torch",        lambda m: f"PyTorch {m.__version__} | MPS={'yes' if m.backends.mps.is_available() else 'no'}"),
   ("mlx.core",     lambda m: f"MLX {m.__version__}"),
   ("transformers", lambda m: f"transformers {m.__version__}"),
-  ("gradio",       lambda m: f"gradio {m.__version__}"),
+  ("fastapi",      lambda m: f"fastapi {m.__version__}"),
   ("llama_cpp",    lambda m: f"llama-cpp-python {m.__version__}"),
   ("vllm",         lambda m: f"vLLM {m.__version__}"),
 ]

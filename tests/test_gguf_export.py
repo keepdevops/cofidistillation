@@ -44,14 +44,3 @@ def test_exports_f16_and_quantizes_to_q4(llama, tmp_path):
 
 def test_missing_model_dir_fails_loudly(tmp_path):
     assert gguf.main([str(tmp_path / "nope")]) == 2
-
-
-def test_ui_button_runs_the_cli(monkeypatch):
-    from distill.ui.eval import gradio_ui_handlers_eval as h
-    seen = {}
-    monkeypatch.setattr(h, "_stream_subprocess", lambda cmd, **kw: iter([seen.setdefault("cmd", cmd)]))
-    list(h.make_gguf_export_fn()("  ./run ", " /opt/llama "))
-    assert seen["cmd"] == [sys.executable, "-m", "distill.compute.export.gguf", "./run", "--llama_dir", "/opt/llama"]
-    seen.clear()
-    list(h.make_gguf_export_fn()("./run", ""))
-    assert "--llama_dir" not in seen["cmd"]

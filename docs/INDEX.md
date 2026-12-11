@@ -9,7 +9,6 @@
 | [OPEN_MODELS.md](OPEN_MODELS.md) | Open model defaults |
 | [LLAMA_CPP_STUDENT.md](LLAMA_CPP_STUDENT.md) | llama.cpp student / GGUF |
 | [QUANTIZATION.md](QUANTIZATION.md) | Quantization options |
-| [UNIVERSAL_GRADIO.md](UNIVERSAL_GRADIO.md) | Eval Gradio UI |
 | [WATCHDOG.md](WATCHDOG.md) | Training watchdog |
 | [STARTUP_GUIDE.md](STARTUP_GUIDE.md) | Startup / services |
 | [AIRGAP_SETUP.md](AIRGAP_SETUP.md) | Offline operation: cache, transfer, run |

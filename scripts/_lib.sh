@@ -7,7 +7,7 @@ ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 DEFAULT_LLAMA_ROOT="/opt/llama"
 
 # distill_session [suffix] — tmux session name. DISTILL_TMUX_SESSION wins over
-# DISTILL_TMUX_PREFIX; every script (start/stop/services/run/gradio) goes through here.
+# DISTILL_TMUX_PREFIX; every script (start/stop/services/run) goes through here.
 distill_session() {
   local base="${DISTILL_TMUX_SESSION:-${DISTILL_TMUX_PREFIX:-distill}}"
   echo "${base}${1:+-$1}"

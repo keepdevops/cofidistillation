@@ -13,7 +13,9 @@ dependencies:
   - accelerate>=0.24
   - peft
   - evaluate
-  - gradio>=4.0
+  - fastapi>=0.110
+  - uvicorn>=0.29
+  - python-multipart
   - matplotlib
   - seaborn
   - tqdm

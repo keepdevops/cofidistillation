@@ -2,7 +2,7 @@
 # services.sh — Manage distill background services (start.sh is a thin alias for `start`)
 #
 # Usage:
-#   ./scripts/services.sh start [--monitor] [--eval]
+#   ./scripts/services.sh start [--monitor]
 #   ./scripts/services.sh stop [--force]
 #   ./scripts/services.sh monitor [interval_sec] [logfile]
 
@@ -14,11 +14,10 @@ CMD="${1:-}"
 # ── start ────────────────────────────────────────────────────────────────────
 cmd_start() {
   shift  # remove 'start'
-  MONITOR=false; EVAL_UI=false
+  MONITOR=false
   for arg in "$@"; do
     case "$arg" in
       --monitor)   MONITOR=true ;;
-      --eval)      EVAL_UI=true ;;
       --backend|--backend=*|--export=*) echo "warning: $arg is ignored (training is launched via run.sh)" >&2 ;;
       *) echo "Error: unknown option '$arg'" >&2; exit 2 ;;
     esac
@@ -29,9 +28,9 @@ cmd_start() {
   SESSION="$(distill_session)"
   echo "==> Cleaning up existing session and processes..."
   tmux_kill "$SESSION"
-  # Anchored to the module form we launch, so an unrelated dashboard.py or a
+  # Anchored to the module form we launch, so an unrelated web.py or a
   # vim/tail on one of these files is never matched.
-  pkill -f "python.* -m distill\.(training_watchdog|ui\.dashboard|compute\.monitoring\.temp_logger|eval_gradio)" 2>/dev/null || true
+  pkill -f "python.* -m distill\.(training_watchdog|web|compute\.monitoring\.temp_logger)" 2>/dev/null || true
   sleep 1
 
   WATCHDOG_DIR="${DISTILL_OUTPUT_DIR:-$ROOT_DIR/distilled-minillm}"
@@ -42,17 +41,11 @@ cmd_start() {
     "pixi run python -m distill.training_watchdog $WATCHDOG_DIR --config $ROOT_DIR/configs/watchdog_rules.json 2>&1 | tee -a $ROOT_DIR/watchdog.log"
   echo "    watchdog   -> $SESSION:watchdog"
 
-  # Window 1: dashboard or eval UI
-  tmux new-window -t "$SESSION" -n "dashboard"
-  if [ "$EVAL_UI" = true ]; then
-    tmux_send "$SESSION:dashboard" \
-      "pixi run python -m distill.eval_gradio 2>&1 | tee -a $ROOT_DIR/eval_gradio.log"
-    echo "    eval_ui    -> $SESSION:dashboard  (http://127.0.0.1:7860)"
-  else
-    tmux_send "$SESSION:dashboard" \
-      "pixi run python -m distill.ui.dashboard 2>&1 | tee -a $ROOT_DIR/dashboard.log"
-    echo "    dashboard  -> $SESSION:dashboard  (http://127.0.0.1:7860)"
-  fi
+  # Window 1: web UI (FastAPI + htmx)
+  tmux new-window -t "$SESSION" -n "web"
+  tmux_send "$SESSION:web" \
+    "pixi run python -m distill.web 2>&1 | tee -a $ROOT_DIR/web.log"
+  echo "    web ui     -> $SESSION:web  (http://127.0.0.1:7870)"
 
   # Window 2: thermal monitor (optional)
   if [ "$MONITOR" = true ]; then
@@ -120,7 +113,7 @@ case "$CMD" in
     echo "Usage: $(basename "$0") <command> [options]"
     echo ""
     echo "Commands:"
-    echo "  start [--monitor] [--eval] [--backend=mlx]  start services in tmux"
+    echo "  start [--monitor] [--backend=mlx]  start services in tmux"
     echo "  stop [--force] [--timeout=N] [--dry-run]     stop all distill processes"
     echo "  monitor [interval] [logfile]                 live thermal monitor"
     exit 1 ;;
