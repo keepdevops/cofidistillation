@@ -28,6 +28,8 @@ Lean cannot read the Python. Each file in `lean/Distill/` is a small hand-writte
 | `Targets.lean` | `proc_watchdog.find_targets` | every target matches the pattern; an excluded pid (the watchdog itself) is never a target; no match means nothing is stopped |
 | `Verify.lean` | `verify/gates_paired.verdict` and `verify/result.Report.verdict` / `exit_code` | PASS only if the whole interval clears the threshold, FAIL only if wholly below, NOT_CHECKED only when it straddles; an empty report or any FAIL fails; `--allow-unchecked` can never hide a FAIL (exit stays 1); without it, exit 0 means every gate passed |
 | `WarnOnce.lean` | `infra/log_once.warn_once` | first occurrence of a key logs at warning, any repeat at debug, other keys unaffected |
+| `ThermalRisk.lean` | `infra/thermal_risk.risk_for_peak` | exactly at the threshold is high; below 85% is low; a hotter peak is never a lower risk class |
+| `EarlyStop.lean` | `early_stopping_callback.on_log` stop decision | never stops before `check_step` or without a baseline; a stop means the loss really exceeded `baseline * threshold`; a healthy loss never stops; once stopped it stays stopped |
 
 Add a module under `lean/Distill/` and import it from `lean/Distill.lean`; the baseline grows with it.
 

@@ -6,3 +6,5 @@ import Distill.Scheduler
 import Distill.Targets
 import Distill.Verify
 import Distill.WarnOnce
+import Distill.ThermalRisk
+import Distill.EarlyStop
