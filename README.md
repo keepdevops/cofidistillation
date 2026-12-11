@@ -1430,7 +1430,7 @@ Python sources are split into three **separately installable packages** that sha
 │   └── src/distill/compute/
 │       ├── training/              backends: mlx, minillm, sft, dpo, orpo, forward, unsloth; oom_recovery
 │       ├── backends/              C++ adapter wrappers (cpp_metrics_adapter, lora_bridge, …)
-│       ├── eval/                  quality, mt_bench, benchmarks, standard_benchmarks, regression_tracker
+│       ├── eval/                  quality, mt_bench, benchmarks, standard_benchmarks
 │       ├── export/                AWQ/GPTQ, ONNX, EXL2, export matrix, report
 │       ├── orchestration/         agent, expert pipeline, ray_distributed, checkpoint_resume
 │       ├── monitoring/            thermal agent, fan_control, temp_logger, log_parser
