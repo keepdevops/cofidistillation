@@ -87,3 +87,38 @@ def test_ps_failure_does_not_escape_and_resume_is_blind(caplog):
     wd.tick()  # resume with failing ps: SIGCONT anyway
     assert sent[-1] == (10, signal.SIGCONT) and not wd.stopped
     assert "process listing failed" in caplog.text
+
+
+def test_matching_is_anchored():
+    procs = {
+        1: "/opt/llama/build/bin/llama-server -m x.gguf",
+        2: "tail -f llama-server.log",
+        3: "vim llama-server.cpp",
+        4: "tmux new -s w llama-server --port 1",
+        5: "/usr/bin/python3 -m distill.compute.training.backends.mlx --x",
+        6: "pixi run python -m distill.compute.training --x",
+        7: "bash -c python -m distill.compute.training",
+        8: "python -m distill.compute.trainingfoo",
+    }
+    got = find_targets(("llama-server", "distill.compute.training"), procs, set())
+    assert set(got) == {1, 5}
+
+
+def test_read_failures_while_stopped_fail_safe_resume():
+    procs = {10: "llama-server a"}
+    sent = []
+    temps = iter([95])
+
+    def reader():
+        try:
+            return next(temps)
+        except StopIteration:
+            raise ValueError("mactop down")
+    wd = ProcWatchdog(["llama-server"], 90, 80, reader=reader, lister=lambda: dict(procs),
+                      sender=lambda pid, sig: sent.append((pid, sig)), max_read_failures=3)
+    wd.tick()
+    wd.tick()
+    wd.tick()
+    assert wd.stopped  # 2 failures: still waiting
+    wd.tick()
+    assert sent[-1] == (10, signal.SIGCONT) and not wd.stopped

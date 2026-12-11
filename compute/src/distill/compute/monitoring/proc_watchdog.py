@@ -14,7 +14,7 @@ import logging
 import os
 import signal
 import subprocess
-import time
+import threading
 
 from .mactop import MactopError, read_soc_metrics
 
@@ -35,17 +35,37 @@ def list_processes() -> dict[int, str]:
     return procs
 
 
+def matches(pattern: str, cmd: str) -> bool:
+    """True if ``cmd`` runs ``pattern`` as its executable (basename) or as ``python -m <pattern>[.sub]``.
+
+    Anchored on purpose: ``tail -f llama-server.log``, an editor, or a shell/tmux/pixi wrapper that merely
+    mentions the pattern must not be stopped.
+    """
+    argv = cmd.split()
+    if not argv:
+        return False
+    exe = os.path.basename(argv[0])
+    if exe == pattern:
+        return True
+    if exe.startswith("python") and "-m" in argv[1:]:
+        i = argv.index("-m", 1)
+        mod = argv[i + 1] if i + 1 < len(argv) else ""
+        return mod == pattern or mod.startswith(pattern + ".")
+    return False
+
+
 def find_targets(patterns: tuple[str, ...], procs: dict[int, str], exclude: set[int]) -> dict[int, str]:
-    """Processes whose command contains a pattern, minus this watchdog and anything in ``exclude``."""
+    """Processes that run a pattern (see ``matches``), minus this watchdog and anything in ``exclude``."""
     return {
         pid: cmd for pid, cmd in procs.items()
-        if pid not in exclude and "proc_watchdog" not in cmd and any(p in cmd for p in patterns)
+        if pid not in exclude and "proc_watchdog" not in cmd and any(matches(p, cmd) for p in patterns)
     }
 
 
 class ProcWatchdog:
     def __init__(self, patterns, pause_at: float, resume_at: float, metric: str = "gpu_temp",
-                 dry_run: bool = False, reader=None, lister=list_processes, sender=os.kill):
+                 dry_run: bool = False, reader=None, lister=list_processes, sender=os.kill,
+                 max_read_failures: int = 5):
         if resume_at >= pause_at:
             raise ValueError(f"resume_at ({resume_at}) must be below pause_at ({pause_at})")
         self.patterns = tuple(patterns)
@@ -55,6 +75,8 @@ class ProcWatchdog:
         self.lister, self.sender = lister, sender
         self.stopped: dict[int, str] = {}  # pid -> command we stopped (guards against pid reuse)
         self.exclude = {os.getpid(), os.getppid()}
+        self.max_read_failures, self.read_failures = max_read_failures, 0
+        self._stop = threading.Event()
 
     def _signal(self, pid: int, sig: signal.Signals) -> str:
         """Send ``sig``; return "ok", "gone" (no such process) or "failed" (e.g. permission denied)."""
@@ -114,8 +136,14 @@ class ProcWatchdog:
         try:
             temp = float(self.reader())
         except (MactopError, KeyError, TypeError, ValueError) as exc:
-            logger.error("temperature read failed: %s: %s", type(exc).__name__, exc)
+            self.read_failures += 1
+            logger.error("temperature read failed (%d in a row): %s: %s", self.read_failures, type(exc).__name__, exc)
+            if self.stopped and self.read_failures >= self.max_read_failures:
+                logger.error("no temperature for %d reads while jobs are stopped: resuming them (fail-safe)",
+                             self.read_failures)
+                self.resume()
             return
+        self.read_failures = 0
         if temp >= self.pause_at:
             self.pause(temp)  # also catches jobs started while we are already paused
         elif self.stopped and temp < self.resume_at:
@@ -126,15 +154,19 @@ class ProcWatchdog:
     def run(self, interval: float) -> None:
         logger.info("watching %s: pause >= %.1f, resume < %.1f, every %gs%s", self.patterns,
                     self.pause_at, self.resume_at, interval, " (dry-run)" if self.dry_run else "")
-        signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt()))
+        signal.signal(signal.SIGTERM, lambda *_: self._stop.set())
         try:
-            while True:
+            while not self._stop.is_set():
                 self.tick()
-                time.sleep(interval)
+                self._stop.wait(interval)  # wakes immediately on SIGTERM
         except KeyboardInterrupt:
-            logger.info("shutting down")
+            pass
         finally:
-            self.resume()  # never leave jobs frozen
+            logger.info("shutting down")
+            # a second signal must not interrupt the cleanup and leave jobs frozen
+            signal.signal(signal.SIGTERM, signal.SIG_IGN)
+            signal.signal(signal.SIGINT, signal.SIG_IGN)
+            self.resume()
 
 
 def main() -> None:
