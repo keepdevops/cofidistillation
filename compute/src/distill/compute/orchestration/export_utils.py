@@ -6,7 +6,7 @@ import logging
 import sys
 from pathlib import Path
 
-from distill.compute.backends.cpp_utils import get_binary
+from distill.compute.backends.cpp_utils import LLAMA_SERVER_BIN, get_binary
 from distill.compute.backend_choices import COREML_QUANT_CHOICES
 from distill.infra.config import cfg
 from distill.infra.paths import hf_home, hub_dir_name, remove_existing_quant_dir
@@ -176,7 +176,7 @@ def export_gguf(output_dir: Path, project_root: Path, outtype: str) -> None:
     )
     LOG.info("GGUF saved: %s", out_file)
 
-    llama_server_bin = _find_binary("llama-server") or "llama-server"
+    llama_server_bin = _find_binary(LLAMA_SERVER_BIN) or LLAMA_SERVER_BIN
     server_port = cfg.services.llama_server_port
     if outtype in ("f16", "bf16", "f32"):
         quantize_bin = _find_binary("llama-quantize")

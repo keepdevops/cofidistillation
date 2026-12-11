@@ -14,7 +14,7 @@ from distill.infra.config import cfg
 
 from .cmd_builder import add_open_student
 from .subprocess_runner import run_cmd
-from distill.infra.artifacts import FILTERED_DATA_DIR, SFT_CHECKPOINT_DIR
+from distill.infra.artifacts import FILTERED_DATA_DIR, SFT_CHECKPOINT_DIR, SYNTH_DATA_DIR
 
 LOG = logging.getLogger(__name__)
 
@@ -70,7 +70,7 @@ def run_synthetic_step(
     if args.offline:
         synth_cmd.append("--offline")
     run_cmd(synth_cmd, project_root)
-    dataset_override = str(output_dir / "synthetic_data")
+    dataset_override = str(output_dir / SYNTH_DATA_DIR)
     LOG.info("Synthetic dataset ready: %s", dataset_override)
     return dataset_override
 

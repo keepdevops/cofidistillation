@@ -19,7 +19,7 @@ from pathlib import Path
 import gradio as gr
 import pandas as pd
 
-from distill.compute.eval.compare import load_pinned_refs
+from distill.compute.eval.compare import REFERENCE_MODELS_DIR, load_pinned_refs
 from distill.compute.eval.compare_provenance import build_comparison
 
 logger = logging.getLogger(__name__)
@@ -47,7 +47,7 @@ def build_compare_panel(model_dir: str) -> dict:
             "Put this model next to a **base model** and/or the **teacher** so a number is never read "
             "in isolation. The first reference is the primary comparison. References are saved on the "
             "server when you leave the box. Evaluate a reference once by pointing the eval boxes below at its directory "
-            f"(e.g. under `{_PROJECT_ROOT / 'reference_models'}`)."
+            f"(e.g. under `{_PROJECT_ROOT / REFERENCE_MODELS_DIR}`)."
         )
         refs = gr.Textbox(
             label="Reference model directories (one per line; first = primary)",

@@ -29,6 +29,7 @@ from distill.infra.log_once import warn_once
 
 logger = logging.getLogger(__name__)
 
+LLAMA_SERVER_BIN = "llama-server"   # name of the llama.cpp server binary
 DEFAULT_N_GPU_LAYERS = 99
 DEFAULT_N_PARALLEL = 4
 
@@ -73,7 +74,7 @@ def is_cpp_available() -> bool:
     """Return True if llama.cpp binaries are present."""
     try:
         get_binary("llama-perplexity")
-        get_binary("llama-server")
+        get_binary(LLAMA_SERVER_BIN)
         return True
     except FileNotFoundError as exc:
         global _missing_logged
@@ -139,7 +140,7 @@ class LlamaServer:
 
     def _start(self) -> None:
         cmd = [
-            get_binary("llama-server"),
+            get_binary(LLAMA_SERVER_BIN),
             "-m", self.gguf_path,
             "--host", "127.0.0.1",
             "--port", str(self.port),

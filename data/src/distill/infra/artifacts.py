@@ -22,6 +22,7 @@ EXPERIMENT_LOG_FILE = "experiment_log.jsonl"      # one row per finished run
 HF_DATASET_DIR = "hf_dataset"                     # saved HF dataset next to magpie / expert output
 SFT_CHECKPOINT_DIR = "sft_checkpoint"             # SFT warm-up result inside a run folder
 FILTERED_DATA_DIR = "filtered_data"
+SYNTH_DATA_DIR = "synthetic_data"                 # teacher-generated examples inside a run folder
 OUT_TORCH_DIR = "distilled-minillm"               # default output of the PyTorch trainers
 OUT_MLX_DIR = "distilled-mlx"                     # default output of the MLX trainer
 

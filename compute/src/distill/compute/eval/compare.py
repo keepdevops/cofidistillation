@@ -26,6 +26,8 @@ from scipy import stats
 from .eval_records import ModelRecord
 from distill.infra.artifacts import BENCHMARK_RESULTS_FILE, PERPLEXITY_RESULTS_FILE
 
+REFERENCE_MODELS_DIR = "reference_models"   # folder of pinned comparison models under the project root
+
 logger = logging.getLogger(__name__)
 
 NOT_REC = "not recorded"
@@ -115,7 +117,7 @@ def load_pinned_refs(project_root: Path) -> str:
     Stored server-side in reference_models/.pinned_refs (gitignored with the
     folder), so it survives restarts and works in any browser.
     """
-    pinned = project_root / "reference_models" / PINNED_FILE
+    pinned = project_root / REFERENCE_MODELS_DIR / PINNED_FILE
     if pinned.exists():
         try:
             return pinned.read_text()
@@ -125,7 +127,7 @@ def load_pinned_refs(project_root: Path) -> str:
 
 
 def save_pinned_refs(project_root: Path, text: str) -> None:
-    pinned = project_root / "reference_models" / PINNED_FILE
+    pinned = project_root / REFERENCE_MODELS_DIR / PINNED_FILE
     try:
         pinned.parent.mkdir(parents=True, exist_ok=True)
         pinned.write_text((text or "").strip() + "\n")
@@ -136,7 +138,7 @@ def save_pinned_refs(project_root: Path, text: str) -> None:
 
 def default_reference_dirs(project_root: Path) -> str:
     """Reference dirs found under <project>/reference_models/ (one per line)."""
-    root = project_root / "reference_models"
+    root = project_root / REFERENCE_MODELS_DIR
     if not root.is_dir():
         return ""
     return "\n".join(str(p) for p in sorted(root.iterdir()) if p.is_dir())

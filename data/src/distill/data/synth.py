@@ -26,6 +26,7 @@ import sys
 from pathlib import Path
 
 from ..infra.cli_common import add_cache_and_offline, apply_offline_env, datasets_cache_dir, model_cache_dir
+from ..infra.artifacts import SYNTH_DATA_DIR
 from ..infra.config import cfg
 
 apply_offline_env("--offline" in sys.argv)  # before torch/transformers are imported
@@ -116,7 +117,7 @@ def main():
         logger.info("Using open teacher: %s", args.teacher)
 
     output_dir = Path(args.output_dir)
-    synthetic_dir = output_dir / "synthetic_data"
+    synthetic_dir = output_dir / SYNTH_DATA_DIR
     stats_path = output_dir / "synthetic_stats.json"
 
     offline = apply_offline_env(args.offline)
