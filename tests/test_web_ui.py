@@ -111,3 +111,21 @@ def test_loss_chart_draws_from_two_points_and_stays_in_its_box():
     pts = [tuple(map(float, p.split(","))) for p in svg.split('points="')[1].split('"')[0].split()]
     assert pts[0][0] == 0.0 and pts[-1][0] == 100.0                      # spans the full width
     assert pts[0][1] < pts[-1][1] and all(2.0 <= y <= 42.0 for _, y in pts)   # falling loss goes down the page
+
+
+def test_dataset_suggestions_are_local_first_deduped_and_the_field_stays_free_text(tmp_path):
+    (tmp_path / "acme__my-data").mkdir()
+    (tmp_path / "acme___my-data").mkdir()          # the lower-cased HF cache copy: not an id
+    (tmp_path / "glue").mkdir()                            # no org: not suggested
+    (tmp_path / "notes.txt").write_text("x")
+    got = J.dataset_choices(tmp_path)
+    assert got[0] == J.cfg.models.default_dataset and "acme/my-data" in got
+    assert got.index("acme/my-data") < got.index("HuggingFaceH4/no_robots")      # local before the known list
+    assert len(got) == len(set(got))
+    extra = [g for g in got if g not in J.KNOWN_DATASETS and g != J.cfg.models.default_dataset]
+    assert extra == ["acme/my-data"]                # nothing from the ___ copy, glue or notes.txt
+    assert J.dataset_choices(tmp_path / "missing")[0] == J.cfg.models.default_dataset    # no cache folder is fine
+    page = TestClient(create_app(thermal_reader=lambda: {})).get("/").text
+    assert 'list="datasets"' in page and '<option value="HuggingFaceH4/no_robots">' in page
+    form, _ = J.parse_form({"dataset": "my-org/not-in-the-list"})
+    assert form is not None and form.dataset == "my-org/not-in-the-list"                 # still accepts any valid id

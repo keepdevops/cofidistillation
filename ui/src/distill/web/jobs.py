@@ -9,13 +9,14 @@ import subprocess
 import sys
 import threading
 from collections import deque
+from pathlib import Path
 from typing import Literal
 
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from distill.compute.backend_choices import TRAIN_BACKENDS
 from distill.compute.orchestration.subprocess_runner import parse_log_line
-from distill.config.presets import KNOWN_STUDENTS, KNOWN_TEACHERS
+from distill.config.presets import KNOWN_DATASETS, KNOWN_STUDENTS, KNOWN_TEACHERS
 from distill.infra.config import cfg
 from distill.infra.paths import project_dir
 
@@ -28,6 +29,26 @@ LOG_LINES = 400
 def model_choices(known: list[str], default: str) -> list[str]:
     """The offered models: the configured default first, then the known list."""
     return [default, *(m for m in known if m != default)]
+
+
+def dataset_choices(cache_dir: Path | None = None) -> list[str]:
+    """Dataset ids to suggest: the default, then those cached on disk (folders named org__name), then the known list.
+    The dataset field stays free text; this only feeds its suggestion list."""
+    cache = cache_dir if cache_dir is not None else project_dir() / "airgap_bundle" / "datasets_cache"
+    local: list[str] = []
+    try:
+        names = sorted(p.name for p in cache.iterdir() if p.is_dir()) if cache.is_dir() else []
+    except OSError as exc:
+        logger.warning("could not list %s: %s", cache, exc)
+        names = []
+    for name in names:
+        if "__" in name and "___" not in name:      # org___name is the lower-cased HF cache copy of org__name
+            local.append(name.replace("__", "/"))
+    out: list[str] = []
+    for ds in [cfg.models.default_dataset, *local, *KNOWN_DATASETS]:
+        if ds not in out:
+            out.append(ds)
+    return out
 
 
 class RunForm(BaseModel):

@@ -7,7 +7,7 @@ from pathlib import Path
 from distill.compute.backend_choices import TRAIN_BACKENDS
 from distill.config.presets import KNOWN_STUDENTS, KNOWN_TEACHERS
 from distill.infra.config import cfg
-from distill.web.jobs import RunForm, model_choices
+from distill.web.jobs import RunForm, dataset_choices, model_choices
 
 _CSS = Path(__file__).parent / "static" / "web.css"
 _EXPORTS = ["none", "gguf", "coreml", "mlx", "all"]
@@ -34,7 +34,8 @@ def page() -> str:
 <label>Teacher<select name="teacher">{_opts(model_choices(KNOWN_TEACHERS, cfg.models.open_teacher), d.teacher)}</select></label>
 <label>Student<select name="student">{_opts(model_choices(KNOWN_STUDENTS, cfg.models.open_student), d.student)}</select></label>
 <label>Backend<select name="backend">{_opts(TRAIN_BACKENDS, d.backend)}</select></label>
-<label>Dataset<input name="dataset" value="{e(d.dataset)}"></label>
+<label>Dataset (type or pick)<input name="dataset" value="{e(d.dataset)}" list="datasets" autocomplete="off"></label>
+<datalist id="datasets">{"".join(f"<option value=\"{e(x)}\">" for x in dataset_choices())}</datalist>
 <label>Max samples<input name="max_samples" type="number" min="1" value="{d.max_samples}"></label>
 <label>Epochs<input name="epochs" type="number" min="1" value="{d.epochs}"></label>
 <label>Learning rate<input name="learning_rate" value="{d.learning_rate}"></label>

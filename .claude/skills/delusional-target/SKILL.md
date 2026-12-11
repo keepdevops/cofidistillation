@@ -91,7 +91,7 @@ Left to reach half of 30.2k (15.1k): about 3.8k more. Candidates in `compute/` (
 
 Gates now: `lean-check` clean (358 tests), `drive.sh` (web UI on 17870), `smoke.sh` (cold about 21 s, warm about 12 s).
 
-Known gaps closed: `pixi.toml` no longer lists gradio (fastapi, uvicorn, python-multipart added; `pixi.lock` re-locked, which dropped gradio and 15 packages only it used; the `.pixi` env itself is not re-synced until `pixi install`), the five docs describe the web UI, and the web UI picks teacher and student (via `DISTILL_OPEN_TEACHER/STUDENT`). Seen live: step 10, loss 0.362 parsed from a real run.
+Known gaps closed: `pixi.toml` no longer lists gradio (fastapi, uvicorn, python-multipart added; `pixi.lock` re-locked, which dropped gradio and 15 packages only it used; the `.pixi` env itself is not re-synced until `pixi install`), the five docs describe the web UI, and the web UI picks teacher and student (via `DISTILL_OPEN_TEACHER/STUDENT`) and suggests datasets (default, then those cached in `airgap_bundle/datasets_cache`, then `KNOWN_DATASETS`; the field stays free text). Seen live: step 10, loss 0.362 parsed from a real run.
 
 ## Not done yet
 
