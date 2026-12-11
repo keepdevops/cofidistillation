@@ -26,6 +26,8 @@ Lean cannot read the Python. Each file in `lean/Distill/` is a small hand-writte
 | `ConfigMerge.lean` | `DistillConfig` precedence + `_filter_fields` | an override always wins, else the base value; empty overrides leave the base unchanged; a merged value always comes from one of the two; only declared fields survive filtering |
 | `Scheduler.lean` | cosine-decay divisor in `training/backends/mlx.py` | `max(1, total - warmup)` is never 0 (the `total_steps = 1` ZeroDivisionError), and equals `total - warmup` for normal runs |
 | `Targets.lean` | `proc_watchdog.find_targets` | every target matches the pattern; an excluded pid (the watchdog itself) is never a target; no match means nothing is stopped |
+| `Verify.lean` | `verify/gates_paired.verdict` and `verify/result.Report.verdict` / `exit_code` | PASS only if the whole interval clears the threshold, FAIL only if wholly below, NOT_CHECKED only when it straddles; an empty report or any FAIL fails; `--allow-unchecked` can never hide a FAIL (exit stays 1); without it, exit 0 means every gate passed |
+| `WarnOnce.lean` | `infra/log_once.warn_once` | first occurrence of a key logs at warning, any repeat at debug, other keys unaffected |
 
 Add a module under `lean/Distill/` and import it from `lean/Distill.lean`; the baseline grows with it.
 
