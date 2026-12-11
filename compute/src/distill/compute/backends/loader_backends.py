@@ -19,11 +19,17 @@ LOG = logging.getLogger(__name__)
 
 
 
+def _local_tokenizer(model_path: str):
+    """The tokenizer saved next to a checkpoint (never fetched from the hub)."""
+    from transformers import AutoTokenizer
+    return AutoTokenizer.from_pretrained(model_path, local_files_only=True)
+
+
 def load_pytorch(model_path: str) -> Tuple[bool, str, Any, Any]:
     """Load a PyTorch/HuggingFace model, including LoRA adapters."""
     try:
         import torch
-        from transformers import AutoModelForCausalLM, AutoTokenizer
+        from transformers import AutoModelForCausalLM
 
         adapter_config_path = Path(model_path) / ADAPTER_CONFIG_FILE
         if adapter_config_path.exists():
@@ -37,7 +43,7 @@ def load_pytorch(model_path: str) -> Tuple[bool, str, Any, Any]:
             LOG.info(f"Loading base model {base_model} with LoRA adapter")
             from peft import PeftModel
 
-            tokenizer = AutoTokenizer.from_pretrained(model_path, local_files_only=True)
+            tokenizer = _local_tokenizer(model_path)
             base = AutoModelForCausalLM.from_pretrained(
                 base_model,
                 torch_dtype=torch.bfloat16,
@@ -46,7 +52,7 @@ def load_pytorch(model_path: str) -> Tuple[bool, str, Any, Any]:
             model = PeftModel.from_pretrained(base, model_path)
             model = model.merge_and_unload()
         else:
-            tokenizer = AutoTokenizer.from_pretrained(model_path, local_files_only=True)
+            tokenizer = _local_tokenizer(model_path)
             model = AutoModelForCausalLM.from_pretrained(
                 model_path,
                 torch_dtype=torch.bfloat16,
@@ -152,7 +158,6 @@ def load_vllm(model_path: str) -> Tuple[bool, str, Any, Any]:
     """Load a model with vLLM for faster inference."""
     try:
         from vllm import LLM  # noqa: F401
-        from transformers import AutoTokenizer
 
         model = LLM(
             model=model_path,
@@ -160,7 +165,7 @@ def load_vllm(model_path: str) -> Tuple[bool, str, Any, Any]:
             max_model_len=2048,
             gpu_memory_utilization=0.9,
         )
-        tokenizer = AutoTokenizer.from_pretrained(model_path, local_files_only=True)
+        tokenizer = _local_tokenizer(model_path)
 
         return True, f"Loaded vLLM model: {Path(model_path).name}", model, tokenizer
 
