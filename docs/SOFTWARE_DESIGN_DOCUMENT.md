@@ -55,7 +55,7 @@ Knowledge distillation transfers knowledge from a large "teacher" model to a sma
 | FR1 | Set up Conda env with ML deps compatible with M3 (ARM64) |
 | FR2 | Implement distillation pipeline: load teacher/student, prepare data, train via KL + CE loss |
 | FR3 | Support bare-metal; optional Docker for portability |
-| FR4 | Provide UX: web UI (Gradio) + CLI fallback |
+| FR4 | Provide UX: web UI (FastAPI + htmx) + CLI |
 | FR5 | Evaluate on accuracy, size, inference speed |
 | FR6 | Optional C++ path for inference optimization |
 | FR7 | Full air-gapped workflow with pre-cached models/datasets |
@@ -90,7 +90,7 @@ Knowledge distillation transfers knowledge from a large "teacher" model to a sma
                                       ▼ (physical transfer)
 ┌─────────────────────────────────────────────────────────────────────────┐
 │                     TARGET M3 (Air-Gapped Bare-Metal)                     │
-│  Conda env │ distill.py │ Gradio UI │ Optional C++ inference             │
+│  Conda env │ distill.py │  Web UI   │ Optional C++ inference             │
 └─────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -107,7 +107,7 @@ Knowledge distillation transfers knowledge from a large "teacher" model to a sma
                              │
                     ┌────────┴────────┐
                     │  UX Layer       │
-                    │  Gradio / CLI   │
+                    │   Web / CLI     │
                     └────────────────┘
 ```
 
@@ -120,7 +120,7 @@ Knowledge distillation transfers knowledge from a large "teacher" model to a sma
 | Models | Hugging Face Transformers | — |
 | Distillation | TRL KDTrainer (reverse KL, MiniLLM) | Custom forward KL |
 | Inference (optional) | LibTorch (C++) / Core ML | ONNX Runtime |
-| UX | Gradio | Streamlit, CLI |
+| UX | FastAPI + htmx | Gradio, Streamlit, CLI |
 | Env | Conda / Miniforge | — |
 
 ---
@@ -147,7 +147,8 @@ dependencies:
   - accelerate
   - peft
   - evaluate
-  - gradio
+  - fastapi
+  - uvicorn
   - matplotlib
   - seaborn
   - pip
@@ -211,10 +212,10 @@ CMD ["python", "-m", "distill.distill_minillm", "--help"]
 | Mode | Description |
 |------|-------------|
 | **CLI** | `python -m distill.distill_minillm --teacher X --student Y --dataset Z` |
-| **Gradio** | Local web UI: model selection, hyperparams, progress, plots |
+| **Web UI** | Local web UI: model pair, hyperparams, progress, loss, experiment history |
 | **Logging** | JSON/CSV metrics, matplotlib plots to disk (no WandB online) |
 
-Gradio runs on `127.0.0.1` only (no public share).
+The web UI binds to `127.0.0.1` only (no public share).
 
 ---
 

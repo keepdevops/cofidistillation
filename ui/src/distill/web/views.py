@@ -5,7 +5,9 @@ from html import escape as e
 from pathlib import Path
 
 from distill.compute.backend_choices import TRAIN_BACKENDS
-from distill.web.jobs import RunForm
+from distill.config.presets import KNOWN_STUDENTS, KNOWN_TEACHERS
+from distill.infra.config import cfg
+from distill.web.jobs import RunForm, model_choices
 
 _CSS = Path(__file__).parent / "static" / "web.css"
 _EXPORTS = ["none", "gguf", "coreml", "mlx", "all"]
@@ -29,6 +31,8 @@ def page() -> str:
 <header><h1>Distill</h1><span id="thermal" hx-get="/thermal" hx-trigger="load, every 15s" hx-swap="innerHTML">…</span></header>
 <main><div><section><h2>New run</h2>
 <form hx-post="/run" hx-target="#run-msg" hx-swap="innerHTML" hx-disabled-elt="find button">
+<label>Teacher<select name="teacher">{_opts(model_choices(KNOWN_TEACHERS, cfg.models.open_teacher), d.teacher)}</select></label>
+<label>Student<select name="student">{_opts(model_choices(KNOWN_STUDENTS, cfg.models.open_student), d.student)}</select></label>
 <label>Backend<select name="backend">{_opts(TRAIN_BACKENDS, d.backend)}</select></label>
 <label>Dataset<input name="dataset" value="{e(d.dataset)}"></label>
 <label>Max samples<input name="max_samples" type="number" min="1" value="{d.max_samples}"></label>

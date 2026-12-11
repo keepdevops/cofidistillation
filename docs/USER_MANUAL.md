@@ -15,7 +15,7 @@
 7. [Step-by-Step: Unsloth Backend](#7-step-by-step-unsloth-backend)
 8. [Export Formats](#8-export-formats)
 9. [Running the Full Pipeline (Agent)](#9-running-the-full-pipeline-agent)
-10. [Dashboard & Visualization](#10-dashboard--visualization)
+10. [Web UI & Visualization](#10-web-ui--visualization)
 11. [Thermal Protection (System-Wide)](#11-thermal-protection-system-wide)
 12. [Training Watchdog (Plateau Detection)](#12-training-watchdog-plateau-detection)
 13. [Starting All Services at Once](#13-starting-all-services-at-once)
@@ -100,7 +100,7 @@ conda env create -f environment.yml
 conda activate distillation_m3
 ```
 
-This installs PyTorch, Transformers, PEFT, TRL, Gradio, MLX, mlx-lm, and coremltools.
+This installs PyTorch, Transformers, PEFT, TRL, FastAPI, MLX, mlx-lm, and coremltools.
 
 ### 3.3 Verify the Setup
 
@@ -144,7 +144,7 @@ If Unsloth is not installed, `distill_unsloth.py` prints clear install instructi
 - Lowest memory footprint → try `unsloth` (requires separate install)
 
 All three backends produce:
-- `metrics.jsonl` — same format, dashboard works unchanged
+- `metrics.jsonl` — same format
 - Respect `pause.flag` — watchdog works unchanged
 - Compatible with all export formats
 
@@ -473,29 +473,23 @@ python -m distill.run_distillation_agent --config configs/agent_config.json
 
 ---
 
-## 10. Dashboard & Visualization
+## 10. Web UI & Visualization
 
-The Gradio dashboard shows live training curves, eval perplexity, artifact sizes, and a model eval UI.
+The web UI starts runs, shows the live log with the loss line, the temperatures and the last 15 experiments.
 
-### 10.1 Start the dashboard
+### 10.1 Start the web UI
 
 ```bash
-python -m distill.dashboard
-# Opens at http://127.0.0.1:7860
+python -m distill.web
+# Opens at http://127.0.0.1:7870
 ```
 
 ### 10.2 What you see
 
-**Plots tab** — auto-refreshes every 30 s:
-- Training loss curve (from `metrics.jsonl`)
-- Eval perplexity
-- Model artifacts bar chart: GGUF (blue), CoreML (purple), MLX weights (green)
-- Inference speed (if `llama-cpp-python` installed)
-
-**Evaluate tab** — interactive prompt testing:
-- Load any model from a run directory
-- Type a prompt, get the student's response
-- Compare teacher vs student side by side
+- **New run** form: teacher, student, backend, dataset, max samples, epochs, learning rate, LoRA rank, output folder, export, offline. Bad values are rejected with the reason shown under the form.
+- **Run** panel: state, last step and loss, a loss chart, the log tail, and a Stop button in the form column.
+- **Experiments** table: the 15 most recent runs from `experiment_log.jsonl`.
+- A temperature pill in the header (`mactop`).
 
 ### 10.3 Generate a standalone pipeline plot
 
@@ -654,14 +648,11 @@ See [WATCHDOG.md](WATCHDOG.md) for full LaunchAgent setup.
 `start.sh` launches all services in a **tmux session** named `distill` with `caffeinate` to prevent sleep during long runs. Each service gets its own named window so you can inspect live output at any time.
 
 ```bash
-# Watchdog + dashboard only (most common)
+# Watchdog + web UI only (most common)
 ./scripts/start.sh
 
 # With thermal monitor (window: thermal)
 ./scripts/start.sh --monitor
-
-# Eval UI instead of dashboard
-./scripts/start.sh --eval
 
 # Pass backend to training launcher
 ./scripts/start.sh --backend=mlx
@@ -673,7 +664,7 @@ See [WATCHDOG.md](WATCHDOG.md) for full LaunchAgent setup.
 Attach to the session to see live output:
 
 ```bash
-tmux attach -t distill          # main session (watchdog/dashboard/thermal)
+tmux attach -t distill          # main session (watchdog/web/thermal)
 tmux attach -t distill-phase2  # if run_phase2.sh was launched separately
 ```
 
@@ -688,7 +679,7 @@ tmux windows in the `distill` session:
 | Window | Service | Log | URL |
 |--------|---------|-----|-----|
 | `watchdog` | `training_watchdog.py` | `watchdog.log` | — |
-| `dashboard` | `dashboard.py` / `eval_gradio.py` | `dashboard.log` | http://127.0.0.1:7860 |
+| `web` | `distill.web` | `web.log` | http://127.0.0.1:7870 |
 | `thermal` | `monitor_cpu_gpu_temp.py` | `thermal.log` | — (optional, `--monitor` only) |
 
 **Note:** `tmux` must be installed (`brew install tmux`). All windows run under `caffeinate -dims` so the Mac stays awake for the full training run.
@@ -820,9 +811,7 @@ Example config with both rules:
 
 | Script | Purpose |
 |--------|---------|
-| `python -m distill.dashboard` | Gradio UI: curves + eval + artifacts |
-| `python -m distill.eval_gradio` | Standalone model evaluation UI |
-| `python -m distill.plot_training` | Plot loss/LR curves |
+| `python -m distill.web` | Web UI: start/stop a run, live log + loss, temperatures, experiments |
 | `python -m distill.plot_gguf_pipeline` | Full pipeline summary figure |
 
 ### Evaluation & quality
@@ -933,13 +922,13 @@ See [PRODUCTION_QUALITY_GATES.md](PRODUCTION_QUALITY_GATES.md) for full quality 
 | Dataset not found offline | Run `cache_datasets.py --disk` on staging machine first |
 | `KeyError: 'train'` | Dataset may use a different split name; check with `ds.keys()` |
 
-### Dashboard issues
+### Web UI issues
 
 | Problem | Fix |
 |---------|-----|
-| No runs appear in Plots tab | Ensure `metrics.jsonl` exists in the run directory |
-| Empty artifacts panel | Ensure `.gguf`, `.mlpackage`, or `.npz` files exist in the run dir |
-| Port 7860 in use | Another Gradio app is running; kill it or change port |
+| Loss chart stays empty | It needs two `step= loss=` log lines; the trainer logs every 10 steps, so very short runs show none |
+| "Not started: ..." under the form | The message names the field that failed validation |
+| Port 7870 in use | Another process is on it; pass `--port` |
 
 ### Watchdog issues
 

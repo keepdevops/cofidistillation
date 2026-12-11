@@ -86,3 +86,28 @@ def test_routes(monkeypatch, tmp_path):
     assert "&lt;script&gt;x&lt;/script&gt;" in body and "<script>x</script>" not in body   # log output is escaped
     assert "No runs logged" in c.get("/experiments").text
     assert "nothing is running" in c.post("/cancel").text
+
+
+def test_model_pair_is_validated_and_reaches_the_run_as_env():
+    for bad in ({"teacher": "evil/model"}, {"student": "x; rm -rf /"}):
+        form, reason = J.parse_form(bad)
+        assert form is None and "unknown" in reason, bad
+    form, _ = J.parse_form({"teacher": "Qwen/Qwen2-7B-Instruct", "student": "HuggingFaceTB/SmolLM2-360M-Instruct"})
+    env = J.build_env(form)
+    assert env["DISTILL_OPEN_TEACHER"] == "Qwen/Qwen2-7B-Instruct" and env["DISTILL_OPEN_STUDENT"] == "HuggingFaceTB/SmolLM2-360M-Instruct"
+    d = J.build_env(J.RunForm())
+    assert d["DISTILL_OPEN_TEACHER"] == J.cfg.models.open_teacher
+
+
+def test_page_offers_the_models():
+    page = TestClient(create_app(thermal_reader=lambda: {})).get("/").text
+    assert 'name="teacher"' in page and "Qwen/Qwen2-7B-Instruct" in page and 'name="student"' in page
+
+
+def test_loss_chart_draws_from_two_points_and_stays_in_its_box():
+    from distill.web import views
+    assert "waiting for data" in views.sparkline([(10, 0.36)])
+    svg = views.sparkline([(10, 0.9), (20, 0.5), (30, 0.1)])
+    pts = [tuple(map(float, p.split(","))) for p in svg.split('points="')[1].split('"')[0].split()]
+    assert pts[0][0] == 0.0 and pts[-1][0] == 100.0                      # spans the full width
+    assert pts[0][1] < pts[-1][1] and all(2.0 <= y <= 42.0 for _, y in pts)   # falling loss goes down the page

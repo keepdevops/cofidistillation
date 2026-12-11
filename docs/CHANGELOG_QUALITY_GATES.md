@@ -330,7 +330,7 @@ python -m distill.run_distillation_agent \
    - Coherence and context tracking
 
 5. **Dashboard Integration**
-   - Add UMAP visualization to Gradio dashboard
+   - Add UMAP visualization to the web UI
    - Real-time quality gate monitoring
 
 ---

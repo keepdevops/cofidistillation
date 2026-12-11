@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from distill.compute.backend_choices import TRAIN_BACKENDS
 from distill.compute.orchestration.subprocess_runner import parse_log_line
+from distill.config.presets import KNOWN_STUDENTS, KNOWN_TEACHERS
 from distill.infra.config import cfg
 from distill.infra.paths import project_dir
 
@@ -24,8 +25,16 @@ _DATASET_RE = re.compile(r"^[\w.\-/]+$")
 LOG_LINES = 400
 
 
+def model_choices(known: list[str], default: str) -> list[str]:
+    """The offered models: the configured default first, then the known list."""
+    return [default, *(m for m in known if m != default)]
+
+
 class RunForm(BaseModel):
-    """What the user may set. Everything else comes from the agent's own defaults (`--open` picks the Qwen2 pair)."""
+    """What the user may set. Everything else is the agent's own default. The model pair reaches the agent through
+    DISTILL_OPEN_TEACHER / DISTILL_OPEN_STUDENT, which `--open` reads, so the whole pipeline (eval, export) follows it."""
+    teacher: str = cfg.models.open_teacher
+    student: str = cfg.models.open_student
     backend: Literal[tuple(TRAIN_BACKENDS)] = "mlx"  # type: ignore[valid-type]
     dataset: str = Field(default=cfg.models.default_dataset, min_length=1, max_length=200)
     max_samples: int = Field(default=cfg.training.max_samples, ge=1, le=1_000_000)
@@ -35,6 +44,20 @@ class RunForm(BaseModel):
     export: Literal["none", "gguf", "coreml", "mlx", "all"] = "none"
     output_dir: str = Field(default="", max_length=300)
     offline: bool = False
+
+    @field_validator("teacher")
+    @classmethod
+    def _known_teacher(cls, v: str) -> str:
+        if v not in model_choices(KNOWN_TEACHERS, cfg.models.open_teacher):
+            raise ValueError(f"unknown teacher {v!r}")
+        return v
+
+    @field_validator("student")
+    @classmethod
+    def _known_student(cls, v: str) -> str:
+        if v not in model_choices(KNOWN_STUDENTS, cfg.models.open_student):
+            raise ValueError(f"unknown student {v!r}")
+        return v
 
     @field_validator("dataset")
     @classmethod
@@ -61,6 +84,11 @@ def parse_form(raw: dict) -> tuple[RunForm | None, str]:
         reason = "; ".join(f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in exc.errors())
         logger.warning("run form rejected: %s", reason)
         return None, reason
+
+
+def build_env(f: RunForm) -> dict[str, str]:
+    return {**os.environ, "KMP_DUPLICATE_LIB_OK": "TRUE", "PYTHONUNBUFFERED": "1",
+            "DISTILL_OPEN_TEACHER": f.teacher, "DISTILL_OPEN_STUDENT": f.student}
 
 
 def build_command(f: RunForm) -> list[str]:
@@ -93,7 +121,7 @@ class JobManager:
             if self._proc is not None and self._proc.poll() is None:
                 return "a run is already in progress"
             cmd = build_command(f)
-            env = {**os.environ, "KMP_DUPLICATE_LIB_OK": "TRUE", "PYTHONUNBUFFERED": "1"}
+            env = build_env(f)
             try:
                 proc = subprocess.Popen(cmd, cwd=project_dir(), env=env, stdout=subprocess.PIPE,
                                         stderr=subprocess.STDOUT, text=True, start_new_session=True)

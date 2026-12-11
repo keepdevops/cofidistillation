@@ -13,7 +13,7 @@ The pipeline has five stages, plus an orthogonal set of optimization phases and 
 1. **Autonomous by Default** — After initial config, the system runs unattended from data loading to deployment-ready export
 2. **Multi-Backend** — PyTorch/MPS, MLX (2–5× faster), or Unsloth; choose at runtime
 3. **Multi-Format Export** — One distillation → GGUF (llama.cpp), CoreML (.mlpackage, ANE), and MLX quantized weights
-4. **Observability** — Live dashboard, thermal monitoring, plateau detection, experiment history
+4. **Observability** — Live web UI, thermal monitoring, plateau detection, experiment history
 5. **Air-Gapped Ready** — Full offline operation with pre-cached models and datasets
 6. **Self-Improving** — Each run's results are logged and feed into the next run's hyperparameter proposal
 
@@ -35,20 +35,12 @@ distill/
 ├── eval/               quality.py + quality_backend.py + quality_pipeline.py
 │                       + quality_teacher_eval.py
 │                       perplexity.py, benchmarks.py
-│                       gradio_ui.py + gradio_ui_css.py + gradio_ui_tabs.py
-│                       + gradio_ui_handlers.py + gradio_ui_help_text.py
 ├── export/             gguf_pipeline.py, coreml.py
 ├── backends/           universal_loader.py, model_format.py,
 │                       loader_backends.py, cpp_utils.py,
 │                       cpp_inference.py, mlx_utils.py
 ├── monitoring/         fan_control.py, temp_logger.py, thermal.py, watchdog.py
-├── ui/                 dashboard.py + dashboard_discovery.py
-│                       + dashboard_thermal.py + dashboard_thermal_log.py
-│                       + dashboard_quality.py + dashboard_experiments.py
-│                       experiment_log.py, show_algorithms.py
-└── launch_ui/          main.py, ui.py, runner.py, discovery.py
-                        tabs/ (tab_configure, tab_data_prep, tab_domain,
-                               tab_eval, tab_expert, tab_logs, tab_help, wiring)
+└── (UI lives in ui/src/distill/web/: app.py, jobs.py, views.py, static/)
 
 configs/
 ├── defaults.json       service ports, training hyperparams, eval/filter settings
@@ -66,9 +58,7 @@ scripts/
 
 ```bash
 distill-agent       # python -m distill.compute.orchestration.agent
-distill-ui          # python -m distill.ui.launch.main  (Gradio config UI)
-distill-dashboard   # python -m distill.ui.dashboard    (live run dashboard)
-distill-eval-ui     # python -m distill.ui.eval.gradio_ui  (eval/judge UI)
+distill-web         # python -m distill.web  (FastAPI + htmx UI: run form, live log, experiments)
 ```
 
 ### Config Override Hierarchy
@@ -568,7 +558,7 @@ Requires `pip install umap-learn`. Projects the high-dimensional response embedd
 }
 ```
 
-The dashboard renders this as a scatter plot. Clustered by category = good categorical organization; one massive blob = possible mode collapse; widely scattered = good diversity.
+This can be rendered as a scatter plot. Clustered by category = good categorical organization; one massive blob = possible mode collapse; widely scattered = good diversity.
 
 **Volume guidance:**
 
@@ -897,21 +887,21 @@ Observed M3 Max temperatures:
 - Under MPS training load: CPU ~49°C, GPU ~57°C
 - Thermal limit (85°C default): well above typical peaks — triggers only under extreme sustained load
 
-### Gradio Dashboard (`distill.ui.dashboard`)
+### Web UI (`distill.web`)
 
-Multi-tab live monitoring UI:
+One FastAPI app serving one page; htmx (vendored) refreshes three fragments.
 
-| Tab | Data source | Refresh |
-|-----|-------------|---------|
-| Plots | `metrics.jsonl` | 30s auto |
-| Evaluate | Auto-discovered model dirs | On demand |
-| Artifacts | `.gguf`, `.mlpackage`, `.npz` files | On save |
-| Thermal | `thermal.log` | 30s auto |
-| Experiments | `experiment_log.jsonl` | Post-run |
+| Fragment | Data source | Refresh |
+|----------|-------------|---------|
+| `/job` | the running (or last) agent subprocess: log tail, `step=`/`loss=` lines | 2 s |
+| `/thermal` | `mactop`, cached for 10 s | 15 s |
+| `/experiments` | `experiment_log.jsonl` | 30 s |
+
+Actions: `POST /run` (validated form -> `distill.run_distillation_agent`, one run at a time) and `POST /cancel` (SIGTERM to the run's process group).
 
 ```bash
-distill-dashboard --port 7860
-# Opens at http://127.0.0.1:7860
+distill-web --port 7870
+# Opens at http://127.0.0.1:7870
 ```
 
 ---
@@ -1016,8 +1006,7 @@ python -m distill.compute.orchestration.agent \
 #   → Print: [OK] Perplexity gap 17.3% (acceptable)
 
 # View results
-distill-dashboard --runs_dir ./distilled-minillm
-distill-eval-ui
+distill-web
 ```
 
 ---

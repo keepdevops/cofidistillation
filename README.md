@@ -1035,10 +1035,10 @@ Enable in the agent with `--notify` or configure in `configs/defaults.json`:
 pixi run python -m distill.web --port 7870      # → http://127.0.0.1:7870
 ```
 
-One page: a run form (backend, dataset, max samples, epochs, learning rate, LoRA rank, output folder, export, offline),
+One page: a run form (teacher, student, backend, dataset, max samples, epochs, learning rate, LoRA rank, output folder, export, offline),
 a Stop button, the live log with the loss line, a temperature pill (`mactop`, read at most once every 10 s) and the
 last 15 experiments. Starting a run launches `python -m distill.run_distillation_agent --open ...` with the validated
-form values; the teacher and student are the agent's `--open` Qwen2 pair. Only one run at a time. The old Gradio
+form values. The teacher and student are picked from the known models and reach the run as `DISTILL_OPEN_TEACHER` / `DISTILL_OPEN_STUDENT`, which `--open` reads (default: the open Qwen2 pair; gated models need an HF login). Only one run at a time. The old Gradio
 launcher, dashboard and evaluator were removed in the rebuild; use the CLIs under [Quick Start](#quick-start) for
 evals, exports and the rest.
 

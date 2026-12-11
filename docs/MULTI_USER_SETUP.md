@@ -9,7 +9,7 @@ This setup allows all user profiles on the Mac to access and use distilled model
 All users can read/write models here. Benefits:
 - No duplication of large model files
 - Consistent model paths across users
-- Works with `mlx_lm.generate`, Gradio, and all distillation scripts
+- Works with `mlx_lm.generate`, the web UI, and all distillation scripts
 
 ## Quick Setup
 
@@ -69,26 +69,14 @@ mlx_lm.generate \
   --prompt "Explain quantum computing."
 ```
 
-### Gradio UI
+### Web UI and evals
 
 ```bash
-# Uses $MODEL_PATH/distilled-minillm by default
-python -m distill.eval_gradio
+# The web UI shows runs from experiment_log.jsonl and starts new ones
+python -m distill.web --port 7870
 
-# Specify different model
-python -m distill.eval_gradio --model_path $MODEL_PATH/distilled-sft
-
-# Use cached HF model
-python -m distill.eval_gradio \
-  --model_path $MODEL_PATH/hf_cache/models--bert-large-uncased/snapshots/*
-```
-
-### Dashboard
-
-```bash
-# Scans MODEL_PATH for training runs
-export MODEL_PATH=/Users/Shared/models
-python -m distill.dashboard --runs_dir $MODEL_PATH
+# Evaluate a model directory from the CLI (output dir is positional)
+python -m distill.compute.eval.perplexity $MODEL_PATH/distilled-sft
 ```
 
 ### Distillation Training
@@ -153,8 +141,7 @@ python -m distill.distill_minillm \
 ```bash
 # User: bob
 export MODEL_PATH=/Users/Shared/models
-python -m distill.eval_gradio \
-  --model_path $MODEL_PATH/distilled-by-alice
+python -m distill.compute.eval.perplexity $MODEL_PATH/distilled-by-alice
 ```
 
 ### User 3: Export to GGUF
@@ -266,7 +253,7 @@ export MODEL_PATH=/Users/Shared/models
 echo $MODEL_PATH
 
 # Explicitly pass path
-python -m distill.eval_gradio --model_path /Users/Shared/models/my-model
+python -m distill.compute.eval.perplexity /Users/Shared/models/my-model
 ```
 
 ### MLX can't find model
@@ -324,7 +311,7 @@ rm -rf /Users/Shared/models/hf_cache/hub/models--*/.locks
 
 ✅ **Shared storage:** `/Users/Shared/models`
 ✅ **Environment variable:** `MODEL_PATH=/Users/Shared/models`
-✅ **Works with:** MLX, PyTorch, GGUF, Gradio, Dashboard
+✅ **Works with:** MLX, PyTorch, GGUF, the web UI
 ✅ **Multi-user:** All profiles can read/write
 ✅ **Automatic detection:** Scripts check `MODEL_PATH` first
 

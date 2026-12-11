@@ -6,10 +6,10 @@ Complete startup order for running the autonomous distillation pipeline.
 
 ## Quick Option — All Services via `start.sh` (tmux)
 
-`start.sh` launches the watchdog, dashboard, and optional thermal monitor in a single tmux session (`distill`) with `caffeinate` so the Mac stays awake:
+`start.sh` launches the watchdog, the web UI, and optional thermal monitor in a single tmux session (`distill`) with `caffeinate` so the Mac stays awake:
 
 ```bash
-./scripts/start.sh              # watchdog + dashboard
+./scripts/start.sh              # watchdog + web UI
 ./scripts/start.sh --monitor    # + thermal monitor window
 ./scripts/stop.sh               # stop everything (kills tmux sessions)
 ```
@@ -64,7 +64,7 @@ Install as always-on LaunchAgent (survives reboots):
 
 ### Option B: Thermal Logger (logging only — no auto-pause)
 
-Records CPU/GPU temps to a log file for the dashboard's Thermal tab. No protection.
+Records CPU/GPU temps to a log file for later analysis. No protection.
 
 ```bash
 python -m distill.monitor_cpu_gpu_temp \
@@ -171,28 +171,15 @@ The agent internally runs these scripts in this order, automatically:
 
 ---
 
-## Terminal 4 — Gradio Dashboard
+## Terminal 4 — Web UI
 
-Start this any time — before, during, or after training. It reads live metrics while the agent runs.
+Start this any time. It starts runs, tails their log with the loss line, shows temperatures and the experiment history.
 
 ```bash
-python -m distill.dashboard \
-  --runs_dir . \
-  --port 7860
+python -m distill.web --port 7870
 ```
 
-Then open http://127.0.0.1:7860 in your browser.
-
-### Dashboard Tabs and Data Sources
-
-| Tab         | Populated by                                      |
-|-------------|---------------------------------------------------|
-| Plots       | `metrics.jsonl` (live during training)            |
-| Pipeline    | `trainer_state.json` + GGUF files (after export)  |
-| Thermal     | `thermal.log` (if thermal logger running)         |
-| Evaluate    | Auto-discovers models from HF cache + output dirs |
-| Quality     | `quality_metrics.json` (after `eval_quality.py`)  |
-| Experiments | `experiment_log.jsonl` (after `--log_experiment`) |
+Then open http://127.0.0.1:7870 in your browser.
 
 ---
 
@@ -247,10 +234,10 @@ PyTorch backend uses `distilled-minillm/` and saves `pytorch_model.bin` / safete
 - Verify it works: `mactop --headless --format json --count 1`
 - For fan control GUI: install [Macs Fan Control](https://crystalidea.com/macs-fan-control)
 
-### Dashboard Shows No Models
+### Web UI Shows No Experiments
 
-- Check `--runs_dir` points to the parent directory containing training outputs
-- Verify training has started and `metrics.jsonl` exists in the output dir
+- The experiment table reads `experiment_log.jsonl` in the repo root; a run is logged when the agent finishes
+- Check the server log for `experiment log unreadable`
 
 ### Agent Fails to Start
 

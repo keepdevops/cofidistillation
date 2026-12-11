@@ -14,7 +14,9 @@ KMP_DUPLICATE_LIB_OK = "TRUE"
 distill-data = { path = "data", editable = true }
 distill-compute = { path = "compute", editable = true }
 distill-ui = { path = "ui", editable = true }
-gradio = ">=6.0"
+fastapi = ">=0.110"
+uvicorn = ">=0.29"
+python-multipart = ">=0.0.9"
 transformers = ">=4.38"
 datasets = ">=2.14"
 accelerate = ">=0.24"
