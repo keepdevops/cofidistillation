@@ -8,7 +8,6 @@ import gradio as gr
 from distill.infra.config import cfg
 from distill.infra.paths import project_dir
 from distill.ui import dashboard_widgets, plot_training
-from distill.ui.components import lora_metrics_charts
 from distill.ui.launch.tabs import widgets
 from distill.ui.tabs import alignment
 
@@ -61,9 +60,7 @@ def test_loss_panel_defined_once():
     assert len(hits) == 1 and hits[0].startswith("plot_training.py"), hits
 
 
-def test_alignment_sources_and_chart_title_spelled_once():
+def test_alignment_sources_spelled_once():
     assert (alignment.SOURCE_FLYWHEEL, alignment.SOURCE_UPLOAD, alignment.SOURCE_HF) == ("Flywheel (captured errors)", "Upload JSONL", "HF Dataset ID")
     s = _strings("tabs/alignment.py")
     assert s.count("Flywheel (captured errors)") == 1 and s.count("Upload JSONL") == 1
-    assert lora_metrics_charts.ADAPTER_NORM_TITLE == "Adapter Norm"
-    assert _strings("components/lora_metrics_charts.py").count("Adapter Norm") == 1

@@ -83,5 +83,5 @@ def test_algorithm_reference_built_once():
 
 
 def test_chart_helpers_are_used():
-    for rel, needle in (("dashboard_experiments.py", "set_xticklabels"), ("components/lora_metrics_charts.py", "Waiting for LoRA metrics")):
+    for rel, needle in (("dashboard_experiments.py", "set_xticklabels"),):
         assert (UI / rel).read_text().count(needle) == 1, rel
