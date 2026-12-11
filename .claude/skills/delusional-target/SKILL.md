@@ -7,7 +7,7 @@ Paths are relative to the repo root. The target is deliberately extreme. Treat i
 
 ## Hard rules
 
-- **Keep the directory structure.** The three packages stay `data/` -> `compute/` <- `ui/` (UI -> COMPUTE -> DATA only), the `distill` namespace, `scripts/`, `configs/`, `tests/`, `lean/`. Shrink files and delete dead ones; do not move or rename directories, and do not change import layering.
+- **Keep the directory structure** (in the default mode; "Break rules and rebuild" below is the only exception). The three packages stay `data/` -> `compute/` <- `ui/` (UI -> COMPUTE -> DATA only), the `distill` namespace, `scripts/`, `configs/`, `tests/`, `lean/`. Shrink files and delete dead ones; do not move or rename directories, and do not change import layering.
 - **Still distills.** After every cut, a distillation run must still complete (teacher -> student, loss goes down, weights written).
 - **No silent failures.** Cuts must not remove logging or error handling; `tests/test_no_silent_failures.py` stays green.
 - **Delete only what is proven unused.** Every deletion needs evidence (no importer, no test, no entry point), and goes in its own commit so it can be reverted.
@@ -38,6 +38,26 @@ Source: about 31,500 lines in 320 files (`compute` 14.8k, `ui` 11.9k, `data` 4.8
 4. **Re-verify after every change:** `.claude/skills/lean-check/check.sh` must end `RESULT: clean`, `.claude/skills/verify/drive.sh` must serve all three UIs, and a smoke distillation must finish. Then run `/hostile-judge` against the claimed gain.
 5. **Report honestly:** lines before/after, seconds before/after per phase, what was not reached.
 
+## Auto-check (every change, no asking)
+
+After each edit or cut, run these in order and stop at the first failure:
+
+1. `.claude/skills/lean-check/check.sh` must end `RESULT: clean`.
+2. `.claude/skills/verify/drive.sh` must show `OK` for entry, dashboard and launcher.
+3. A smoke distillation (a few steps, a few dozen samples) must finish with weights written.
+
+If any step fails, revert that one change (`git checkout -- <files>` or `git revert` for a commit) before doing anything else, then say what failed. Record seconds and lines before/after each change in the commit message.
+
+## Break rules and rebuild from scratch (explicit opt-in, per rule)
+
+The user has asked for this skill to allow breaking the project's rules and rebuilding the whole app from scratch when that is what the target needs. That is a large, hard-to-undo move, so it follows these guardrails:
+
+- **Work on a new branch** (`rebuild/<date>`), never on `production`. The current app stays intact on `production` until the rebuild beats it on the measurements above.
+- **Name every rule being broken** before breaking it, with the measured reason it blocks the target (for example: the directory layout, the 250-300 LOC rule, the UI -> COMPUTE -> DATA layering, the UI itself). Get a yes from the user for each named rule. "Break rules" is not one blanket yes.
+- **Rules that stay, unless the user names them:** a distillation run must still work end to end, no silent failures (`tests/test_no_silent_failures.py`), and no edits to fan control.
+- **Rebuild loop:** start from the smoke distillation and add back only what the smoke run, the tests that remain, and the verify gates need. Port tests with each piece; a piece without a test or a gate does not come back.
+- **Judge before merging:** `/hostile-judge` against the rebuilt branch, and report lines and seconds for old vs new. Merge only if the user approves the numbers.
+
 ## Not done yet
 
-No cut has been made. The dead-code scan and the per-step timing of the smoke run are the first two tasks.
+No cut and no rebuild has been made. The dead-code scan and the per-step timing of the smoke run are the first two tasks.
