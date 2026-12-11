@@ -16,7 +16,15 @@ It prints four sections and ends with `RESULT: clean` (exit 0) or `RESULT: FAILE
 
 ## What the Lean part is (and is not)
 
-Lean cannot read the Python. `lean/Distill/Watchdog.lean` is a small hand-written **model** of `proc_watchdog.ProcWatchdog.resume` with three theorems (a pid stays tracked only if its SIGCONT failed; all-success clears the set; resume never invents pids). It proves the model, not the Python, so when `resume()` changes, update the model to match. Add more modules under `lean/Distill/` and import them from `lean/Distill.lean`; the baseline grows with them.
+Lean cannot read the Python. Each file in `lean/Distill/` is a small hand-written **model** of one piece of app logic, with theorems about it. They prove the models, not the Python, so when the Python logic changes, update its model.
+
+| Lean module | Models | Proves |
+|---|---|---|
+| `Watchdog.lean` | `proc_watchdog.ProcWatchdog.resume` | a pid stays tracked only if its SIGCONT failed; all-success clears the set; resume never invents pids |
+| `Hysteresis.lean` | `ProcWatchdog.tick` pause/resume + read-failure fail-safe | at/above pause always pauses; below resume always resumes; inside the band the state never flips; fail-safe resumes after N failed reads only when jobs are stopped |
+| `PlaceOn.lean` | `train_utils.place_on` | plain, single-device and uniform device maps are always moved; skipping needs 2+ devices |
+
+Add a module under `lean/Distill/` and import it from `lean/Distill.lean`; the baseline grows with it.
 
 ## Gotchas
 
