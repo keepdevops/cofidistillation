@@ -8,10 +8,10 @@ Paths are relative to the repo root. Your job is to **refute**, not to confirm. 
 ## 1. Run the three checkers and read the exit codes
 
     .claude/skills/lean-check/check.sh          # Lean proofs, file size, silent-failure rules, full pytest; ~40 s
-    .claude/skills/verify/drive.sh              # entry, dashboard and launcher serve /config on 17862/17863/17861; ~20 s
+    .claude/skills/verify/drive.sh              # web UI (distill.web) serves its page, fragments and refuses cross-origin posts on :17870; ~15 s
     KMP_DUPLICATE_LIB_OK=TRUE .pixi/envs/default/bin/python -m distill.compute.monitoring.proc_watchdog --dry-run --interval 4   # Ctrl-C after a few lines
 
-A run counts only if it ends `RESULT: clean` (lean-check) or `OK` on all three UIs (drive.sh). Quote the last lines; do not paraphrase.
+A run counts only if it ends `RESULT: clean` (lean-check) or `OK web` (drive.sh). Quote the last lines; do not paraphrase.
 
 ## 2. Prove the checkers can fail
 
@@ -27,7 +27,8 @@ If a mutation does NOT fail the check, that is a finding: the check has a hole.
 
 - **Models vs code.** `lean/Distill/*.lean` prove hand-written models, not the Python. For each model the change touches, read the Python and the Lean side by side; a changed condition with an unchanged model is a finding.
 - **Tests that cannot fail.** A test that monkeypatches the function under test, or asserts only that code ran, proves nothing. Mutate the code (flip a comparison) and see whether any test notices.
-- **Quiet exceptions.** The rule allows `ImportError`, `KeyboardInterrupt` and `queue.Empty` to be quiet, and exempts the subprocess calls in `fan_control.py`, `temp_logger.py` and `dashboard_thermal.py`. Check the change did not add to those lists.
+- **Quiet exceptions.** The rule allows `ImportError`, `KeyboardInterrupt` and `queue.Empty` to be quiet, and exempts the subprocess calls in `fan_control.py` and `temp_logger.py` (`FAN_FILES` in the test). Check the change did not add to those lists.
+- **Web UI (`ui/src/distill/web/`).** It binds loopback but any page in the user's browser can reach it: try `curl -X POST localhost:17870/cancel -H 'Origin: http://evil.example'` (expect 403), a spoofed `Host:` header (expect 403), and `output_dir` values like `/etc/x` or `../../x` (expect rejection). Mutate `views.py`, `jobs.py` and `app.py` (flip a threshold, drop a guard, change a limit) and run `tests/test_web_ui.py`: a surviving mutation is a finding. Check pill thresholds use `distill.infra.thermal_risk.risk_for_peak`, not a copy.
 - **Scope.** Compare the diff to what was asked. Files modified that nobody mentioned (`git status`, `git diff --stat`) are a finding.
 - **Fans.** Any edit to fan logic is a finding unless the user asked for it; they said they will control the fans.
 

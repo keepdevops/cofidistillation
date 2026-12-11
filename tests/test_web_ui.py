@@ -11,6 +11,10 @@ from distill.web import jobs as J
 from distill.web.app import create_app
 
 
+def _client(**kw) -> TestClient:
+    return TestClient(create_app(**kw), base_url="http://localhost")
+
+
 def test_form_rejects_bad_values_and_injection():
     for bad in ({"epochs": "0"}, {"epochs": "abc"}, {"backend": "rm -rf"}, {"dataset": "a b; ls"},
                 {"output_dir": "--evil"}, {"learning_rate": "-1"}, {"max_samples": "0"}):
@@ -73,7 +77,7 @@ def test_routes(monkeypatch, tmp_path):
     _fake_agent(monkeypatch, "print('step=1 loss=2.0'); print('<script>x</script>')")
     snap = {"available": True, "cpu_temp": 50.0, "gpu_temp": 91.0, "soc_temp": 40.0, "total_power": 12.0, "error": ""}
     monkeypatch.chdir(tmp_path)
-    c = TestClient(create_app(thermal_reader=lambda: snap))
+    c = _client(thermal_reader=lambda: snap)
     page = c.get("/").text
     assert 'hx-post="/run"' in page and "/static/htmx.min.js" in page
     assert c.get("/static/htmx.min.js").status_code == 200 and c.get("/static/web.css").status_code == 200
@@ -100,7 +104,7 @@ def test_model_pair_is_validated_and_reaches_the_run_as_env():
 
 
 def test_page_offers_the_models():
-    page = TestClient(create_app(thermal_reader=lambda: {})).get("/").text
+    page = _client(thermal_reader=lambda: {}).get("/").text
     assert 'name="teacher"' in page and "Qwen/Qwen2-7B-Instruct" in page and 'name="student"' in page
 
 
@@ -125,7 +129,121 @@ def test_dataset_suggestions_are_local_first_deduped_and_the_field_stays_free_te
     extra = [g for g in got if g not in J.KNOWN_DATASETS and g != J.cfg.models.default_dataset]
     assert extra == ["acme/my-data"]                # nothing from the ___ copy, glue or notes.txt
     assert J.dataset_choices(tmp_path / "missing")[0] == J.cfg.models.default_dataset    # no cache folder is fine
-    page = TestClient(create_app(thermal_reader=lambda: {})).get("/").text
+    page = _client(thermal_reader=lambda: {}).get("/").text
     assert 'list="datasets"' in page and '<option value="HuggingFaceH4/no_robots">' in page
     form, _ = J.parse_form({"dataset": "my-org/not-in-the-list"})
     assert form is not None and form.dataset == "my-org/not-in-the-list"                 # still accepts any valid id
+
+
+# ── findings from the hostile judge ──────────────────────────────────────────────────────────────────────────
+
+def test_cross_origin_and_spoofed_host_are_refused():
+    c = _client(thermal_reader=lambda: {})
+    evil = c.post("/cancel", headers={"Origin": "http://evil.example"})
+    assert evil.status_code == 403 and "cross-origin" in evil.text
+    assert c.post("/run", data={"epochs": "1"}, headers={"Origin": "http://evil.example"}).status_code == 403
+    assert c.get("/", headers={"Host": "evil.example:7870"}).status_code == 403           # DNS rebinding
+    other_port = c.post("/cancel", headers={"Origin": "http://localhost:9999"})            # another local app, same hostname
+    assert other_port.status_code == 403 and c.post("/cancel", headers={"Host": "localhost:7870", "Origin": "http://localhost:7870"}).status_code == 200
+    assert c.post("/cancel", headers={"Origin": "http://localhost"}).status_code == 200    # same origin
+    assert c.post("/cancel").status_code == 200                                            # curl sends no Origin
+    assert c.get("/", headers={"Host": "127.0.0.1:7870"}).status_code == 200
+    assert c.get("/", headers={"Host": "[::1]:7870"}).status_code == 200
+    assert c.get("/", headers={"Host": "127.0.0.2:7870"}).status_code == 200              # all of 127.0.0.0/8 is loopback
+    assert c.get("/", headers={"Host": "192.168.1.5:7870"}).status_code == 403            # a LAN address is not
+    assert c.get("/", headers={"Host": "localhost.evil.example:7870"}).status_code == 403
+
+
+def test_non_loopback_bind_skips_the_host_check_but_not_the_origin_check():
+    c = TestClient(create_app(loopback_only=False), base_url="http://lab-mac.local:7870")
+    assert c.get("/").status_code == 200
+    assert c.post("/cancel", headers={"Origin": "http://lab-mac.local:7870"}).status_code == 200
+    assert c.post("/cancel", headers={"Origin": "http://evil.example"}).status_code == 403
+
+
+def test_output_folder_must_stay_inside_the_project_or_temp(tmp_path):
+    for bad in ("../../../../etc/x", "/etc/cron.d/x", "/Users/someone/else", "runs/../../outside"):
+        form, reason = J.parse_form({"output_dir": bad})
+        assert form is None and "inside the project" in reason, bad
+    link = tmp_path / "link"
+    link.symlink_to("/etc")
+    assert J.parse_form({"output_dir": str(link / "x")})[0] is None                       # a symlink out is resolved first
+    ok, _ = J.parse_form({"output_dir": str(tmp_path / "run")})
+    assert ok is not None and ok.output_dir == str((tmp_path / "run").resolve())
+    rel, _ = J.parse_form({"output_dir": "runs/mine"})
+    assert rel.output_dir == str((J.project_dir() / "runs" / "mine").resolve())
+
+
+def test_temperature_pill_uses_the_shared_risk_rule():
+    from distill.infra.thermal_risk import risk_for_peak
+    from distill.web import views
+    cls = {"low": "ok", "medium": "warn", "high": "bad"}
+    for peak in (71.0, 72.2, 72.25, 84.9, 85.0, 99.0):
+        snap = {"available": True, "cpu_temp": peak, "gpu_temp": 30.0, "soc_temp": 30.0, "total_power": 1.0}
+        assert f'pill {cls[risk_for_peak(peak)]}"' in views.thermal(snap), peak
+    assert 'pill ok"' in views.thermal({"available": True, "cpu_temp": 71.0, "gpu_temp": 1, "soc_temp": 1, "total_power": 1})
+    assert 'pill warn"' in views.thermal({"available": True, "cpu_temp": 72.25, "gpu_temp": 1, "soc_temp": 1, "total_power": 1})
+
+
+def test_job_view_shows_only_the_last_120_log_lines():
+    from distill.web import views
+    html = views.job({"started": True, "running": True, "exit": None, "series": [], "cmd": [],
+                      "log": [f"line{i:03d}" for i in range(200)]})
+    assert "line199" in html and "line080" in html and "line079" not in html
+
+
+def test_experiments_list_is_newest_first_and_limited_to_15(monkeypatch, tmp_path):
+    import json
+    monkeypatch.chdir(tmp_path)
+    from distill.infra.artifacts import EXPERIMENT_LOG_FILE
+    rows = [{"timestamp": f"2026-01-{d:02d}T00:00", "config": {"backend": "mlx", "student": f"s{d:02d}"}} for d in range(1, 21)]
+    (tmp_path / EXPERIMENT_LOG_FILE).write_text("\n".join(json.dumps(r) for r in rows))
+    html = _client(thermal_reader=lambda: {}).get("/experiments").text
+    assert html.count("<tr><td>") == 15
+    assert html.index("s20") < html.index("s06") and "s05" not in html                     # newest first, oldest dropped
+
+
+def test_thermal_is_read_at_most_once_per_ttl(monkeypatch):
+    import distill.compute.monitoring.thermal_structured as ts
+    from distill.web import app as A
+    calls = []
+
+    class Snap:
+        def to_dict(self):
+            return {"available": True, "cpu_temp": 40.0, "gpu_temp": 40.0, "soc_temp": 40.0, "total_power": 5.0}
+    monkeypatch.setattr(ts, "read_thermals", lambda: calls.append(1) or Snap())
+    c = _client()
+    c.get("/thermal"), c.get("/thermal"), c.get("/thermal")
+    assert len(calls) == 1                                                                 # three polls, one mactop call
+    monkeypatch.setattr(A, "THERMAL_TTL_S", -1.0)
+    c.get("/thermal")
+    assert len(calls) == 2                                                                 # an expired cache reads again
+
+
+def test_every_numeric_field_has_its_edge_pinned():
+    ok = {"epochs": "100", "lora_r": "256", "max_samples": "1000000", "learning_rate": "1.0"}
+    assert J.parse_form(ok)[0] is not None
+    for k, v in (("epochs", "101"), ("lora_r", "257"), ("max_samples", "1000001"), ("learning_rate", "1.0001"),
+                 ("lora_r", "0"), ("learning_rate", "0")):
+        assert J.parse_form({**ok, k: v})[0] is None, (k, v)
+
+
+def test_export_choice_reaches_the_command_and_cancel_sends_sigterm(monkeypatch, tmp_path):
+    for exp in ("gguf", "all", "none"):
+        f, _ = J.parse_form({"export": exp})
+        cmd = J.build_command(f)
+        assert cmd[cmd.index("--export") + 1] == exp
+    marker = tmp_path / "got-term"
+    code = ("import signal, sys, time, pathlib\n"
+            f"signal.signal(signal.SIGTERM, lambda *a: (pathlib.Path({str(marker)!r}).write_text('term'), sys.exit(7)))\n"
+            "print('ready', flush=True)\ntime.sleep(60)")
+    monkeypatch.setattr(J, "build_command", lambda f: [sys.executable, "-c", code])
+    jm = J.JobManager()
+    jm.start(J.RunForm())
+    for _ in range(100):
+        if "ready" in "".join(jm.snapshot()["log"]):
+            break
+        time.sleep(0.05)
+    assert jm.cancel() == ""
+    _wait(jm)
+    assert marker.read_text() == "term" and jm.snapshot()["exit"] == 7                     # SIGTERM, so the child could clean up

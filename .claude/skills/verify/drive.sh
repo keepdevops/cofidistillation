@@ -21,7 +21,9 @@ for frag in job experiments thermal; do
   curl -sf --max-time 20 "localhost:$PORT/$frag" -o /dev/null || { echo "FAIL /$frag did not answer"; rc=1; }
 done
 curl -sf "localhost:$PORT/static/htmx.min.js" -o /dev/null || { echo "FAIL htmx.min.js not served"; rc=1; }
+code=$(curl -s -o /dev/null -w "%{http_code}" -X POST "localhost:$PORT/cancel" -H "Origin: http://evil.example"); [ "$code" = 403 ] || { echo "FAIL cross-origin POST /cancel got $code, expected 403"; rc=1; }
+code=$(curl -s -o /dev/null -w "%{http_code}" -H "Host: evil.example:$PORT" "localhost:$PORT/"); [ "$code" = 403 ] || { echo "FAIL spoofed Host got $code, expected 403"; rc=1; }
 grep -qi "traceback" "$LOG/web.log" && { echo "FAIL traceback in $LOG/web.log"; rc=1; }
-[ $rc -eq 0 ] && echo "OK   web        :$PORT  page, run form, /job /experiments /thermal and htmx served"
+[ $rc -eq 0 ] && echo "OK   web        :$PORT  page, run form, /job /experiments /thermal and htmx served, cross-origin and spoofed-Host requests refused"
 [ $keep -eq 1 ] && echo "left running; stop with: pkill -f 'distill.web --port $PORT'"
 exit $rc

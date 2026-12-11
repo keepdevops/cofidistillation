@@ -155,7 +155,7 @@ def test_new_rules_reject_the_bad_shapes():
 
 
 # Fan control talks to Macs Fan Control, whose CLI/exit codes are not relied on; the owner drives the fans by hand.
-FAN_FILES = {"fan_control.py", "temp_logger.py", "dashboard_thermal.py"}
+FAN_FILES = {"fan_control.py", "temp_logger.py"}
 
 
 SUBPROCESS_CALLS = {"subprocess.run", "subprocess.call", "os.system"}

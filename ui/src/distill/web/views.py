@@ -7,6 +7,7 @@ from pathlib import Path
 from distill.compute.backend_choices import TRAIN_BACKENDS
 from distill.config.presets import KNOWN_STUDENTS, KNOWN_TEACHERS
 from distill.infra.config import cfg
+from distill.infra.thermal_risk import risk_for_peak
 from distill.web.jobs import RunForm, dataset_choices, model_choices
 
 _CSS = Path(__file__).parent / "static" / "web.css"
@@ -54,7 +55,7 @@ def thermal(snap: dict) -> str:
     if not snap.get("available"):
         return f'<span class="pill warn">thermal unavailable: {e(str(snap.get("error", "")))}</span>'
     peak = max(snap["cpu_temp"], snap["gpu_temp"], snap["soc_temp"])
-    cls = "bad" if peak >= 85 else "warn" if peak >= 70 else "ok"
+    cls = {"high": "bad", "medium": "warn", "low": "ok"}[risk_for_peak(peak)]   # same rule as the watchdog and the Lean model
     return (f'<span class="pill {cls}">CPU {snap["cpu_temp"]:.0f}° · GPU {snap["gpu_temp"]:.0f}° · '
             f'{snap["total_power"]:.0f} W</span>')
 

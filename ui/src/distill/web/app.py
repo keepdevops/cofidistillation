@@ -2,13 +2,15 @@
 from __future__ import annotations
 
 import argparse
+import ipaddress
 import logging
 import threading
 import time
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
 from distill.data.experiments.experiment_log import ExperimentLog
@@ -38,8 +40,42 @@ class _ThermalCache:
             return self._snap
 
 
-def create_app(jobs: JobManager | None = None, thermal_reader=None) -> FastAPI:
+def _host_of(netloc: str) -> str:
+    """Hostname without the port: "localhost:7870" -> "localhost", "[::1]:7870" -> "::1"."""
+    try:
+        return urlsplit("//" + netloc).hostname or ""
+    except ValueError as exc:
+        logger.warning("unparseable Host header %r: %s", netloc, exc)
+        return ""
+
+
+def is_loopback(host: str) -> bool:
+    """True for localhost and any loopback address (127.0.0.0/8, ::1)."""
+    if host == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError as exc:
+        logger.warning("%r is neither localhost nor an IP address: %s", host, exc)
+        return False
+
+
+def create_app(jobs: JobManager | None = None, thermal_reader=None, loopback_only: bool = True) -> FastAPI:
+    """loopback_only: accept only loopback Host headers (blocks DNS rebinding); False for a non-loopback bind.
+    Whatever the host, a request carrying an Origin must be same-origin (blocks cross-site form posts)."""
     app = FastAPI(title="Distill", docs_url=None, redoc_url=None)
+
+    @app.middleware("http")
+    async def guard(request: Request, call_next):
+        host = request.headers.get("host", "")
+        if loopback_only and not is_loopback(_host_of(host)):
+            logger.warning("rejected request with Host %r", host)
+            return PlainTextResponse("forbidden host", status_code=403)
+        origin = request.headers.get("origin")
+        if origin is not None and urlsplit(origin).netloc != host:
+            logger.warning("rejected cross-origin %s %s from %r", request.method, request.url.path, origin)
+            return PlainTextResponse("cross-origin request refused", status_code=403)
+        return await call_next(request)
     jobs = jobs or JobManager()
     thermal_reader = thermal_reader or _ThermalCache().get
     app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static")
@@ -87,4 +123,4 @@ def main() -> None:
     ap.add_argument("--port", type=int, default=DEFAULT_PORT)
     args = ap.parse_args()
     setup_logging()
-    uvicorn.run(create_app(), host=args.host, port=args.port, log_level="info")
+    uvicorn.run(create_app(loopback_only=is_loopback(args.host)), host=args.host, port=args.port, log_level="info")

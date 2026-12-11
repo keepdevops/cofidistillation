@@ -7,6 +7,7 @@ import re
 import signal
 import subprocess
 import sys
+import tempfile
 import threading
 from collections import deque
 from pathlib import Path
@@ -29,6 +30,20 @@ LOG_LINES = 400
 def model_choices(known: list[str], default: str) -> list[str]:
     """The offered models: the configured default first, then the known list."""
     return [default, *(m for m in known if m != default)]
+
+
+def output_roots() -> list[Path]:
+    """Where a run may write: the project folder and the system temp folder."""
+    return [project_dir().resolve(), Path(tempfile.gettempdir()).resolve()]
+
+
+def resolve_output_dir(v: str) -> Path:
+    """Resolve v (relative paths are under the project) and refuse anything outside the allowed roots, `..` and symlinks included."""
+    p = Path(v)
+    resolved = (p if p.is_absolute() else project_dir() / p).resolve()
+    if not any(resolved == r or r in resolved.parents for r in output_roots()):
+        raise ValueError("output folder must be inside the project or the temp folder")
+    return resolved
 
 
 def dataset_choices(cache_dir: Path | None = None) -> list[str]:
@@ -90,9 +105,11 @@ class RunForm(BaseModel):
     @field_validator("output_dir")
     @classmethod
     def _out_chars(cls, v: str) -> str:
-        if v and (not _DATASET_RE.match(v) or v.startswith("-")):
+        if not v:
+            return v
+        if not _DATASET_RE.match(v) or v.startswith("-"):
             raise ValueError("output folder may only contain letters, digits, . _ - /")
-        return v
+        return str(resolve_output_dir(v))
 
 
 def parse_form(raw: dict) -> tuple[RunForm | None, str]:
