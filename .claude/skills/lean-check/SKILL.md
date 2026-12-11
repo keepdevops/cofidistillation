@@ -23,6 +23,9 @@ Lean cannot read the Python. Each file in `lean/Distill/` is a small hand-writte
 | `Watchdog.lean` | `proc_watchdog.ProcWatchdog.resume` | a pid stays tracked only if its SIGCONT failed; all-success clears the set; resume never invents pids |
 | `Hysteresis.lean` | `ProcWatchdog.tick` pause/resume + read-failure fail-safe | at/above pause always pauses; below resume always resumes; inside the band the state never flips; fail-safe resumes after N failed reads only when jobs are stopped |
 | `PlaceOn.lean` | `train_utils.place_on` | plain, single-device and uniform device maps are always moved; skipping needs 2+ devices |
+| `ConfigMerge.lean` | `DistillConfig` precedence + `_filter_fields` | an override always wins, else the base value; empty overrides leave the base unchanged; a merged value always comes from one of the two; only declared fields survive filtering |
+| `Scheduler.lean` | cosine-decay divisor in `training/backends/mlx.py` | `max(1, total - warmup)` is never 0 (the `total_steps = 1` ZeroDivisionError), and equals `total - warmup` for normal runs |
+| `Targets.lean` | `proc_watchdog.find_targets` | every target matches the pattern; an excluded pid (the watchdog itself) is never a target; no match means nothing is stopped |
 
 Add a module under `lean/Distill/` and import it from `lean/Distill.lean`; the baseline grows with it.
 
