@@ -1,0 +1,5 @@
+name = "distill_lean"
+defaultTargets = ["Distill"]
+
+[[lean_lib]]
+name = "Distill"

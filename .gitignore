@@ -166,3 +166,5 @@ smoke_test_*/
 
 # Playwright MCP scratch
 .playwright-mcp/
+
+lean/.lake/
