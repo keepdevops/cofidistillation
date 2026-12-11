@@ -17,8 +17,9 @@ theorem hot_pauses (pause resume : Nat) (s : St) (t : Nat) (h : t ≥ pause) :
     step pause resume s t = St.paused := by
   simp [step, h]
 
-/-- Cool enough resumes a paused run (needs `resume < pause` as the constructor enforces). -/
-theorem cool_resumes (pause resume : Nat) (t : Nat) (hr : resume ≤ pause) (h : t < resume) :
+/-- Cool enough resumes a paused run. `resume < pause` is what `ProcWatchdog.__init__` enforces (it raises
+`ValueError` when `resume_at >= pause_at`). `paused` stands for "`self.stopped` is non-empty". -/
+theorem cool_resumes (pause resume : Nat) (t : Nat) (hr : resume < pause) (h : t < resume) :
     step pause resume St.paused t = St.running := by
   have : ¬ t ≥ pause := by omega
   simp [step, this, h]

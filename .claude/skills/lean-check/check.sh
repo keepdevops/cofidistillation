@@ -5,6 +5,7 @@
 # or a Lean module that lake never builds is a failure, not a pass.
 set -u
 set -o pipefail
+cd "$(git rev-parse --show-toplevel)" || { echo "RESULT: FAILED (not inside the git repo)"; exit 1; }
 export PATH="$HOME/.elan/bin:$PATH"   # elan is installed but not on PATH
 PY=.pixi/envs/default/bin/python
 rc=0
@@ -26,16 +27,21 @@ else
   echo "$out" | grep -v '^trace' | tail -30
   fail "lake build failed"
 fi
-# every module must be imported by Distill.lean, or lake silently never checks it
-for f in lean/Distill/*.lean; do
-  m=$(basename "$f" .lean)
-  grep -q "^import Distill.$m\$" lean/Distill.lean || fail "$f is not imported by lean/Distill.lean, so it is never built"
-done
-if grep -rnE '\bsorry\b|\baxiom\b' lean/Distill lean/Distill.lean; then fail "sorry/axiom in lean/ (a proof is skipped)"; else echo "   sorry/axiom escape hatches: 0"; fi
+# every module (nested ones too) must be imported by Distill.lean, or lake silently never checks it
+while IFS= read -r f; do
+  m=$(echo "${f#lean/}" | sed 's/\.lean$//; s#/#.#g')
+  grep -q "^import $m\$" lean/Distill.lean || fail "$f is not imported by lean/Distill.lean (as $m), so it is never built"
+done < <(find lean/Distill -name '*.lean')
+# sorry/axiom outside comments (a docstring that merely says "no axiom" must not fail the run)
+skipped=0
+while IFS= read -r f; do
+  if perl -0pe 's{/-.*?-/}{}gs; s{--[^\n]*}{}g' "$f" | grep -nwE 'sorry|axiom'; then fail "sorry/axiom in $f (a proof is skipped)"; skipped=1; fi
+done < <(find lean/Distill lean/Distill.lean -name '*.lean')
+[ $skipped -eq 0 ] && echo "   sorry/axiom escape hatches: 0"
 
 echo "== 2. Files over 300 LOC (CLAUDE.md 250-300 rule; reported, not enforced)"
 if sizes=$(find data/src compute/src ui/src -name '*.py' -print0 | xargs -0 wc -l); then
-  echo "$sizes" | grep -v ' total$' | awk '$1>300 {print "   "$1"  "$2}' | sort -rn | head -15
+  echo "$sizes" | grep -v ' total$' | awk '$1>300 {print "   "$1"  "$2}' | sort -rn | sed -n '1,15p'
 else
   fail "could not measure file sizes"
 fi
