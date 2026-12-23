@@ -56,6 +56,7 @@ and multi-format export to GGUF, CoreML, MLX, AWQ, GPTQ, ONNX, and EXL2.
 21. [Output Artifacts](#output-artifacts)
 22. [Troubleshooting](#troubleshooting)
 23. [Project Structure](#project-structure)
+24. [License](#license)
 
 ---
 
@@ -1347,5 +1348,13 @@ Python sources are split into three **separately installable packages** that sha
 │   ├── test_ui_bridges.py         Bridges, metrics charts, export matrix, production pack
 │   └── test_layering.py           UI → COMPUTE → DATA import rule
 ├── pixi.toml                      Conda env + the three editable local packages
+├── LICENSE                        Apache License 2.0
 └── requirements.txt               Pip dependency list
 ```
+
+---
+
+## License
+
+This project is licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE).
+The `distill-data`, `distill-compute`, and `distill-ui` packages declare the same license.
