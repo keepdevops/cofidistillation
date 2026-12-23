@@ -1,4 +1,4 @@
-# Distill — On-Device LLM Knowledge Distillation
+# CofiDistiller — On-Device LLM Knowledge Distillation
 
 A bare-metal knowledge distillation toolkit for compressing large language models
 on Apple Silicon (M1/M2/M3) and NVIDIA GPUs. Supports multiple training backends,
