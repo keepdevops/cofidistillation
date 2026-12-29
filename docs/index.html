@@ -33,6 +33,8 @@
     "name": "CofiDistiller",
     "applicationCategory": "DeveloperApplication",
     "operatingSystem": "macOS (Apple Silicon), Linux with NVIDIA GPU",
+    "license": "https://www.apache.org/licenses/LICENSE-2.0",
+    "isAccessibleForFree": true,
     "url": "https://keepdevops.github.io/cofidistillation/",
     "codeRepository": "https://github.com/keepdevops/cofidistillation",
     "description": "Compress large language models through local knowledge distillation and export them for on-device use.",
@@ -78,7 +80,7 @@
     <section class="hero" aria-labelledby="hero-title">
       <div class="wrap hero-grid">
         <div class="hero-copy">
-          <p class="kicker">On-device LLM knowledge distillation · Coficube LLC</p>
+          <p class="kicker">Open source · Apache 2.0 · Coficube LLC</p>
           <h1 id="hero-title">CofiDistiller</h1>
           <p class="lede">Compress large language models through local knowledge distillation and export them for on-device use.</p>
           <div class="hero-actions">
@@ -143,8 +145,8 @@
             <p>Forward KL on MLX, Reverse KL / GRPO with MiniLLM, SFT warmup, and classification KD.</p>
           </article>
           <article class="card">
-            <h3>Backends</h3>
-            <p>MLX on Apple Silicon, plus PyTorch/MPS, Unsloth, and vLLM where your hardware supports them.</p>
+            <h3>Training backends</h3>
+            <p>MLX on Apple Silicon, plus PyTorch/MPS and Unsloth. The standalone evaluator can also load models with vLLM for inference.</p>
           </article>
           <article class="card">
             <h3>Data synthesis</h3>
@@ -208,7 +210,7 @@
       <div class="wrap">
         <p class="kicker">Quick start</p>
         <h2 id="start-title">Install, then run a local distillation</h2>
-        <p class="section-lead">Commands below match the project README. <code>scripts/install.sh</code> detects Apple Silicon, NVIDIA, or CPU and installs the matching stack.</p>
+        <p class="section-lead">Install and run commands aligned with the repo scripts and CLI defaults. <code>scripts/install.sh</code> detects Apple Silicon, NVIDIA, or CPU and installs the matching stack.</p>
         <div class="pre-wrap">
           <div class="pre-top">
             <span>Terminal</span>
@@ -223,12 +225,13 @@ cd cofidistillation
 bash scripts/run_golden.sh
 
 <span class="comment"># Headless MLX run (recommended for M3 Max, no UI needed)</span>
+<span class="comment"># --curriculum is PyTorch-only; omit it for MLX</span>
 pixi run python -m distill.run_distillation_agent \
-  --open --backend mlx --export all --curriculum --watchdog
+  --open --backend mlx --export all --watchdog
 
 <span class="comment"># Launch the full Gradio UI</span>
 pixi run python -m distill.launch_ui
-<span class="comment"># → http://127.0.0.1:7861</span>
+<span class="comment"># → http://127.0.0.1:7860</span>
 
 <span class="comment"># Quick smoke test (10 samples, ~5 min)</span>
 pixi run python -m distill.run_distillation_agent \
@@ -310,6 +313,7 @@ pixi run python -m distill.run_distillation_agent \
         <p class="copyright">© 2026 Coficube LLC</p>
       </div>
       <ul>
+        <li><a href="https://github.com/keepdevops/cofidistillation/blob/main/LICENSE">Apache License 2.0</a></li>
         <li><a href="https://github.com/keepdevops/cofidistillation">GitHub</a></li>
         <li><a href="https://github.com/keepdevops/cofidistillation/blob/main/README.md">README</a></li>
         <li><a href="https://keepdevops.github.io/cofiswarm-desktop/">Cofiswarm Desktop</a></li>
