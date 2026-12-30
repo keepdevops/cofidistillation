@@ -775,3 +775,35 @@ td {
     animation: none;
   }
 }
+
+/* Demo video */
+#demo {
+  scroll-margin-top: 5.25rem;
+}
+
+.demo-figure {
+  margin: 1.35rem 0 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius, 18px);
+  background: var(--bg-raise, #0e141b);
+  overflow: hidden;
+  box-shadow: var(--shadow, 0 24px 70px rgba(0, 0, 0, 0.35));
+}
+
+.demo-figure video {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #080d12;
+}
+
+.demo-figure figcaption {
+  margin: 0;
+  padding: 0.85rem 1rem 1rem;
+  color: var(--faint);
+  font-size: 0.92rem;
+  line-height: 1.5;
+  border-top: 1px solid var(--line);
+}
+
